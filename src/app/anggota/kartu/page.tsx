@@ -5,10 +5,13 @@ import QRCode from "qrcode";
 import { useAuth, useBoleh } from "@/lib/auth";
 import { apiFetch } from "@/lib/api";
 import { Avatar } from "@/components/ui";
-import { payloadQrAnggota, statusAnggota, UKURAN_KARTU } from "@/lib/kartu";
-import { pngCode128, svgCode128 } from "@/lib/barcode-kartu";
+import { payloadQrAnggota, statusAnggota } from "@/lib/kartu";
+import { svgCode128 } from "@/lib/barcode-kartu";
+import { unduhKartuPdf } from "@/lib/cetak-kartu";
 import type { Anggota } from "@/lib/types";
 
+// Format tanggal untuk pratinjau kartu (PDF memakai formatter sendiri di
+// src/lib/cetak-kartu.ts).
 const FORMAT_TANGGAL = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "long",
@@ -19,112 +22,6 @@ function tanggal(iso: string): string {
   if (!iso) return "—";
   const date = new Date(`${iso.slice(0, 10)}T00:00:00`);
   return Number.isNaN(date.getTime()) ? iso : FORMAT_TANGGAL.format(date);
-}
-
-/** Warna aksen aktif (tema admin) sebagai RGB untuk jsPDF. */
-function warnaBrand(): [number, number, number] {
-  const mentah = getComputedStyle(document.documentElement)
-    .getPropertyValue("--brand")
-    .trim();
-  const cocok = /^#?([0-9a-f]{6})$/i.exec(mentah);
-  const n = cocok ? parseInt(cocok[1], 16) : 0x35bb82;
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-async function unduhPdf(
-  kartu: Anggota,
-  namaPerpustakaan: string,
-  qr: string,
-  barcode: string
-) {
-  const brand = warnaBrand();
-  // Latar lembut untuk avatar inisial — aksen dicampur putih.
-  const brandMuda = brand.map((v) => Math.round(v + (255 - v) * 0.88)) as [
-    number,
-    number,
-    number,
-  ];
-  // jsPDF (~300 KB) hanya dimuat saat tombol Unduh ditekan — bukan sejak
-  // halaman dibuka, karena pratinjau kartu tidak membutuhkannya.
-  const { jsPDF } = await import("jspdf");
-  const pdf = new jsPDF({
-    orientation: "landscape",
-    unit: "mm",
-    format: [UKURAN_KARTU.lebar, UKURAN_KARTU.tinggi],
-    compress: true,
-  });
-  pdf.setFillColor(...brand);
-  pdf.roundedRect(0, 0, UKURAN_KARTU.lebar, UKURAN_KARTU.tinggi, 2, 2, "F");
-  pdf.setFillColor(255, 255, 255);
-  pdf.roundedRect(3, 3, UKURAN_KARTU.lebar - 6, UKURAN_KARTU.tinggi - 6, 2, 2, "F");
-  pdf.setFillColor(...brand);
-  pdf.rect(3, 3, 2, UKURAN_KARTU.tinggi - 6, "F");
-
-  pdf.setTextColor(...brand);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(12);
-  pdf.text(namaPerpustakaan.slice(0, 32), 9, 11);
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(6.5);
-  pdf.setTextColor(90, 105, 118);
-  pdf.text("KARTU KEANGGOTAAN", 9, 15);
-
-  try {
-    if (kartu.foto?.startsWith("data:image/")) {
-      pdf.addImage(kartu.foto, "JPEG", 9, 19, 17, 17, undefined, "FAST");
-    } else {
-      pdf.setFillColor(...brandMuda);
-      pdf.circle(17.5, 27.5, 8.5, "F");
-      pdf.setTextColor(...brand);
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(15);
-      pdf.text(kartu.nama.trim().charAt(0).toUpperCase() || "?", 17.5, 30, { align: "center" });
-    }
-  } catch {
-    pdf.setFillColor(...brandMuda);
-    pdf.circle(17.5, 27.5, 8.5, "F");
-    pdf.setTextColor(...brand);
-    pdf.setFontSize(14);
-    pdf.text(kartu.nama.trim().charAt(0).toUpperCase() || "?", 17.5, 30, { align: "center" });
-  }
-
-  pdf.setTextColor(24, 34, 51);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(10);
-  pdf.text(pdf.splitTextToSize(kartu.nama, 38).slice(0, 2), 30, 23);
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(7);
-  pdf.setTextColor(90, 105, 118);
-  pdf.text("NOMOR ANGGOTA", 30, 30);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(10);
-  pdf.setTextColor(...brand);
-  pdf.text(kartu.nomorAnggota, 30, 35);
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(7);
-  pdf.setTextColor(90, 105, 118);
-  // Jenis dan tanggal bergabung digabung satu baris agar ruang di bawahnya
-  // cukup untuk barcode 1D yang terbaca barcode gun.
-  pdf.text(
-    `${kartu.jenis} · Bergabung ${tanggal(kartu.bergabungPada)}`,
-    30,
-    39.5
-  );
-  // Lebar 33 mm menjaga lebar modul ±0,25 mm pada kartu ukuran asli.
-  pdf.addImage(barcode, "PNG", 30, 41.2, 33, 5.75, undefined, "FAST");
-
-  pdf.addImage(qr, "PNG", 67, 15, 14, 14, undefined, "FAST");
-  pdf.setTextColor(...brand);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(7);
-  pdf.text(statusAnggota(kartu).toUpperCase(), 74, 34, { align: "center" });
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(5.5);
-  pdf.setTextColor(90, 105, 118);
-  pdf.text("Tunjukkan kartu kepada petugas", 74, 39, { align: "center", maxWidth: 24 });
-  pdf.text("QR berisi nomor anggota; bukan bukti check-in", 74, 44, { align: "center", maxWidth: 25 });
-
-  pdf.save(`kartu-${kartu.nomorAnggota.toLowerCase()}.pdf`);
 }
 
 export default function KartuAnggotaPage() {
@@ -204,8 +101,9 @@ export default function KartuAnggotaPage() {
     if (!anggota || !qr || !anggota.aktif) return;
     setPdfProses(true);
     try {
-      const barcodePng = await pngCode128(payloadQrAnggota(anggota.nomorAnggota));
-      await unduhPdf(anggota, namaPerpustakaan, qr, barcodePng);
+      // QR & barcode dibuat helper cetak, jadi halaman dan popup admin selalu
+      // menghasilkan PDF yang sama.
+      await unduhKartuPdf(anggota, namaPerpustakaan);
     } catch {
       setGalat("PDF kartu gagal dibuat. Coba unduh kembali atau gunakan fitur cetak.");
     } finally {

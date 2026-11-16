@@ -111,6 +111,9 @@ export const DAFTAR_IZIN: DefinisiIzin[] = [
   // Kelola akun, akses, & pengaturan = kewenangan SUPER ADMIN saja.
   I("akun.kelola", "Kelola akun login", "Buat, reset sandi, & hapus akun", "Sistem & Akun", false, false, false, true),
   I("pengaturan.kelola", "Pengaturan sistem", "Tema, nama, lama pinjam, & denda", "Sistem & Akun", false, false, false, true),
+  // Integrasi OnCard ditulis migrasi 202611130001 ke kebijakan_akses. Cukup
+  // ada di katalog: normalisasiKebijakan() hanya mempertahankan key di sini.
+  I("integrasi.kelola", "Kelola integrasi OnCard", "Sinkronisasi pemetaan anggota ↔ kartu OnCard", "Sistem & Akun", false, false, false, true),
   // Catatan: "akses.kelola" sengaja TIDAK ada di matriks — akses halaman
   // Kontrol Akses dijaga gerbang peran Super Admin (RUTE_PERAN), sehingga anggota
   // takkan pernah kena penolakan izin untuk halaman ini.
@@ -122,8 +125,10 @@ export const GRUP_IZIN: string[] = Array.from(new Set(DAFTAR_IZIN.map((z) => z.g
 
 /**
  * Izin yang DIPAKSA aktif untuk peran tertentu (anti-lockout). Ditegakkan
- * saat memuat maupun menyimpan kebijakan. Saat ini kosong — mekanismenya
- * disiapkan untuk izin lain yang wajib melekat di peran tertentu.
+ * saat memuat maupun menyimpan kebijakan, dan selnya dikunci di Kontrol Akses.
+ * Hanya untuk izin yang bila dicabut akan mengunci pengelola sistem — bukan
+ * sekadar "izin superadmin saja"; izin khusus lain tetap bisa dicabut lewat
+ * matriks.
  */
 export const KUNCI_IZIN: Partial<Record<string, PeranAkses[]>> = {
   // Hak dasar Super Admin

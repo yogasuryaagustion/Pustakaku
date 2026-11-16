@@ -144,6 +144,13 @@ const NAV: {
     icon: "M12 15a3 3 0 100-6 3 3 0 000 6z M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51h.01a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z",
     izin: "pengaturan.kelola",
   },
+  {
+    grup: "Sistem",
+    href: "/admin/integrasi",
+    label: "Integrasi OnCard",
+    icon: "M4 4h16v16H4z M4 9h16 M9 9v11 M13 13h4 M13 16h4",
+    izin: "integrasi.kelola",
+  },
   // CATATAN: "Migrasi Data" (/admin/migrasi) sengaja TIDAK dimasukkan ke NAV —
   // disembunyikan dari sidebar & navigasi mobile, tetapi tetap bisa dibuka lewat URL:
   //   * /admin/migrasi dijaga gerbang peran Super Admin (RUTE_PERAN);

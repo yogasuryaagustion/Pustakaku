@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { KepalaHalaman } from "@/components/kepala-halaman";
 import { ConfirmDialog, Modal, useKunciScroll } from "@/components/ui";
 import { PratinjauKartuAnggota } from "@/components/kartu-anggota";
+import { unduhKartuMassalPdf, unduhKartuPdf } from "@/lib/cetak-kartu";
 import type { FormEvent } from "react";
 import { useLibrary } from "@/lib/library-context";
 import {
@@ -93,6 +94,18 @@ function nomorKartu(a: AnggotaData) {
 
 function kategoriAnggota(a: AnggotaData) {
   return a.kategori || a.jenis || a.peran || "Umum";
+}
+
+/** Bentuk data yang dibutuhkan kartu (pratinjau, PDF tunggal, PDF massal). */
+function dataKartu(a: AnggotaData) {
+  return {
+    nama: a.nama,
+    nomorAnggota: nomorKartu(a),
+    jenis: kategoriAnggota(a),
+    bergabungPada: a.tanggalBergabung || a.tanggalDaftar || a.createdAt,
+    aktif: a.aktif,
+    foto: a.foto ?? null,
+  };
 }
 
 function labelPeran(peran: Peran) {
@@ -239,6 +252,16 @@ export default function AnggotaPage() {
   const [hapusAnggotaTarget, setHapusAnggotaTarget] =
     useState<AnggotaData | null>(null);
   const [kartuAnggota, setKartuAnggota] = useState<AnggotaData | null>(null);
+  // Unduh PDF kartu anggota siapa pun dari popup ini (bukan hanya kartu
+  // sendiri di /anggota/kartu), supaya admin bisa mencetak kartunya.
+  const [kartuPdfProses, setKartuPdfProses] = useState(false);
+  const [galatKartu, setGalatKartu] = useState("");
+
+  // Cetak kartu massal: pilihan disimpan sebagai id (bukan indeks) agar tetap
+  // valid saat filter/pencarian berubah.
+  const [dipilihKartu, setDipilihKartu] = useState<Set<string>>(new Set());
+  const [cetakMassalProses, setCetakMassalProses] = useState(false);
+  const [galatMassal, setGalatMassal] = useState("");
 
   // Tiga modal di halaman ini dibuat mandiri (bukan lewat <Modal>), jadi kunci
   // scroll latar dipasang langsung. Dialog popup tambah anggota & konfirmasi
@@ -325,6 +348,58 @@ export default function AnggotaPage() {
 
     return statusCocok && pencarianCocok && kategoriCocok;
   });
+
+  // ---- Cetak kartu massal --------------------------------------------------
+  const semuaTampilTerpilih =
+    anggotaTampil.length > 0 &&
+    anggotaTampil.every((a) => dipilihKartu.has(a.id));
+
+  function togglePilihKartu(id: string) {
+    setGalatMassal("");
+    setDipilihKartu((lama) => {
+      const baru = new Set(lama);
+      if (baru.has(id)) baru.delete(id);
+      else baru.add(id);
+      return baru;
+    });
+  }
+
+  function pilihSemuaTampil() {
+    setGalatMassal("");
+    setDipilihKartu((lama) => {
+      const baru = new Set(lama);
+      if (semuaTampilTerpilih) anggotaTampil.forEach((a) => baru.delete(a.id));
+      else anggotaTampil.forEach((a) => baru.add(a.id));
+      return baru;
+    });
+  }
+
+  async function cetakKartuMassal() {
+    if (dipilihKartu.size === 0 || cetakMassalProses) return;
+
+    // Ambil dari seluruh daftar, bukan hanya yang tampil: anggota yang
+    // terpilih lalu tersaring tetap ikut tercetak.
+    const dipilih = daftarAnggota.filter((a) => dipilihKartu.has(a.id));
+    if (dipilih.length === 0) return;
+
+    setCetakMassalProses(true);
+    setGalatMassal("");
+    try {
+      const hasil = await unduhKartuMassalPdf(dipilih.map(dataKartu));
+      setDipilihKartu(new Set());
+      if (hasil.dilewati > 0) {
+        setGalatMassal(
+          `${hasil.jumlah} kartu dibuat; ${hasil.dilewati} anggota dilewati karena nomor anggotanya bukan AGT-xxxx.`,
+        );
+      }
+    } catch (e) {
+      setGalatMassal(
+        e instanceof Error ? e.message : "PDF kartu massal gagal dibuat.",
+      );
+    } finally {
+      setCetakMassalProses(false);
+    }
+  }
 
   // Membuka pilihan pengelolaan anggota.
   function bukaEdit(a: AnggotaData) {
@@ -637,6 +712,39 @@ export default function AnggotaPage() {
     }
   }
 
+  // Membuka/menutup popup kartu. Galat PDF dari anggota sebelumnya dibersihkan
+  // agar tidak menempel ke kartu berikutnya.
+  function bukaKartu(a: AnggotaData) {
+    setGalatKartu("");
+    setKartuAnggota(a);
+  }
+
+  function tutupKartu() {
+    setKartuAnggota(null);
+    setGalatKartu("");
+  }
+
+  // Unduh PDF kartu anggota yang sedang dibuka di popup. Data kartu di sini
+  // berasal dari baris daftar anggota, jadi admin bisa mencetak kartu anggota
+  // mana pun — bukan hanya kartu akunnya sendiri.
+  async function unduhKartu() {
+    if (!kartuAnggota || kartuPdfProses) return;
+
+    setKartuPdfProses(true);
+    setGalatKartu("");
+    try {
+      await unduhKartuPdf(dataKartu(kartuAnggota));
+    } catch (e) {
+      setGalatKartu(
+        e instanceof Error
+          ? e.message
+          : "PDF kartu gagal dibuat. Coba lagi, atau gunakan tombol Cetak lewat dialog browser.",
+      );
+    } finally {
+      setKartuPdfProses(false);
+    }
+  }
+
   // Membuka popup konfirmasi hapus setelah pemeriksaan pinjaman dan akun.
   function mintaHapusAnggota(a: AnggotaData) {
     if (sedangMenghapus) return;
@@ -899,6 +1007,51 @@ export default function AnggotaPage() {
         </div>
       </section>
 
+      {/* Cetak kartu massal: pilih anggota → satu PDF grid A4 siap potong. */}
+      <section className="flex flex-col gap-3 rounded-2xl border border-teal-200 bg-teal-50/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <label className="flex items-center gap-2 text-sm font-medium text-teal-900">
+          <input
+            type="checkbox"
+            checked={semuaTampilTerpilih}
+            onChange={pilihSemuaTampil}
+            disabled={anggotaTampil.length === 0}
+            className="h-4 w-4 rounded border-teal-300 text-teal-700 focus:ring-teal-500"
+          />
+          Pilih semua yang tampil ({anggotaTampil.length})
+        </label>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-teal-800">
+            {dipilihKartu.size} anggota dipilih
+          </span>
+          <button
+            type="button"
+            onClick={() => void cetakKartuMassal()}
+            disabled={dipilihKartu.size === 0 || cetakMassalProses}
+            className="rounded-xl bg-teal-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {cetakMassalProses
+              ? "Membuat PDF…"
+              : `Cetak kartu (${dipilihKartu.size})`}
+          </button>
+          {dipilihKartu.size > 0 && !cetakMassalProses && (
+            <button
+              type="button"
+              onClick={() => setDipilihKartu(new Set())}
+              className="rounded-xl border border-teal-200 bg-white px-3 py-2 text-sm font-semibold text-teal-800 transition hover:bg-teal-50"
+            >
+              Bersihkan
+            </button>
+          )}
+        </div>
+      </section>
+
+      {galatMassal && (
+        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+          {galatMassal}
+        </p>
+      )}
+
       {/* Daftar anggota - Grid */}
       {mode === "grid" ? (
         anggotaTampil.length > 0 ? (
@@ -939,15 +1092,25 @@ export default function AnggotaPage() {
                       </p>
                     </div>
 
-                    <span
-                      className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
-                        a.aktif
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                          : "border-slate-200 bg-slate-100 text-slate-500"
-                      }`}
-                    >
-                      {a.aktif ? "Aktif" : "Nonaktif"}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={dipilihKartu.has(a.id)}
+                        onChange={() => togglePilihKartu(a.id)}
+                        aria-label={`Pilih kartu ${a.nama}`}
+                        title="Pilih untuk cetak massal"
+                        className="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-500"
+                      />
+                      <span
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                          a.aktif
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : "border-slate-200 bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {a.aktif ? "Aktif" : "Nonaktif"}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="my-4 border-t border-slate-100" />
@@ -997,7 +1160,7 @@ export default function AnggotaPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setKartuAnggota(a)}
+                        onClick={() => bukaKartu(a)}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-50"
                         title="Lihat kartu anggota"
                       >
@@ -1115,6 +1278,7 @@ export default function AnggotaPage() {
             <table className="w-full min-w-[1050px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
+                  <th className="px-5 py-4 font-semibold">Pilih</th>
                   <th className="px-5 py-4 font-semibold">Anggota</th>
                   <th className="px-5 py-4 font-semibold">Kontak</th>
                   <th className="px-5 py-4 font-semibold">Kategori</th>
@@ -1132,6 +1296,17 @@ export default function AnggotaPage() {
 
                   return (
                     <tr key={a.id} className="hover:bg-slate-50">
+                      <td className="px-5 py-4">
+                        <input
+                          type="checkbox"
+                          checked={dipilihKartu.has(a.id)}
+                          onChange={() => togglePilihKartu(a.id)}
+                          aria-label={`Pilih kartu ${a.nama}`}
+                          title="Pilih untuk cetak massal"
+                          className="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-500"
+                        />
+                      </td>
+
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
                           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-50 font-bold text-teal-800">
@@ -1235,7 +1410,7 @@ export default function AnggotaPage() {
                 {anggotaTampil.length === 0 && (
                   <tr>
                     <td
-                      colSpan={8}
+                      colSpan={9}
                       className="px-5 py-12 text-center text-slate-500"
                     >
                       Tidak ada anggota yang sesuai dengan filter.
@@ -1768,37 +1943,52 @@ export default function AnggotaPage() {
       {/* Popup kartu anggota — pratinjau ID-1 langsung dari kartu daftar. */}
       <Modal
         open={Boolean(kartuAnggota)}
-        onClose={() => setKartuAnggota(null)}
+        onClose={tutupKartu}
         title="Kartu Anggota"
         width="max-w-2xl"
       >
         {kartuAnggota && (
           <>
             <div className="mx-auto w-full max-w-[520px]">
-              <PratinjauKartuAnggota
-                anggota={{
-                  nama: kartuAnggota.nama,
-                  nomorAnggota: nomorKartu(kartuAnggota),
-                  jenis: kategoriAnggota(kartuAnggota),
-                  bergabungPada:
-                    kartuAnggota.tanggalBergabung ||
-                    kartuAnggota.tanggalDaftar ||
-                    kartuAnggota.createdAt,
-                  aktif: kartuAnggota.aktif,
-                  foto: kartuAnggota.foto ?? null,
-                }}
-              />
+              <PratinjauKartuAnggota anggota={dataKartu(kartuAnggota)} />
             </div>
 
             <p className="mt-4 text-center text-xs leading-5 text-slate-500">
               Kartu berukuran ID-1. QR hanya memuat nomor anggota dan selalu
-              divalidasi ulang oleh server saat check-in.
+              divalidasi ulang oleh server saat check-in. Cetak memakai dialog
+              browser; unduh PDF menghasilkan berkas ukuran kartu asli.
             </p>
 
-            <div className="mt-4 flex justify-end">
+            {galatKartu && (
+              <p className="mt-3 rounded-xl bg-amber-50 p-3 text-center text-xs text-amber-800" role="alert">
+                {galatKartu}
+              </p>
+            )}
+
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setKartuAnggota(null)}
+                // Aturan @media print di globals.css menyisakan hanya
+                // .membership-card, jadi dialog cetak browser cukup dipanggil
+                // langsung tanpa dokumen terpisah.
+                onClick={() => window.print()}
+                className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Cetak
+              </button>
+
+              <button
+                type="button"
+                disabled={kartuPdfProses}
+                onClick={() => void unduhKartu()}
+                className="rounded-xl border border-teal-800 px-5 py-3 text-sm font-semibold text-teal-800 transition hover:bg-teal-50 disabled:opacity-60"
+              >
+                {kartuPdfProses ? "Membuat PDF…" : "Unduh PDF"}
+              </button>
+
+              <button
+                type="button"
+                onClick={tutupKartu}
                 className="rounded-xl bg-teal-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-teal-900"
               >
                 Tutup

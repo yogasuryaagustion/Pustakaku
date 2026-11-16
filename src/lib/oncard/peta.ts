@@ -62,10 +62,19 @@ export function keCalonAnggota(a: AnggotaOnCard): CalonAnggota {
 }
 
 /**
+ * Field anggota yang ikut dibandingkan. Cukup bentuk minimum agar snapshot
+ * ringkas dari database (tanpa foto/bergabungPada) bisa dipakai langsung.
+ */
+export type AnggotaDibandingkan = Pick<
+  Anggota,
+  "nama" | "email" | "telepon" | "alamat" | "jenis" | "aktif"
+>;
+
+/**
  * Daftar field yang berbeda antara anggota lokal dan data OnCard.
  * Nama field memakai istilah tabel (lowercase) supaya mudah dibaca di log.
  */
-export function bandingkan(b: Anggota, a: AnggotaOnCard): string[] {
+export function bandingkan(b: AnggotaDibandingkan, a: AnggotaOnCard): string[] {
   const calon = keCalonAnggota(a);
   const ubah: string[] = [];
 

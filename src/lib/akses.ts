@@ -169,6 +169,7 @@ const RUTE_IZIN: { path: string; izin: string }[] = [
   { path: "/statistik-kunjungan", izin: "laporan.lihat" },
   { path: "/inventaris", izin: "katalog.kelola" },
   { path: "/admin/akun", izin: "akun.kelola" },
+  { path: "/admin/integrasi", izin: "integrasi.kelola" },
   { path: "/admin/pengaturan", izin: "pengaturan.kelola" },
   { path: "/katalog", izin: "katalog.lihat" },
 ];

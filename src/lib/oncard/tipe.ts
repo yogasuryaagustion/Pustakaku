@@ -38,6 +38,14 @@ export interface HalamanOnCard {
 /** Nasib satu baris OnCard. Dipakai mode pratinjau maupun hasil sinkron nanti. */
 export type StatusSinkron = "baru" | "diperbarui" | "sama" | "bentrok" | "gagal";
 
+/** Identitas yang benar-benar disalin ke tabel anggota oleh RPC. */
+export interface HasilIdentitas {
+  /** Field yang nilainya diubah, mis. ["nama", "telepon"]. */
+  diterapkan: string[];
+  /** Field yang diminta tetapi tidak diubah, beserta alasannya. */
+  dilewati: { field: string; alasan: string }[];
+}
+
 export interface BarisPratinjau {
   oncardId: string;
   nis: string;
@@ -46,21 +54,43 @@ export interface BarisPratinjau {
   /** Anggota lokal yang cocok (null bila belum ada). */
   anggotaId?: string | null;
   nomorAnggota?: string | null;
-  /** Nama field yang akan berubah, mis. ["nama", "jenis"]. */
+  /** Nama field identitas yang akan berubah, mis. ["nama", "jenis"]. */
   ubah?: string[];
+  /**
+   * true bila anggota perpustakaan dibuat dari data OnCard (bukan hanya
+   * pemetaan ke anggota yang sudah ada). Saat pratinjau artinya "akan
+   * dibuat"; setelah penulisan artinya "sudah dibuat".
+   */
+  dibuat?: boolean;
+  /** Hasil nyata penyalinan identitas (null saat pratinjau). */
+  identitas?: HasilIdentitas | null;
   /** Penjelasan singkat untuk status bentrok/gagal. */
   alasan?: string;
 }
 
+/** Hasil nyata penulisan pemetaan lewat RPC sinkron_anggota_oncard. */
+export interface RingkasanTulis {
+  baru: number;
+  diperbarui: number;
+  sama: number;
+  gagal: number;
+  /** Berapa di antara `baru` yang sekaligus membuat anggota perpustakaan. */
+  dibuat: number;
+  /** Jumlah field identitas yang disalin / dilewati, dijumlah seluruh baris. */
+  identitas: { diterapkan: number; dilewati: number };
+}
+
 export interface RingkasanSinkron {
-  /** Selalu true selama route belum menulis apa pun ke database. */
-  pratinjau: true;
+  /** true = tidak ada perubahan yang ditulis (mode pratinjau atau data contoh). */
+  pratinjau: boolean;
   sumber: "oncard" | "mock";
   diambilPada: string;
   total: number;
   /** true bila daftar baris dipotong agar respons tetap ringan. */
   terpotong: boolean;
   ringkasan: Record<StatusSinkron, number>;
+  /** Angka dari RPC pemetaan; null bila tidak ada penulisan. */
+  ditulis: RingkasanTulis | null;
   baris: BarisPratinjau[];
   catatan: string[];
 }
