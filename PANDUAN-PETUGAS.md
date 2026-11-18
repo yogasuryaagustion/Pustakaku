@@ -53,24 +53,32 @@ Belum ada tombol "lupa sandi". Kalau lupa, Super Admin meresetnya dari
 ## 3. Rutinitas harian
 
 ### Mencatat kunjungan
-Buka **Kunjungan & Presensi**, lalu halaman **Check-in**. Pindai kartu anggota
-atau ketik nomor anggotanya (`AGT-0001`), tekan Enter. Nama anggota muncul
-sebagai konfirmasi. Gunakan tombol yang sama untuk mencatat kunjungan berikutnya.
+Buka **Kunjungan & Presensi**, lalu halaman **Check-in**. Tempelkan kartu RFID
+ke reader USB, pindai barcode kartu, atau ketik nomor anggotanya (`AGT-0001`),
+lalu tekan Enter. Nama anggota muncul sebagai konfirmasi. Gunakan tombol yang
+sama untuk mencatat kunjungan berikutnya.
 
-### Melayani peminjaman dengan barcode
+Reader RFID USB bekerja seperti keyboard: ia mengetik UID kartu (mis.
+`0008289331`) lalu Enter. UID tersebut harus dipetakan lebih dulu ke anggota di
+**Data Anggota → Ubah data → UID Kartu RFID**; setelah itu kartu yang sama bisa
+dipakai untuk check-in maupun peminjaman.
+
+### Melayani peminjaman dengan barcode / kartu RFID
 
 Modal **Transaksi Peminjaman** berjalan berurutan: **Anggota → Buku →
 Ringkasan → Bukti**. Satu transaksi boleh berisi beberapa buku sekaligus.
 
-**Persiapan:** scanner USB (bekerja seperti keyboard: mengetik kode lalu
-Enter), atau tombol **Gunakan Kamera** di tiap langkah bila tidak ada scanner
+**Persiapan:** scanner barcode atau reader RFID USB (keduanya bekerja seperti
+keyboard: mengetik kode lalu Enter), atau tombol **Gunakan Kamera** di tiap
+langkah bila tidak ada scanner
 (butuh browser Chrome/Edge terbaru dan izin kamera). Kode juga bisa diketik
 manual, mis. `AGT-0009` atau `INV-2026-0055`.
 
 **Langkah 1 — Anggota (pindai kartu anggota)**
 1. Buka **Peminjaman & Pengembalian** → tombol **Pinjam Buku**.
-2. Pindai barcode pada kartu anggota. Kolom **Scan kartu anggota** langsung
-   menampilkan “Terpilih: nama · AGT-0009” bila kartu dikenali.
+2. Tempelkan kartu RFID ke reader atau pindai barcode kartu anggota. Kolom
+   **Scan kartu anggota** langsung menampilkan “Terpilih: nama · AGT-0009” bila
+   kartu dikenali — baik lewat nomor anggota maupun UID kartu RFID.
 3. Kartu ditolak bila tidak terdaftar, anggotanya **nonaktif**, atau masih punya
    **denda tertunggak** — pesannya tampil merah dan langkah tidak bisa lanjut.
    Pilihan **Atau pilih anggota manual** tersedia bila kartu hilang.

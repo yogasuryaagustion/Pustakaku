@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import { KepalaHalaman } from "@/components/kepala-halaman";
+import { Pagination } from "@/components/pagination";
 import { ConfirmDialog, Modal, useKunciScroll } from "@/components/ui";
 import { PratinjauKartuAnggota } from "@/components/kartu-anggota";
 import { unduhKartuMassalPdf, unduhKartuPdf } from "@/lib/cetak-kartu";
@@ -32,6 +33,7 @@ type AnggotaData = {
   tanggalDaftar?: string;
   createdAt?: string;
   foto?: string | null;
+  uidKartu?: string | null;
 };
 
 type ModeTampilan = "grid" | "tabel";
@@ -95,6 +97,9 @@ function nomorKartu(a: AnggotaData) {
 function kategoriAnggota(a: AnggotaData) {
   return a.kategori || a.jenis || a.peran || "Umum";
 }
+
+/** Jumlah baris/kartu per halaman daftar anggota. */
+const PER_HALAMAN = 12;
 
 /** Bentuk data yang dibutuhkan kartu (pratinjau, PDF tunggal, PDF massal). */
 function dataKartu(a: AnggotaData) {
@@ -205,6 +210,7 @@ export default function AnggotaPage() {
     nama: "",
     email: "",
     telepon: "",
+    uidKartu: "",
     alamat: "",
     jenis: "Umum" as JenisAnggota,
     aktif: true,
@@ -240,6 +246,7 @@ export default function AnggotaPage() {
     nama: "",
     email: "",
     telepon: "",
+    uidKartu: "",
     alamat: "",
     jenis: "Umum" as JenisAnggota,
     aktif: true,
@@ -262,6 +269,10 @@ export default function AnggotaPage() {
   const [dipilihKartu, setDipilihKartu] = useState<Set<string>>(new Set());
   const [cetakMassalProses, setCetakMassalProses] = useState(false);
   const [galatMassal, setGalatMassal] = useState("");
+
+  // Halaman daftar anggota. Setiap perubahan filter mengembalikannya ke 1
+  // (dilakukan di handler, bukan effect) agar tidak mendarat di halaman kosong.
+  const [halaman, setHalaman] = useState(1);
 
   // Tiga modal di halaman ini dibuat mandiri (bukan lewat <Modal>), jadi kunci
   // scroll latar dipasang langsung. Dialog popup tambah anggota & konfirmasi
@@ -349,10 +360,20 @@ export default function AnggotaPage() {
     return statusCocok && pencarianCocok && kategoriCocok;
   });
 
+  // ---- Pagination ---------------------------------------------------------
+  // `halamanAman` menjaga tampilan tetap valid saat filter menyusut sebelum
+  // efek reset sempat berjalan.
+  const totalHalaman = Math.max(1, Math.ceil(anggotaTampil.length / PER_HALAMAN));
+  const halamanAman = Math.min(halaman, totalHalaman);
+  const mulai = (halamanAman - 1) * PER_HALAMAN;
+  const anggotaHalaman = anggotaTampil.slice(mulai, mulai + PER_HALAMAN);
+
   // ---- Cetak kartu massal --------------------------------------------------
+  // Pilihan mengikuti halaman yang sedang tampil; anggota yang sudah dicentang
+  // di halaman lain tetap tersimpan.
   const semuaTampilTerpilih =
-    anggotaTampil.length > 0 &&
-    anggotaTampil.every((a) => dipilihKartu.has(a.id));
+    anggotaHalaman.length > 0 &&
+    anggotaHalaman.every((a) => dipilihKartu.has(a.id));
 
   function togglePilihKartu(id: string) {
     setGalatMassal("");
@@ -368,8 +389,8 @@ export default function AnggotaPage() {
     setGalatMassal("");
     setDipilihKartu((lama) => {
       const baru = new Set(lama);
-      if (semuaTampilTerpilih) anggotaTampil.forEach((a) => baru.delete(a.id));
-      else anggotaTampil.forEach((a) => baru.add(a.id));
+      if (semuaTampilTerpilih) anggotaHalaman.forEach((a) => baru.delete(a.id));
+      else anggotaHalaman.forEach((a) => baru.add(a.id));
       return baru;
     });
   }
@@ -415,6 +436,7 @@ export default function AnggotaPage() {
       nama: a.nama || "",
       email: a.email || "",
       telepon: a.telepon || "",
+      uidKartu: a.uidKartu || "",
       alamat: a.alamat || "",
       jenis: (a.jenis || a.kategori || "Umum") as JenisAnggota,
       aktif: a.aktif,
@@ -427,6 +449,7 @@ export default function AnggotaPage() {
       nama: "",
       email: "",
       telepon: "",
+      uidKartu: "",
       alamat: "",
       jenis: "Umum",
       aktif: true,
@@ -468,6 +491,8 @@ export default function AnggotaPage() {
         nama: formTambah.nama.trim(),
         email: formTambah.email.trim().toLowerCase(),
         telepon: formTambah.telepon.trim(),
+        // UID kosong disimpan null agar tidak menabrak index unik kartu.
+        uidKartu: formTambah.uidKartu.replace(/\s+/g, "").toUpperCase() || null,
         alamat: formTambah.alamat.trim(),
         jenis: formTambah.jenis,
         aktif: formTambah.aktif,
@@ -560,6 +585,7 @@ export default function AnggotaPage() {
         nama: formEdit.nama.trim(),
         email: formEdit.email.trim().toLowerCase(),
         telepon: formEdit.telepon.trim(),
+        uidKartu: formEdit.uidKartu.replace(/\s+/g, "").toUpperCase() || null,
         alamat: formEdit.alamat.trim(),
         jenis: formEdit.jenis,
         aktif: formEdit.aktif,
@@ -962,7 +988,10 @@ export default function AnggotaPage() {
             <button
               key={status}
               type="button"
-              onClick={() => setFilter(status)}
+              onClick={() => {
+                setFilter(status);
+                setHalaman(1);
+              }}
               className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition ${
                 filter === status
                   ? "bg-white text-slate-900 shadow-sm"
@@ -985,7 +1014,10 @@ export default function AnggotaPage() {
             <input
               type="search"
               value={pencarian}
-              onChange={(e) => setPencarian(e.target.value)}
+              onChange={(e) => {
+                setPencarian(e.target.value);
+                setHalaman(1);
+              }}
               placeholder="Cari nama, ID, email, instansi..."
               className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100"
             />
@@ -993,7 +1025,10 @@ export default function AnggotaPage() {
 
           <select
             value={kategori}
-            onChange={(e) => setKategori(e.target.value)}
+            onChange={(e) => {
+              setKategori(e.target.value);
+              setHalaman(1);
+            }}
             className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-teal-500"
             aria-label="Filter kategori anggota"
           >
@@ -1014,10 +1049,10 @@ export default function AnggotaPage() {
             type="checkbox"
             checked={semuaTampilTerpilih}
             onChange={pilihSemuaTampil}
-            disabled={anggotaTampil.length === 0}
+            disabled={anggotaHalaman.length === 0}
             className="h-4 w-4 rounded border-teal-300 text-teal-700 focus:ring-teal-500"
           />
-          Pilih semua yang tampil ({anggotaTampil.length})
+          Pilih semua di halaman ini ({anggotaHalaman.length})
         </label>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1056,7 +1091,7 @@ export default function AnggotaPage() {
       {mode === "grid" ? (
         anggotaTampil.length > 0 ? (
           <section className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {anggotaTampil.map((a, index) => {
+            {anggotaHalaman.map((a, index) => {
               const jumlah = jumlahDipinjam.get(a.id) || 0;
               const akun = cariAkunAnggota(a.id);
 
@@ -1069,7 +1104,7 @@ export default function AnggotaPage() {
                 "bg-teal-900",
                 "bg-emerald-800",
                 "bg-teal-800",
-              ][index % 6];
+              ][(mulai + index) % 6];
 
               return (
                 <article
@@ -1264,6 +1299,7 @@ export default function AnggotaPage() {
                 setPencarian("");
                 setFilter("Semua");
                 setKategori("Semua Kategori");
+                setHalaman(1);
               }}
               className="mt-4 rounded-xl bg-teal-800 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-900"
             >
@@ -1291,7 +1327,7 @@ export default function AnggotaPage() {
               </thead>
 
               <tbody className="divide-y divide-slate-100">
-                {anggotaTampil.map((a) => {
+                {anggotaHalaman.map((a) => {
                   const akun = cariAkunAnggota(a.id);
 
                   return (
@@ -1422,6 +1458,18 @@ export default function AnggotaPage() {
           </div>
         </section>
       )}
+
+      {/* Navigasi halaman — komponen yang sama dipakai katalog & sirkulasi. */}
+      <Pagination
+        halaman={halamanAman}
+        totalHalaman={totalHalaman}
+        mulai={mulai}
+        total={anggotaTampil.length}
+        perHalaman={PER_HALAMAN}
+        satuan="anggota"
+        onPilih={setHalaman}
+        label="Navigasi halaman anggota"
+      />
 
       {/* Akun Admin tanpa kartu anggota */}
       {superAdmin && (
@@ -1695,6 +1743,29 @@ export default function AnggotaPage() {
 
               <div>
                 <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  UID Kartu RFID
+                </label>
+                <input
+                  maxLength={64}
+                  value={formEdit.uidKartu}
+                  onChange={(e) =>
+                    setFormEdit({
+                      ...formEdit,
+                      uidKartu: e.target.value,
+                    })
+                  }
+                  placeholder="Contoh: 0008289331"
+                  autoComplete="off"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 font-mono text-sm uppercase outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Tempelkan kartu RFID ke reader untuk mengisi kolom ini. Nomor
+                  ini dipakai saat check-in dan peminjaman.
+                </p>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
                   Alamat
                 </label>
                 <textarea
@@ -1841,6 +1912,25 @@ export default function AnggotaPage() {
                 placeholder="08xxxxxxxxxx"
                 className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
               />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                UID Kartu RFID
+              </label>
+              <input
+                maxLength={64}
+                value={formTambah.uidKartu}
+                onChange={(e) =>
+                  setFormTambah({ ...formTambah, uidKartu: e.target.value })
+                }
+                placeholder="Contoh: 0008289331"
+                autoComplete="off"
+                className="w-full rounded-xl border border-slate-200 px-4 py-3 font-mono text-sm uppercase outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Opsional. Tempelkan kartu RFID ke reader untuk mengisi otomatis.
+              </p>
             </div>
 
             <div>

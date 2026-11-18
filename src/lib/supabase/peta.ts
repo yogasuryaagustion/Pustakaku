@@ -76,6 +76,8 @@ export interface BarisAnggota {
   bergabung_pada: string;
   aktif: boolean;
   foto: string | null;
+  /** Kolom migrasi 202611170001 — UID kartu RFID (opsional). */
+  uid_kartu?: string | null;
 }
 
 export interface BarisPeminjaman {
@@ -236,6 +238,7 @@ export function keAnggota(r: BarisAnggota): Anggota {
     bergabungPada: r.bergabung_pada,
     aktif: r.aktif,
     foto: r.foto,
+    uidKartu: r.uid_kartu ?? null,
   };
 }
 
@@ -249,6 +252,7 @@ export function dariAnggota(a: Partial<Anggota>): Record<string, unknown> {
   if (a.jenis !== undefined) p.jenis = a.jenis;
   if (a.aktif !== undefined) p.aktif = a.aktif;
   if (a.foto !== undefined) p.foto = a.foto;
+  if (a.uidKartu !== undefined) p.uid_kartu = a.uidKartu;
   return p;
 }
 

@@ -384,7 +384,7 @@ export default function CheckInKunjunganPage() {
                 }`}
               >
                 <QrCode className="h-4 w-4" />
-                <span>Scan Barcode</span>
+                <span>Scan Kartu / RFID</span>
               </button>
             </div>
 
@@ -464,7 +464,7 @@ export default function CheckInKunjunganPage() {
               <div className="space-y-5">
                 <div>
                   <label className="mb-2 block text-xs font-extrabold uppercase tracking-wide text-slate-800">
-                    Scan Barcode Kartu Anggota
+                    Tempelkan Kartu RFID / Scan Barcode
                   </label>
                   <input
                     type="text"
@@ -480,13 +480,13 @@ export default function CheckInKunjunganPage() {
                         void prosesCheckIn(kode);
                       }
                     }}
-                    placeholder="Arahkan scanner USB ke barcode kartu..."
+                    placeholder="Tempelkan kartu RFID ke reader..."
                     disabled={sedangProses}
                     className="w-full rounded-2xl border-2 border-slate-200 px-4 py-3.5 text-center font-mono text-lg font-black tracking-wider text-slate-900 outline-none transition placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-300 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand-solid)]/10 disabled:bg-slate-100 sm:text-left"
                   />
                   <p className="mt-2 text-[11px] text-slate-500">
-                    Arahkan scanner USB ke barcode pada kartu anggota, atau gunakan
-                    kamera browser.
+                    Tempelkan kartu RFID ke reader USB (UID terbaca otomatis),
+                    pindai barcode kartu, atau gunakan kamera browser.
                   </p>
                 </div>
 

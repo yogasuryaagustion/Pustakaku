@@ -31,16 +31,23 @@ import { useKebijakan } from "@/lib/kebijakan";
 // Judul memakai bahasa sehari-hari, bukan istilah pustakawan (opname,
 // eksemplar, rekonsiliasi) supaya staf baru tetap tahu halaman apa ini.
 const JUDUL_SUB: Record<string, string> = {
+  // Halaman inventaris tidak lagi punya menu sendiri (digabung ke Katalog),
+  // tetapi judul header tetap perlu nama yang jelas saat dibuka langsung.
+  "/inventaris": "Inventaris Buku",
   "/inventaris/eksemplar": "Daftar Salinan Buku",
   "/inventaris/opname": "Hitung Fisik Buku",
   "/inventaris/rekonsiliasi": "Perbaiki Selisih Stok",
   "/inventaris/riwayat": "Riwayat Hitung Fisik",
   "/inventaris/label": "Cetak Label Buku",
+  // Kunjungan kini tab di Laporan; judul header tetap jelas saat URL langsung.
+  "/kunjungan": "Kunjungan & Presensi",
 };
 
 const NAV: {
   href: string;
   label: string;
+  /** Label khusus staf (admin/superadmin); anggota tetap melihat `label`. */
+  labelAdmin?: string;
   icon: string;
   izin?: string;
   /** Label grup khusus tampilan anggota (default: grup). */
@@ -69,6 +76,9 @@ const NAV: {
     grupUser: "MENU UTAMA",
     href: "/katalog",
     label: "Katalog Buku",
+    // Staf mengelola katalog sekaligus inventaris lewat tab di halaman ini,
+    // jadi menunya digabung menjadi satu. Anggota tetap melihat "Katalog Buku".
+    labelAdmin: "Katalog & Inventaris",
     icon: "M4 5a2 2 0 012-2h9l5 5v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5z M14 3v5h5",
     izin: "katalog.lihat",
   },
@@ -99,28 +109,14 @@ const NAV: {
   },
   {
     grup: "Utama",
-    href: "/inventaris",
-    label: "Inventaris Buku",
-    icon: "M20 7l-8-4-8 4v10l8 4 8-4V7z M4 7l8 4 8-4 M12 21V11",
-    izin: "katalog.kelola",
-    hanyaPeran: ["admin", "superadmin"],
-  },
-  {
-    grup: "Utama",
     href: "/anggota",
     label: "Data Anggota",
     icon: "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2 M9 11a4 4 0 100-8 4 4 0 000 8 M22 21v-2a4 4 0 00-3-3.87 M16 3.13a4 4 0 010 7.75",
     izin: "anggota.lihat",
   },
-  // Analitik: statistik kunjungan (halaman sendiri) & laporan — keduanya
-  // membaca sumber data kunjungan yang sama lewat /api/kunjungan.
-  {
-    grup: "Analitik",
-    href: "/kunjungan",
-    label: "Kunjungan & Presensi",
-    icon: "M22 11v1a10 10 0 11-20 0v-1M1 11h20M9 8l-1 4-2-3-4-1",
-    izin: "laporan.lihat",
-  },
+  // Analitik: satu menu Laporan. Kunjungan & Presensi kini menjadi tab di
+  // dalamnya (halaman /kunjungan tetap bisa dibuka lewat URL), mengikuti pola
+  // penggabungan Katalog & Inventaris.
   {
     grup: "Analitik",
     href: "/laporan",
@@ -328,12 +324,16 @@ function Sidebar({
   );
   const labelGrup = (n: (typeof NAV)[number]) =>
     peran === "user" && n.grupUser ? n.grupUser : n.grup;
+  const labelItem = (n: (typeof NAV)[number]) =>
+    peran !== "user" && n.labelAdmin ? n.labelAdmin : n.label;
 
   const grupTampil = Array.from(new Set(items.map(labelGrup)));
 
+  // Kaca sidebar sengaja lebih bening dari panel lain agar pendar cangkang
+  // di belakangnya terlihat — menegaskan efek kaca, bukan panel putih.
   return (
     <aside
-      className={`kaca-panel sticky top-4 flex h-[calc(100vh-2rem)] shrink-0 flex-col overflow-hidden rounded-[1.5rem] transition-[width] duration-300 ${
+      className={`kaca-panel sticky top-4 flex h-[calc(100vh-2rem)] shrink-0 flex-col overflow-hidden rounded-[1.5rem] transition-[width] duration-300 [--kaca-atas:0.42] [--kaca-bawah:0.18] [--kaca-blur:28px] ${
         collapsed ? "w-[88px]" : "w-[260px]"
       }`}
     >
@@ -377,17 +377,23 @@ function Sidebar({
               {items
                 .filter((n) => labelGrup(n) === g)
                 .map((n) => (
-                  <div key={n.href} title={collapsed ? n.label : undefined}>
+                  <div key={n.href} title={collapsed ? labelItem(n) : undefined}>
                     <NavItem
                       href={n.href}
-                      label={n.label}
+                      label={labelItem(n)}
                       icon={n.icon}
                       collapsed={collapsed}
                       active={
                         pathname === n.href ||
                         (n.href !== "/panel" &&
                           n.href !== "/dashboard" &&
-                          pathname.startsWith(n.href + "/"))
+                          pathname.startsWith(n.href + "/")) ||
+                        // Inventaris kini bagian dari menu Katalog & Inventaris.
+                        (n.href === "/katalog" &&
+                          pathname.startsWith("/inventaris")) ||
+                        // Kunjungan kini bagian dari menu Laporan.
+                        (n.href === "/laporan" &&
+                          pathname.startsWith("/kunjungan"))
                       }
                     />
                   </div>
@@ -406,7 +412,7 @@ function Sidebar({
       {/* FOOTER SIDEBAR */}
       {peran === "user" ? (
         <div
-          className={`m-3 flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--brand-soft)] p-3 ${
+          className={`m-3 flex items-center gap-3 rounded-2xl border border-white/60 bg-[var(--brand-soft)]/60 p-3 backdrop-blur-sm ${
             collapsed ? "justify-center" : ""
           }`}
           title={collapsed ? (sedangMasuk?.nama ?? "Anggota") : undefined}
@@ -706,8 +712,11 @@ function Shell({ children }: { children: React.ReactNode }) {
   const diizinkan =
     (izinRute === undefined || cekIzin(kebijakan, peran, izinRute)) &&
     peranCocok;
+  const menuAktif = NAV.find((n) => n.href === pathname);
   const judul =
-    NAV.find((n) => n.href === pathname)?.label ??
+    (menuAktif && peran !== "user" && menuAktif.labelAdmin
+      ? menuAktif.labelAdmin
+      : menuAktif?.label) ??
     JUDUL_SUB[pathname] ??
     sistem.tagline;
   const hariIni = new Date().toLocaleDateString("id-ID", {
@@ -784,8 +793,11 @@ function Shell({ children }: { children: React.ReactNode }) {
   // — begitu judul sesuai tujuan, observer berhenti menulis (tanpa loop).
   useEffect(() => {
     const hitung = () => {
+      const menuIni = NAV.find((n) => n.href === pathname);
       const halaman =
-        NAV.find((n) => n.href === pathname)?.label ??
+        (menuIni && peran !== "user" && menuIni.labelAdmin
+          ? menuIni.labelAdmin
+          : menuIni?.label) ??
         JUDUL_SUB[pathname] ??
         (pathname === "/katalog"
           ? "Katalog Buku"
@@ -812,7 +824,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       characterData: true,
     });
     return () => obs.disconnect();
-  }, [pathname, sistem.nama, sistem.tagline]);
+  }, [pathname, peran, sistem.nama, sistem.tagline]);
 
   // Halaman landing / masuk / daftar tampil polos (tanpa sidebar & menu admin).
   // Daftar yang sama dipakai halaman publik hasil tautan landing (kontak,
@@ -999,14 +1011,20 @@ function Shell({ children }: { children: React.ReactNode }) {
             <Link
               key={n.href}
               href={n.href}
-              aria-current={pathname === n.href ? "page" : undefined}
+              aria-current={
+                pathname === n.href ||
+                (n.href === "/katalog" && pathname.startsWith("/inventaris"))
+                  ? "page"
+                  : undefined
+              }
               className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                pathname === n.href
+                pathname === n.href ||
+                (n.href === "/katalog" && pathname.startsWith("/inventaris"))
                   ? "bg-[var(--brand-solid)] text-white shadow-[var(--sh-1)]"
                   : "text-[var(--text-secondary)] hover:bg-[var(--surface-soft)]"
               }`}
             >
-              {n.label}
+              {peran !== "user" && n.labelAdmin ? n.labelAdmin : n.label}
             </Link>
           ))}
         </div>

@@ -17,6 +17,8 @@ export default function TambahAnggotaPage() {
   const [nama, setNama] = useState("");
   const [email, setEmail] = useState("");
   const [telepon, setTelepon] = useState("");
+  // UID kartu RFID opsional; reader USB mengisi kolom ini seperti keyboard.
+  const [uidKartu, setUidKartu] = useState("");
   const [alamat, setAlamat] = useState("");
   const [jenis, setJenis] = useState<JenisAnggota>("Umum");
   const [aktif, setAktif] = useState(true);
@@ -47,6 +49,7 @@ export default function TambahAnggotaPage() {
         nama: nama.trim(),
         email: email.trim().toLowerCase(),
         telepon: telepon.trim(),
+        uidKartu: uidKartu.replace(/\s+/g, "").toUpperCase() || null,
         alamat: alamat.trim(),
         jenis,
         aktif,
@@ -170,6 +173,24 @@ export default function TambahAnggotaPage() {
               placeholder="08xxxxxxxxxx"
               className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
             />
+          </div>
+
+          <div>
+            <label htmlFor="uidKartu" className="mb-2 block text-sm font-medium text-slate-700">
+              UID kartu RFID
+            </label>
+            <input
+              id="uidKartu"
+              value={uidKartu}
+              onChange={(e) => setUidKartu(e.target.value)}
+              maxLength={64}
+              autoComplete="off"
+              placeholder="Tempelkan kartu ke reader"
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 font-mono text-sm uppercase outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              Opsional — dipakai untuk check-in dan peminjaman via reader RFID.
+            </p>
           </div>
 
           <div>

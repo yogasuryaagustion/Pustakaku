@@ -9,6 +9,8 @@ import { EmptyState, rupiah, tanggalPanjang } from "@/components/ui";
 import { GrafikTren } from "@/components/grafik-tren";
 import { unduhXlsx, type LembarXlsx, type SelXlsx } from "@/lib/xlsx";
 import { cetakHTML, eskapHTML } from "@/lib/cetak";
+// Menu Analitik digabung: Kunjungan & Presensi menjadi tab pertama halaman ini.
+import { MonitoringKunjungan } from "@/components/monitoring-kunjungan";
 
 type JenisLaporan = "sirkulasi" | "denda" | "inventaris";
 
@@ -29,10 +31,10 @@ interface IsiLaporan {
   bagian: BagianLaporan[];
 }
 
-type TabLaporan = "semua" | "buku" | "peminjaman";
+type TabLaporan = "kunjungan" | "buku" | "peminjaman";
 
 const TAB_LAPORAN: { id: TabLaporan; label: string }[] = [
-  { id: "semua", label: "Semua Laporan" },
+  { id: "kunjungan", label: "Kunjungan & Presensi" },
   { id: "buku", label: "Laporan Buku" },
   { id: "peminjaman", label: "Laporan Peminjaman" },
 ];
@@ -59,7 +61,7 @@ export default function LaporanPage() {
   const sistem = useSistem();
   const bolehEkspor = useBoleh("laporan.ekspor");
 
-  const [tab, setTab] = useState<TabLaporan>("semua");
+  const [tab, setTab] = useState<TabLaporan>("kunjungan");
   const [jenisPilihan, setJenisLaporan] = useState<JenisLaporan>("sirkulasi");
   const [tanggalAcuan, setTanggalAcuan] = useState(tanggalLokalISO);
   const [cariTabel, setCariTabel] = useState("");
@@ -633,15 +635,20 @@ export default function LaporanPage() {
 
   return (
     <div className="cupertino min-h-full space-y-5 p-1 sm:p-2">
-      {/* Navigasi tab laporan */}
-      <nav className="flex gap-1 overflow-x-auto rounded-full border border-white/60 bg-white/40 p-1">
+      {/* Navigasi tab laporan — selebar isinya supaya tidak menyisakan
+          pil kosong panjang di sisi kanan. */}
+      <nav
+        aria-label="Navigasi laporan"
+        className="tanpa-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/70 bg-white/60 p-1 shadow-sm backdrop-blur-xl"
+      >
         {TAB_LAPORAN.map((item) => {
+          // Kunjungan punya sumber data sendiri (API), jadi tanpa angka di tab.
           const jumlah =
             item.id === "buku"
               ? buku.length
               : item.id === "peminjaman"
                 ? peminjaman.length
-                : buku.length + peminjaman.length;
+                : null;
 
           return (
             <button
@@ -651,21 +658,32 @@ export default function LaporanPage() {
                 setCariTabel("");
               }}
               aria-current={tab === item.id ? "page" : undefined}
-              className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-bold transition ${
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                 tab === item.id
-                  ? "bg-white/95 text-[var(--brand-ink)] shadow-sm ring-1 ring-white/70"
-                  : "text-slate-500 hover:bg-white/50 hover:text-slate-800"
+                  ? "bg-[var(--brand-solid)] text-white shadow-sm"
+                  : "text-slate-600 hover:bg-white/70 hover:text-[var(--brand-ink)]"
               }`}
             >
               {item.label}
-              <span className="ml-2 font-mono text-[10px] text-slate-400">
-                · {jumlah}
-              </span>
+              {jumlah !== null && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                    tab === item.id
+                      ? "bg-white/20 text-white"
+                      : "bg-slate-100 text-slate-500"
+                  }`}
+                >
+                  {jumlah}
+                </span>
+              )}
             </button>
           );
         })}
       </nav>
 
+        {tab === "kunjungan" ? (
+          <MonitoringKunjungan tertanam />
+        ) : (
         <>
           {/* KPI laporan umum */}
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -1220,7 +1238,7 @@ export default function LaporanPage() {
           </section>
 
           {/* Statistik koleksi dan buku populer */}
-          {(tab === "semua" || tab === "buku") && (
+          {tab === "buku" && (
             <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
               <div className="cpt-panel-tipis p-5">
                 <h2 className="text-sm font-bold text-slate-900">
@@ -1308,6 +1326,7 @@ export default function LaporanPage() {
             </section>
           )}
         </>
+        )}
     </div>
   );
 }

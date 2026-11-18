@@ -7,6 +7,7 @@ import { useSistem } from "@/lib/sistem";
 import { useToast } from "@/components/toast";
 import { apiFetch } from "@/lib/api";
 import { Modal, rupiah, tanggalPanjang } from "@/components/ui";
+import { cetakHTML, eskapHTML } from "@/lib/cetak";
 import { Stepper, type TahapStepper } from "@/components/stepper";
 import { totalDendaTertunggak } from "@/lib/denda";
 
@@ -28,7 +29,13 @@ type Item = {
   judul: string;
 };
 
-type Pesan = { nada: "ok" | "galat"; teks: string };
+type Pesan = {
+  nada: "ok" | "galat";
+  teks: string;
+  /** Judul & nomor salinan untuk pesan sukses pindai buku. */
+  judul?: string;
+  nomor?: string;
+};
 
 type Receipt = {
   kode: string;
@@ -75,14 +82,15 @@ export function PeminjamanBarcode({
 
   const anggotaAktif = daftarAnggota.filter((a) => a.aktif);
 
-  // Validasi anggota saat dipilih.
-  function pilihAnggota(id: string) {
+  // Validasi anggota saat dipilih. Nilai balik dipakai pemindai kartu untuk
+  // langsung maju ke langkah Buku hanya bila kartu benar-benar sah.
+  function pilihAnggota(id: string): boolean {
     setAnggotaId(id);
     setPesanAnggota(null);
     const a = cariAnggota(id);
     if (!a) {
       setAnggota(null);
-      return;
+      return false;
     }
     if (!a.aktif) {
       setAnggota(null);
@@ -90,7 +98,7 @@ export function PeminjamanBarcode({
         nada: "galat",
         teks: `Anggota ${a.nama} (${a.nomorAnggota}) nonaktif — peminjaman tidak bisa dicatat.`,
       });
-      return;
+      return false;
     }
     const tertunggak = totalDendaTertunggak(peminjaman, a.id);
     if (tertunggak > 0) {
@@ -99,18 +107,22 @@ export function PeminjamanBarcode({
         nada: "galat",
         teks: `Anggota ini masih memiliki denda tertunggak ${rupiah(tertunggak)}. Lunasi denda terlebih dahulu.`,
       });
-      return;
+      return false;
     }
     setAnggota(a);
     setPesanAnggota({ nada: "ok", teks: `${a.nama} · ${a.nomorAnggota}` });
+    return true;
   }
 
-  // Pindai kartu anggota (nomor anggota dari barcode/QR).
+  // Pindai kartu anggota: nomor anggota dari barcode/QR, atau UID kartu RFID
+  // (reader USB hanya mengirim deretan angka seperti 0008289331).
   function pindaiKartu(kodeInput?: string) {
-    const kode = (kodeInput ?? kodeKartu).trim().toUpperCase();
+    const kode = (kodeInput ?? kodeKartu).replace(/\s+/g, "").toUpperCase();
     if (!kode) return;
     const cocok = daftarAnggota.find(
-      (a) => a.nomorAnggota.trim().toUpperCase() === kode,
+      (a) =>
+        a.nomorAnggota.trim().toUpperCase() === kode ||
+        (a.uidKartu ?? "").replace(/\s+/g, "").toUpperCase() === kode,
     );
     if (!cocok) {
       setPesanAnggota({
@@ -120,7 +132,9 @@ export function PeminjamanBarcode({
       setKodeKartu("");
       return;
     }
-    pilihAnggota(cocok.id);
+    // Kartu sah → langsung masuk tahap 2 (pindai barcode buku) tanpa klik
+    // "Lanjut ke Buku", mempercepat alur di meja sirkulasi.
+    if (pilihAnggota(cocok.id)) setLangkah("buku");
     setKodeKartu("");
   }
 
@@ -150,6 +164,8 @@ export function PeminjamanBarcode({
           nada: "galat",
           teks: `Salinan ${hasil.eksemplar.nomorInventaris} berstatus ${hasil.eksemplar.status} — tidak bisa dipinjam.`,
         });
+        // Kosongkan kolom agar kode yang gagal tidak tertinggal/terpindai ulang.
+        setKodeBuku("");
         return;
       }
 
@@ -158,6 +174,7 @@ export function PeminjamanBarcode({
           nada: "galat",
           teks: `Salinan ${hasil.eksemplar.nomorInventaris} sudah ada di daftar peminjaman.`,
         });
+        setKodeBuku("");
         return;
       }
 
@@ -171,15 +188,23 @@ export function PeminjamanBarcode({
         },
       ]);
       setKodeBuku("");
+      // Judul disimpan terpisah supaya panel sukses bisa menonjolkannya.
       setPesanBuku({
         nada: "ok",
-        teks: `${hasil.buku.judul} · ${hasil.eksemplar.nomorInventaris} ditambahkan.`,
+        teks: "Masuk daftar pinjaman sementara.",
+        judul: hasil.buku.judul,
+        nomor: hasil.eksemplar.nomorInventaris,
       });
+      // Barcode sah → otomatis lanjut ke Ringkasan tanpa klik tombol.
+      setLangkah("ringkasan");
     } catch (error) {
       setPesanBuku({
         nada: "galat",
         teks: error instanceof Error ? error.message : "Barcode gagal dibaca.",
       });
+      // Barcode salah/tidak terdaftar: kosongkan kolom supaya petugas bisa
+      // langsung memindai salinan berikutnya.
+      setKodeBuku("");
     } finally {
       setSedangScanBuku(false);
     }
@@ -196,6 +221,70 @@ export function PeminjamanBarcode({
   const melebihiBatas = anggota
     ? aktifAnggota + cart.length > maksPinjam
     : false;
+
+  // Cetak struk bukti peminjaman (ukuran kertas struk 80 mm) dari data bukti
+  // yang sudah tersimpan pada respons server.
+  function cetakStruk() {
+    if (!anggota || receipt.length === 0) return;
+
+    const baris = receipt
+      .map(
+        (r, i) =>
+          `<tr><td>${i + 1}</td><td>${eskapHTML(r.judul)}</td><td>${eskapHTML(
+            r.nomor ?? "-",
+          )}</td><td>${eskapHTML(r.kode)}</td><td>${eskapHTML(
+            tanggalPanjang(r.kembali),
+          )}</td></tr>`,
+      )
+      .join("");
+
+    const dicetak = new Date().toLocaleString("id-ID", {
+      dateStyle: "long",
+      timeStyle: "short",
+    });
+
+    const html = `
+      <h1>Bukti Peminjaman</h1>
+      <div class="meta" style="text-align:center">
+        <strong>${eskapHTML(sistem.nama)}</strong><br/>
+        Dicetak: ${eskapHTML(dicetak)}
+      </div>
+      <div class="meta">
+        Anggota: <strong>${eskapHTML(anggota.nama)}</strong><br/>
+        Nomor: ${eskapHTML(anggota.nomorAnggota)}<br/>
+        Jumlah: ${receipt.length} buku<br/>
+        Lama pinjam: ${lamaPinjam} hari
+      </div>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Judul</th><th>No. Inventaris</th><th>Kode Pinjam</th><th>Jatuh Tempo</th></tr>
+        </thead>
+        <tbody>${baris}</tbody>
+      </table>
+      <div class="meta">
+        Denda keterlambatan: <strong>${eskapHTML(
+          rupiah(sistem.dendaPerHari),
+        )}/hari</strong> per buku.<br/>
+        Simpan struk ini sebagai bukti peminjaman.
+      </div>
+      <div class="kaki" style="text-align:center">
+        ${eskapHTML(sistem.nama)} · terima kasih
+      </div>`;
+
+    cetakHTML(
+      html,
+      `Bukti Peminjaman - ${anggota.nama}`,
+      `
+      @page { size: 80mm auto; margin: 4mm; }
+      body { font-size: 9px; }
+      h1 { font-size: 14px; text-align: center; margin-bottom: 6px; }
+      .meta { font-size: 9px; margin-bottom: 6px; }
+      table { font-size: 8px; margin-bottom: 6px; }
+      th, td { padding: 3px 4px; }
+      .kaki { margin-top: 8px; font-size: 8px; }
+      `,
+    );
+  }
 
   async function konfirmasi() {
     if (!anggota || cart.length === 0) return;
@@ -287,7 +376,7 @@ export function PeminjamanBarcode({
                     pindaiKartu(e.currentTarget.value);
                   }
                 }}
-                placeholder="AGT-0001"
+                placeholder="AGT-0001 / 0008289331"
                 autoComplete="off"
                 autoFocus
               />
@@ -300,8 +389,8 @@ export function PeminjamanBarcode({
               </button>
             </div>
             <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">
-              Arahkan scanner USB ke barcode pada kartu anggota, atau gunakan
-              kamera browser.
+              Tempelkan kartu RFID ke reader, pindai barcode kartu, atau ketik
+              nomor anggota. Kamera browser juga bisa dipakai.
             </p>
             <div className="mt-2 flex gap-2">
               <button
@@ -422,19 +511,34 @@ export function PeminjamanBarcode({
             )}
           </div>
 
-          {pesanBuku && (
-            <p
-              role="status"
-              className={`rounded-lg px-3 py-2 text-xs font-semibold ${
-                pesanBuku.nada === "ok"
-                  ? "bg-emerald-50 text-emerald-800"
-                  : "bg-rose-50 text-rose-700"
-              }`}
-            >
-              {pesanBuku.nada === "ok" ? "Ditambahkan: " : ""}
-              {pesanBuku.teks}
-            </p>
-          )}
+          {pesanBuku &&
+            (pesanBuku.nada === "ok" ? (
+              // Panel sukses: judul buku yang baru dipindai ditampilkan besar
+              // agar petugas bisa memastikan buku yang masuk daftar pinjaman.
+              <div
+                role="status"
+                className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800"
+              >
+                <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+                  Buku berhasil dipindai
+                </p>
+                <p className="mt-0.5 truncate text-sm font-bold text-emerald-950">
+                  {pesanBuku.judul ?? pesanBuku.teks}
+                </p>
+                {pesanBuku.nomor && (
+                  <p className="font-mono text-[11px] text-emerald-700">
+                    {pesanBuku.nomor} · {pesanBuku.teks}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p
+                role="status"
+                className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700"
+              >
+                {pesanBuku.teks}
+              </p>
+            ))}
 
           <div>
             <p className="mb-2 text-sm font-semibold text-slate-700">
@@ -548,16 +652,24 @@ export function PeminjamanBarcode({
           </div>
 
           <div>
-            <p className="mb-2 text-sm font-semibold text-slate-700">
-              Ringkasan transaksi ({cart.length} buku)
+            <p className="mb-1 text-sm font-semibold text-slate-700">
+              Buku yang dipinjam ({cart.length} judul)
+            </p>
+            {/* Judul ditampilkan di sini, bukan hanya jumlah, supaya petugas
+                bisa mencocokkan ringkasan dengan fisik buku sebelum konfirmasi. */}
+            <p className="mb-2 text-xs text-slate-500">
+              Periksa kembali judul dan nomor salinan di bawah ini.
             </p>
             <ul className="space-y-2">
-              {cart.map((c) => (
+              {cart.map((c, i) => (
                 <li
                   key={c.eksemplarId}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+                  className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
                 >
-                  <div className="min-w-0">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-50 font-mono text-xs font-bold text-teal-800">
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-slate-900">
                       {c.judul}
                     </p>
@@ -661,7 +773,17 @@ export function PeminjamanBarcode({
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
+            {/* Struk dicetak dari data bukti di layar; tombol Selesai tetap
+                jadi langkah terakhir setelah petugas selesai mencetak. */}
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={cetakStruk}
+              disabled={receipt.length === 0}
+            >
+              Cetak Struk
+            </button>
             <button type="button" className="btn btn-primary" onClick={onClose}>
               Selesai
             </button>

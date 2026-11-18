@@ -549,23 +549,22 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero - OSS style */}
-
-      {/* Hero — desain Modern Digital Library */}
+      {/* Hero — latar putih dengan permukaan kaca */}
       <section
         id="beranda"
-        className="landing-hero relative isolate overflow-hidden bg-white"
+        className="landing-hero relative isolate overflow-hidden"
       >
         <div aria-hidden="true" className="landing-hero-glow" />
+        <div aria-hidden="true" className="landing-hero-grid" />
 
-        <div className="landing-hero-inner relative z-10 mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pb-16 pt-24 sm:px-8 sm:pt-32 lg:min-h-[690px] lg:grid-cols-[1.08fr_.92fr] lg:gap-8 lg:px-10 lg:pb-20 lg:pt-36">
-          {/* Kolom kiri — masuk berurutan agar mata mengikuti alur baca. */}
+        <div className="landing-hero-inner relative z-10 mx-auto grid w-full max-w-7xl items-center gap-14 px-5 pb-20 pt-28 sm:px-8 lg:min-h-[720px] lg:grid-cols-[1.04fr_.96fr] lg:gap-12 lg:px-10 lg:pt-32">
+          {/* Kolom kiri */}
           <NaikBertahap className="landing-hero-copy min-w-0" jeda={0.08}>
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200/70 bg-white/90 px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-[var(--sh-1)]">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-amber-50 text-amber-500">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 py-1.5 pl-1.5 pr-4 text-xs font-semibold text-slate-600 shadow-[0_10px_30px_-18px_rgba(15,23,42,.35)] backdrop-blur-xl">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)]">
                 <svg
-                  width="17"
-                  height="17"
+                  width="15"
+                  height="15"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -581,22 +580,15 @@ export default function LandingPage() {
               <span>Perpustakaan Digital Modern</span>
             </div>
 
-            {/* Efek judul: teks berdimensi (depth text) — isi huruf putih dengan
-                bayangan bertumpuk sebagai sisi tebalnya. Frasa "Tanpa Batas"
-                tetap diisi gradien merek lewat landing-gradient-text. Tanpa
-                piringan gelap, huruf putih ini nyaris menyatu dengan latar
-                putih section beranda — hanya sisi hijaunya yang terlihat. */}
-            <h1 className="teks-kedalaman mt-7 max-w-3xl text-balance text-4xl font-extrabold leading-[1.08] tracking-[-0.045em] sm:text-5xl lg:text-[66px]">
+            <h1 className="mt-8 max-w-2xl text-balance text-[2.65rem] font-bold leading-[1.02] tracking-[-0.045em] text-slate-950 sm:text-[3.4rem] lg:text-[4.1rem]">
               Akses Pengetahuan{" "}
-              <span className="landing-gradient-text judul-editorial italic">
+              <span className="judul-editorial italic landing-hero-aksen">
                 Tanpa Batas
               </span>{" "}
               di Era Digital.
             </h1>
 
-            {/* text-pretty: mencegah kata terakhir paragraf menggantung sendirian
-                di baris baru pada layar lebar. */}
-            <p className="mt-6 max-w-2xl text-pretty text-base leading-8 text-slate-600 sm:text-lg">
+            <p className="mt-6 max-w-xl text-pretty text-[15px] leading-8 text-slate-600 sm:text-base">
               Jelajahi koleksi buku {sistem.nama}, temukan bacaan yang sesuai
               minatmu, dan kelola peminjaman dengan lebih mudah dari mana saja.
             </p>
@@ -605,12 +597,12 @@ export default function LandingPage() {
             <form
               action="/katalog"
               method="get"
-              className="landing-search mt-8 flex w-full max-w-2xl items-center gap-3 rounded-[1rem] border border-teal-900/10 bg-white p-2 shadow-[0_12px_40px_color-mix(in_srgb,var(--brand)_8%,transparent)] transition-all focus-within:border-teal-600/50 focus-within:shadow-[0_12px_40px_color-mix(in_srgb,var(--brand)_14%,transparent)]"
+              className="landing-search mt-8 flex w-full max-w-xl items-center gap-2 rounded-full border border-white/70 bg-white/60 p-1.5 pl-4 shadow-[0_18px_50px_-28px_rgba(15,23,42,.35)] backdrop-blur-2xl transition-all focus-within:border-[var(--brand)]/35 focus-within:bg-white/85"
             >
               <svg
-                className="ml-2 shrink-0 text-teal-800"
-                width="22"
-                height="22"
+                className="shrink-0 text-slate-400"
+                width="19"
+                height="19"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -631,17 +623,17 @@ export default function LandingPage() {
                 type="search"
                 name="q"
                 placeholder="Cari judul buku atau nama pengarang..."
-                className="min-w-0 flex-1 border-0 bg-transparent px-1 py-3 text-sm text-slate-800 outline-none ring-0 placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0 sm:text-base"
+                className="min-w-0 flex-1 border-0 bg-transparent px-1 py-2.5 text-sm text-slate-800 outline-none ring-0 placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0"
               />
 
               <button
                 type="submit"
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--brand-solid)] px-4 py-3 text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:brightness-110 sm:px-5"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--brand-solid)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[var(--brand-solid-hover)] sm:px-5"
               >
                 <span>Eksplorasi</span>
                 <svg
-                  width="17"
-                  height="17"
+                  width="16"
+                  height="16"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -655,9 +647,9 @@ export default function LandingPage() {
               </button>
             </form>
 
-            {/* Topik populer berdasarkan kategori buku yang tersedia */}
+            {/* Topik populer */}
             <div className="mt-5 flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-semibold text-slate-600">
+              <span className="mr-1 text-xs font-medium text-slate-500">
                 Jelajahi:
               </span>
               {Array.from(
@@ -668,29 +660,29 @@ export default function LandingPage() {
                   <Link
                     key={kategori}
                     href={`/katalog?kategori=${encodeURIComponent(kategori)}`}
-                    className="rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-600 transition-all hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
+                    className="rounded-full border border-white/70 bg-white/55 px-3.5 py-1.5 text-xs font-medium text-slate-600 shadow-[0_8px_20px_-16px_rgba(15,23,42,.4)] backdrop-blur-md transition-colors hover:border-[var(--brand)]/30 hover:bg-white/85 hover:text-[var(--brand-ink)]"
                   >
                     {kategori}
                   </Link>
                 ))}
             </div>
 
-            {/* Statistik nyata dari katalog publik — angka bulat tanpa "+". */}
-            <div className="mt-9 grid max-w-2xl grid-cols-3 gap-3 border-t border-slate-200/80 pt-6 sm:gap-6">
+            {/* Statistik */}
+            <div className="mt-9 grid max-w-xl grid-cols-3 divide-x divide-slate-900/10 rounded-2xl border border-white/70 bg-white/55 py-4 shadow-[0_16px_40px_-30px_rgba(15,23,42,.45)] backdrop-blur-xl">
               {[
                 { v: totalJudul, l: "Judul Buku" },
                 { v: totalEksemplar, l: "Eksemplar" },
                 { v: jumlahKategori, l: "Kategori" },
               ].map((stat) => (
-                <div key={stat.l} className="min-w-0">
-                  <div className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+                <div key={stat.l} className="min-w-0 px-5 first:pl-5">
+                  <div className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
                     {stat.v > 0 ? (
                       <Angka nilai={stat.v} />
                     ) : (
                       <span className="text-slate-300">—</span>
                     )}
                   </div>
-                  <div className="mt-1 text-xs text-slate-500 sm:text-sm">
+                  <div className="mt-0.5 truncate text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">
                     {stat.l}
                   </div>
                 </div>
@@ -698,171 +690,137 @@ export default function LandingPage() {
             </div>
           </NaikBertahap>
 
-          {/* Kolom kanan — komposisi sampul buku */}
-          <Naik className="landing-hero-art relative mx-auto w-full max-w-[530px]" delay={0.18}>
+          {/* Kolom kanan — kartu kaca koleksi pilihan. */}
+          <Naik
+            className="relative mx-auto w-full max-w-[460px]"
+            delay={0.18}
+          >
             <div aria-hidden="true" className="landing-art-halo" />
 
-            {/* Label tren dekoratif */}
-            <div className="landing-trending kaca absolute -top-3 left-0 z-20 flex items-center gap-3 rounded-2xl border px-4 py-3 sm:-left-3">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-500">
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M8.5 14.5A4.5 4.5 0 0 0 13 19c2.5 0 4-2 4-4.5 0-1.7-.8-3.2-2.5-4.5-.3 2-1.5 2.5-2.5 3-.5-2.5-2-4-4-5C8 11 6 12.5 6 15a6 6 0 0 0 6 6" />
-                  <path d="M12 22a9 9 0 1 0 0-18 9 9 0 0 0-9 9" />
-                </svg>
-              </span>
-              <span>
-                <span className="block text-xs font-bold text-slate-800">
-                  Koleksi Pilihan
-                </span>
-                <span className="mt-0.5 block text-[11px] text-slate-500">
-                  Temukan bacaan favoritmu
-                </span>
-              </span>
-            </div>
-
-            {/* Sampul samping kiri */}
-            <div className="landing-book landing-book-left absolute left-[1%] top-[15%] z-0 w-[43%] overflow-hidden rounded-2xl border border-white/70 bg-white shadow-2xl">
+            {/* Sampul pendukung */}
+            <div className="absolute -left-7 top-32 hidden w-28 rotate-[-9deg] overflow-hidden rounded-2xl border-4 border-white/80 shadow-[0_25px_50px_-20px_rgba(15,23,42,.45)] sm:block">
               {bukuPilihan[1] ? (
                 <SampulBuku
                   buku={bukuPilihan[1]}
-                  className="h-64 w-full sm:h-80"
+                  className="h-44 w-full"
                   rounded=""
                 />
               ) : (
-                <div className="landing-book-fallback h-64 sm:h-80">
+                <div className="landing-book-fallback h-44">
                   <span>BACA</span>
                   <strong>Jelajahi Pengetahuan</strong>
                 </div>
               )}
             </div>
 
-            {/* Sampul samping kanan */}
-            <div className="landing-book landing-book-right absolute right-[1%] top-[13%] z-0 w-[43%] overflow-hidden rounded-2xl border border-white/70 bg-white shadow-2xl">
+            <div className="absolute -right-7 bottom-32 hidden w-28 rotate-[9deg] overflow-hidden rounded-2xl border-4 border-white/80 shadow-[0_25px_50px_-20px_rgba(15,23,42,.45)] sm:block">
               {bukuPilihan[2] ? (
                 <SampulBuku
                   buku={bukuPilihan[2]}
-                  className="h-64 w-full sm:h-80"
+                  className="h-44 w-full"
                   rounded=""
                 />
               ) : (
-                <div className="landing-book-fallback landing-book-fallback-dark h-64 sm:h-80">
+                <div className="landing-book-fallback landing-book-fallback-dark h-44">
                   <span>ILMU</span>
                   <strong>Ruang untuk Bertumbuh</strong>
                 </div>
               )}
             </div>
 
-            {/* Kartu buku utama */}
-            <div className="landing-reading-card kaca relative z-10 mx-auto w-[58%] max-w-[300px] overflow-hidden rounded-[25px] border p-3 sm:p-4">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-[0.13em] text-teal-800 sm:text-xs">
-                  Pilihan untukmu
-                </span>
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              </div>
-
-              {bukuPilihan[0] ? (
-                <div className="overflow-hidden rounded-2xl">
-                  <SampulBuku
-                    buku={bukuPilihan[0]}
-                    className="h-48 w-full sm:h-60"
-                    rounded=""
-                  />
-                </div>
-              ) : (
-                <div className="landing-book-fallback landing-book-featured h-48 sm:h-60">
-                  <span>PUSTAKAKU</span>
-                  <strong>Pengetahuan Dimulai dari Membaca</strong>
-                </div>
-              )}
-
-              <div className="mt-4">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-teal-700">
-                  Koleksi perpustakaan
-                </div>
-                <h2 className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-slate-900 sm:text-base">
-                  {bukuPilihan[0]?.judul ?? "Temukan Buku Favoritmu"}
-                </h2>
-                <p className="mt-1 truncate text-xs text-slate-500">
-                  {bukuPilihan[0]?.penulis ?? sistem.nama}
-                </p>
-              </div>
-
-              <div className="mt-4 border-t border-slate-100 pt-3">
-                <div className="flex items-center justify-between gap-2 text-[10px] sm:text-xs">
-                  <span className="text-slate-500">Ketersediaan</span>
-                  <span className="font-bold text-teal-800">
-                    {bukuPilihan[0]?.stok > 0
-                      ? `${bukuPilihan[0].stok} eksemplar`
-                      : "Cek katalog"}
+            <div className="relative z-10 mx-auto w-full max-w-[350px]">
+              <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-white/70 bg-white/60 px-4 py-3 shadow-[0_12px_30px_-22px_rgba(15,23,42,.5)] backdrop-blur-xl">
+                <div>
+                  <span className="block text-xs font-bold text-slate-800">
+                    Koleksi Pilihan
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-slate-500">
+                    Temukan bacaan favoritmu
                   </span>
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-teal-600 to-emerald-400"
-                    style={{
-                      width: `${
-                        bukuPilihan[0]?.stok > 0
-                          ? Math.min(100, bukuPilihan[0].stok * 10)
-                          : 12
-                      }%`,
-                    }}
-                  />
+                <span className="flex items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-ink)]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Baru
+                </span>
+              </div>
+
+              <div className="overflow-hidden rounded-[30px] border border-white/70 bg-white/65 p-3 shadow-[0_35px_80px_-40px_rgba(15,23,42,.5)] backdrop-blur-2xl">
+                <div className="relative overflow-hidden rounded-[22px]">
+                  {bukuPilihan[0] ? (
+                    <SampulBuku
+                      buku={bukuPilihan[0]}
+                      className="h-60 w-full sm:h-64"
+                      rounded=""
+                    />
+                  ) : (
+                    <div className="landing-book-fallback landing-book-featured h-60 sm:h-64">
+                      <span>PUSTAKAKU</span>
+                      <strong>Pengetahuan Dimulai dari Membaca</strong>
+                    </div>
+                  )}
+
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-slate-950/70 via-slate-950/10 to-transparent px-4 pb-3.5 pt-10">
+                    <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-800 backdrop-blur">
+                      {bukuPilihan[0]?.kategori || "Koleksi"}
+                    </span>
+                    {bukuPilihan[0] && (
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[10px] font-bold backdrop-blur ${
+                          bukuPilihan[0].stok > 0
+                            ? "bg-emerald-400/90 text-emerald-950"
+                            : "bg-white/85 text-slate-700"
+                        }`}
+                      >
+                        {bukuPilihan[0].stok > 0 ? "Tersedia" : "Stok habis"}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <Link
-                  href={
-                    bukuPilihan[0]
-                      ? `/katalog/${bukuPilihan[0].id}`
-                      : "/katalog"
-                  }
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-teal-50 px-3 py-2.5 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100"
-                >
-                  Lihat detail buku
-                  <span aria-hidden="true">→</span>
-                </Link>
+
+                <div className="px-2 pb-1 pt-4">
+                  <h2 className="line-clamp-2 text-base font-bold leading-snug tracking-tight text-slate-950">
+                    {bukuPilihan[0]?.judul ?? "Temukan Buku Favoritmu"}
+                  </h2>
+                  <p className="mt-1 truncate text-xs text-slate-500">
+                    {bukuPilihan[0]?.penulis ?? sistem.nama}
+                  </p>
+
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-900/5 pt-3 text-[11px]">
+                    <span className="text-slate-500">Ketersediaan</span>
+                    <span className="font-bold text-[var(--brand-ink)]">
+                      {bukuPilihan[0]?.stok > 0
+                        ? `${bukuPilihan[0].stok} eksemplar`
+                        : "Cek katalog"}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-900/5">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[var(--brand-solid)] to-emerald-400"
+                      style={{
+                        width: `${
+                          bukuPilihan[0]?.stok > 0
+                            ? Math.min(100, bukuPilihan[0].stok * 10)
+                            : 12
+                        }%`,
+                      }}
+                    />
+                  </div>
+
+                  <Link
+                    href={
+                      bukuPilihan[0]
+                        ? `/katalog/${bukuPilihan[0].id}`
+                        : "/katalog"
+                    }
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-slate-950 px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-solid)]"
+                  >
+                    Lihat detail buku
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
               </div>
             </div>
-
-            {/* Label ketersediaan */}
-            <div className="landing-sync-badge absolute -bottom-5 right-0 z-20 flex items-center gap-3 rounded-2xl border border-teal-900/10 bg-slate-950 px-4 py-3 text-white shadow-[var(--sh-3)] sm:-right-2">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-400">
-                <svg
-                  width="19"
-                  height="19"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M20 7v5h-5M4 17v-5h5" />
-                  <path d="M5.6 9A7 7 0 0 1 17.5 6L20 12M4 12l2.5 6A7 7 0 0 0 18.4 15" />
-                </svg>
-              </span>
-              <span>
-                <span className="block text-xs font-bold">
-                  Katalog Terorganisir
-                </span>
-                <span className="mt-0.5 block text-[10px] text-emerald-300">
-                  Buku mudah ditemukan
-                </span>
-              </span>
-            </div>
           </Naik>
-
-
         </div>
       </section>
 

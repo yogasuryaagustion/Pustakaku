@@ -35,6 +35,9 @@ export interface Anggota {
   /** Foto profil anggota (data URL hasil unggahan, sudah dikecilkan).
    *  Opsional — bila kosong, UI memakai inisial nama. */
   foto?: string | null;
+  /** UID kartu RFID dari reader USB (mis. 0008289331).
+   *  Opsional — anggota tanpa kartu RFID tetap memakai barcode/nomor anggota. */
+  uidKartu?: string | null;
 }
 
 export type StatusPinjam = "Dipinjam" | "Dikembalikan" | "Terlambat";

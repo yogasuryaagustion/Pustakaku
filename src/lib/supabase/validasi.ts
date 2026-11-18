@@ -124,6 +124,21 @@ export function sahkanAnggotaBody(body: Raw, { wajibSemua = false } = {}): Parti
     }
   }
   if (o.nomorAnggota !== undefined) out.nomorAnggota = teks(o.nomorAnggota, { nama: "Nomor anggota", max: 30 });
+  if (o.uidKartu !== undefined) {
+    // Reader RFID kadang mengirim spasi/huruf kecil; simpan bentuk bakunya.
+    const uid =
+      typeof o.uidKartu === "string"
+        ? o.uidKartu.replace(/\s+/g, "").toUpperCase()
+        : "";
+    if (!uid) {
+      out.uidKartu = null;
+    } else {
+      if (!/^[0-9A-Z]{4,64}$/.test(uid)) {
+        throw new GalatApi("UID kartu RFID harus 4–64 huruf atau angka.");
+      }
+      out.uidKartu = uid;
+    }
+  }
   if (o.bergabungPada !== undefined) out.bergabungPada = tanggal(o.bergabungPada, "Tanggal bergabung");
   return out;
 }

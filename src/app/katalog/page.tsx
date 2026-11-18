@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 import { useLibrary, useHelper } from "@/lib/library-context";
@@ -18,6 +18,8 @@ import {
   tanggalPanjang,
 } from "@/components/ui";
 import { KepalaHalaman } from "@/components/kepala-halaman";
+import { Pagination } from "@/components/pagination";
+import { InventarisBuku } from "@/components/inventaris-buku";
 
 import { useToast } from "@/components/toast";
 
@@ -112,6 +114,7 @@ function KatalogKonten() {
   const sistem = useSistem();
   const toast = useToast();
   const params = useSearchParams();
+  const router = useRouter();
 
   const bolehKelolaBuku = useBoleh("katalog.kelola");
   const bolehPinjam = useBoleh("katalog.pinjam");
@@ -120,6 +123,18 @@ function KatalogKonten() {
   const anggotaIdUser = sedangMasuk?.anggotaId;
 
   const [q, setQ] = useState(() => params.get("q") ?? "");
+
+  // Halaman daftar buku; dikembalikan ke 1 setiap filter berubah.
+  const [halaman, setHalaman] = useState(1);
+  // Tab gabungan untuk staf: katalog judul atau ringkasan inventaris.
+  // URL (?tab=inventaris) adalah satu-satunya sumber kebenaran, sehingga tab
+  // tidak bisa berbeda dengan alamat halaman saat tautan dibuka, dimuat ulang,
+  // atau menu Katalog diklik dari tab inventaris. Anggota selalu melihat
+  // katalog karena tombol tabnya hanya dirender untuk pengelola.
+  const tab: "katalog" | "inventaris" =
+    bolehKelolaBuku && params.get("tab") === "inventaris"
+      ? "inventaris"
+      : "katalog";
 
   const [filterKategori, setFilterKategori] = useState<string>(() => {
     const kategori = params.get("kategori");
@@ -165,6 +180,8 @@ function KatalogKonten() {
     return ["Semua", ...KATEGORI_LIST];
   }, []);
 
+  const PER_HALAMAN = 12;
+
   const hasil = useMemo(() => {
     const kata = q.trim().toLocaleLowerCase("id-ID");
 
@@ -191,6 +208,11 @@ function KatalogKonten() {
     });
   }, [buku, q, filterKategori, filterStok, stokTersedia]);
 
+  const totalHalaman = Math.max(1, Math.ceil(hasil.length / PER_HALAMAN));
+  const halamanAman = Math.min(halaman, totalHalaman);
+  const mulai = (halamanAman - 1) * PER_HALAMAN;
+  const hasilHalaman = hasil.slice(mulai, mulai + PER_HALAMAN);
+
   const jatuhTempo = useMemo(() => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggalPinjam)) {
       return "";
@@ -202,10 +224,25 @@ function KatalogKonten() {
     return tanggal.toISOString().slice(0, 10);
   }, [tanggalPinjam, sistem.lamaPinjam]);
 
+  function pilihTab(id: "katalog" | "inventaris") {
+    // Cukup ganti query: tab dibaca dari URL, jadi tidak ada state tab
+    // terpisah yang bisa tertinggal dari alamat halaman.
+    const query = new URLSearchParams(params.toString());
+    if (id === "inventaris") {
+      query.set("tab", "inventaris");
+    } else {
+      query.delete("tab");
+    }
+
+    const s = query.toString();
+    router.replace(s ? `/katalog?${s}` : "/katalog", { scroll: false });
+  }
+
   function resetFilter() {
     setQ("");
     setFilterKategori("Semua");
     setFilterStok("Semua");
+    setHalaman(1);
   }
 
   function bukaTambah() {
@@ -454,9 +491,34 @@ function KatalogKonten() {
         }
       />
 
-      {/* STATISTIK RINGKAS */}
+      {/* Tab gabungan Katalog & Inventaris — hanya untuk staf yang berhak
+          mengelola katalog. Anggota tetap memakai halaman katalog biasa. */}
+      {bolehKelolaBuku && (
+        <div className="inline-flex items-center gap-1 rounded-full border border-white/70 bg-white/60 p-1 shadow-sm backdrop-blur-xl">
+          {[
+            { id: "katalog" as const, label: "Katalog Buku" },
+            { id: "inventaris" as const, label: "Inventaris" },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => pilihTab(t.id)}
+              aria-current={tab === t.id ? "page" : undefined}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                tab === t.id
+                  ? "bg-[var(--brand-solid)] text-white shadow-sm"
+                  : "text-slate-600 hover:bg-white/70 hover:text-[var(--brand-ink)]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {/* PENCARIAN DAN FILTER */}
+      {tab === "katalog" || !bolehKelolaBuku ? (
+        <>
+          {/* PENCARIAN DAN FILTER */}
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-sm sm:p-4">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
           <label className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 transition focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/10">
@@ -467,7 +529,10 @@ function KatalogKonten() {
             <input
               type="search"
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setHalaman(1);
+              }}
               placeholder="Cari judul buku, penulis, ISBN, atau penerbit..."
               aria-label="Cari buku"
               className="min-w-0 flex-1 bg-transparent py-2 text-sm text-[var(--foreground)] outline-none placeholder:text-slate-400"
@@ -489,9 +554,12 @@ function KatalogKonten() {
             <span className="sr-only">Filter stok</span>
             <select
               value={filterStok}
-              onChange={(e) =>
-                setFilterStok(e.target.value as "Semua" | "Tersedia" | "Habis")
-              }
+              onChange={(e) => {
+                setHalaman(1);
+                setFilterStok(
+                  e.target.value as "Semua" | "Tersedia" | "Habis",
+                );
+              }}
               className="min-h-12 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 pr-10 text-sm outline-none transition focus:border-teal-600 sm:w-40"
             >
               <option value="Semua">Semua stok</option>
@@ -517,7 +585,10 @@ function KatalogKonten() {
                 <button
                   key={kategori}
                   type="button"
-                  onClick={() => setFilterKategori(kategori)}
+                  onClick={() => {
+                    setFilterKategori(kategori);
+                    setHalaman(1);
+                  }}
                   className={`rounded-full px-3.5 py-2 text-xs font-semibold transition ${
                     aktif
                       ? "bg-teal-800 text-white shadow-sm"
@@ -586,7 +657,7 @@ function KatalogKonten() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {hasil.map((item) => {
+            {hasilHalaman.map((item) => {
               const stok = Math.max(0, Number(stokTersedia(item.id)) || 0);
               const tersedia = stok > 0;
 
@@ -732,7 +803,22 @@ function KatalogKonten() {
             })}
           </div>
         )}
+
+        <Pagination
+          halaman={halamanAman}
+          totalHalaman={totalHalaman}
+          mulai={mulai}
+          total={hasil.length}
+          perHalaman={PER_HALAMAN}
+          satuan="buku"
+          onPilih={setHalaman}
+          label="Navigasi halaman katalog"
+        />
       </section>
+        </>
+      ) : (
+        <InventarisBuku tertanam />
+      )}
 
       {/* AJAKAN MASUK UNTUK PENGUNJUNG */}
       {!sedangMasuk && (

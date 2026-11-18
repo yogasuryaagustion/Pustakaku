@@ -18,6 +18,7 @@ import {
   sisaDenda,
 } from "@/lib/denda";
 import { KepalaHalaman } from "@/components/kepala-halaman";
+import { Pagination } from "@/components/pagination";
 import {
   Modal,
   Badge,
@@ -102,6 +103,8 @@ export default function SirkulasiPage() {
 
   const [tab, setTab] = useState<Tab>("Semua");
   const [q, setQ] = useState("");
+  // Halaman daftar peminjaman; reset ke 1 saat tab/pencarian berubah.
+  const [halaman, setHalaman] = useState(1);
   const [openPinjam, setOpenPinjam] = useState(false);
   const [konfirmasiKembali, setKonfirmasiKembali] =
     useState<Peminjaman | null>(null);
@@ -145,6 +148,8 @@ export default function SirkulasiPage() {
     };
   }, [konfirmasiKembali]);
 
+
+  const PER_HALAMAN = 10;
 
   const dendaAktif = useMemo(
     () => peminjaman.find((p) => p.id === dendaId) ?? null,
@@ -196,6 +201,11 @@ export default function SirkulasiPage() {
       return a.tanggalKembali < b.tanggalKembali ? -1 : 1;
     });
   }, [peminjaman, tab, q, cariBuku, cariAnggota]);
+
+  const totalHalaman = Math.max(1, Math.ceil(daftar.length / PER_HALAMAN));
+  const halamanAman = Math.min(halaman, totalHalaman);
+  const mulai = (halamanAman - 1) * PER_HALAMAN;
+  const daftarHalaman = daftar.slice(mulai, mulai + PER_HALAMAN);
 
   /** Buka modal denda untuk satu pinjaman; nominal awal = sisa denda. */
   function bukaDenda(p: Peminjaman) {
@@ -380,7 +390,10 @@ export default function SirkulasiPage() {
                 return (
                   <button
                     key={t}
-                    onClick={() => setTab(t)}
+                    onClick={() => {
+                      setTab(t);
+                      setHalaman(1);
+                    }}
                     className={`rounded-lg px-5 py-2.5 text-sm font-semibold transition ${
                       aktif
                         ? "bg-teal-800 text-white shadow-sm"
@@ -422,7 +435,10 @@ export default function SirkulasiPage() {
                 className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-50"
                 placeholder="Cari peminjaman..."
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setHalaman(1);
+                }}
               />
             </div>
 
@@ -494,7 +510,7 @@ export default function SirkulasiPage() {
                 </thead>
 
                 <tbody className="divide-y divide-slate-100">
-                  {daftar.map((p) => {
+                  {daftarHalaman.map((p) => {
                     const b = cariBuku(p.bukuId);
                     const a = cariAnggota(p.anggotaId);
                     const telat = hariTerlambat(p.tanggalKembali);
@@ -666,7 +682,7 @@ export default function SirkulasiPage() {
             {/* Versi ponsel: satu kartu per peminjaman supaya petugas tidak
                 perlu menggeser tabel ke samping untuk melihat status & aksi. */}
             <ul className="divide-y divide-slate-100 md:hidden">
-              {daftar.map((p) => {
+              {daftarHalaman.map((p) => {
                 const b = cariBuku(p.bukuId);
                 const a = cariAnggota(p.anggotaId);
                 const telat = hariTerlambat(p.tanggalKembali);
@@ -805,7 +821,7 @@ export default function SirkulasiPage() {
                 <strong className="text-slate-700">
                   {daftar.length}
                 </strong>{" "}
-                transaksi peminjaman
+                transaksi peminjaman total
               </span>
               <span>
                 Lama pinjam standar:{" "}
@@ -816,6 +832,17 @@ export default function SirkulasiPage() {
             </div>
           </div>
         )}
+
+        <Pagination
+          halaman={halamanAman}
+          totalHalaman={totalHalaman}
+          mulai={mulai}
+          total={daftar.length}
+          perHalaman={PER_HALAMAN}
+          satuan="transaksi"
+          onPilih={setHalaman}
+          label="Navigasi halaman peminjaman"
+        />
       </section>
 
       {/* Transaksi peminjaman multi-buku via barcode */}

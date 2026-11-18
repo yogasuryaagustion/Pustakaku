@@ -20,16 +20,24 @@ export const TAB_INVENTARIS = [
   { href: "/inventaris/riwayat", label: "Riwayat Hitung" },
 ];
 
-export function NavigasiInventaris() {
+export function NavigasiInventaris({
+  tertanam = false,
+}: {
+  tertanam?: boolean;
+} = {}) {
   const path = usePathname();
   return (
     <nav className="flex flex-wrap gap-2" aria-label="Navigasi inventaris">
       {TAB_INVENTARIS.map((t) => {
-        const aktif = path === t.href;
+        // Saat tampil di tab Katalog, "Stok per Judul" tetap aktif dan
+        // menaut ke tab yang sama — bukan ke halaman penuh yang menghilangkan
+        // header & tab Katalog.
+        const tabUtama = t.href === "/inventaris";
+        const aktif = tertanam ? tabUtama : path === t.href;
         return (
           <Link
             key={t.href}
-            href={t.href}
+            href={tertanam && tabUtama ? "/katalog?tab=inventaris" : t.href}
             aria-current={aktif ? "page" : undefined}
             className={
               aktif
