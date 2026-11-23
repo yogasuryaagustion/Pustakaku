@@ -82,15 +82,19 @@ manual, mis. `AGT-0009` atau `INV-2026-0055`.
 3. Kartu ditolak bila tidak terdaftar, anggotanya **nonaktif**, atau masih punya
    **denda tertunggak** — pesannya tampil merah dan langkah tidak bisa lanjut.
    Pilihan **Atau pilih anggota manual** tersedia bila kartu hilang.
-4. Kartu yang benar menampilkan nama, nomor anggota, dan jumlah buku yang sedang
-   dipinjam. Tekan **Lanjut ke Buku**.
+4. Kartu yang benar langsung membawa Anda ke langkah **Buku**; nama, nomor
+   anggota, dan jumlah buku yang sedang dipinjam tampil sebagai konfirmasi.
+   Tombol **Lanjut ke Buku** tetap tersedia bila Anda memilih anggota secara
+   manual dari daftar.
 
 **Langkah 2 — Buku (pindai label buku)**
 1. Pindai label nomor inventaris pada buku fisik. Buku masuk ke **Daftar
-   peminjaman sementara** dan pesan “Ditambahkan: judul · INV-2026-0055” muncul.
-2. Ulangi untuk buku berikutnya. Tidak perlu menutup modal: salinan yang sama
-   ditolak bila terpindai dua kali, dan salinan berstatus tidak tersedia atau
-   hilang ditolak dengan alasannya.
+   peminjaman sementara**, panel “Buku berhasil dipindai” menampilkan judul dan
+   nomor inventarisnya, lalu modal otomatis pindah ke langkah **Ringkasan**.
+2. Untuk menambah buku berikutnya, tekan **Kembali** dari Ringkasan lalu pindai
+   lagi. Tidak perlu menutup modal: salinan yang sama ditolak bila terpindai dua
+   kali, dan salinan berstatus tidak tersedia atau hilang ditolak dengan
+   alasannya.
 3. Bila salah pindai, tekan **Hapus** pada baris daftar. Tombol **Ringkasan**
    aktif setelah ada minimal satu buku.
 
@@ -131,8 +135,13 @@ Batas jumlah judul per anggota dan sisa stok diperiksa otomatis. Kalau stok
 habis, buku tidak muncul di daftar pilihan — bukan aplikasi yang rusak.
 
 ### Menerima pengembalian
-1. Cari peminjaman lewat kotak pencarian (judul, nama anggota, atau kode).
-2. Tekan **Proses Kembali**, lalu pilih kondisi buku:
+1. Pindai label nomor inventaris pada buku di kolom **Scan buku yang
+dikembalikan** — pinjaman aktifnya langsung terbuka di modal kondisi. Bila
+label tidak terbaca atau pinjaman lama belum tertaut ke salinan, cari manual
+lewat kotak pencarian (judul, nama anggota, atau kode).
+2. Tekan **Proses Kembali** (atau lanjutkan modal yang terbuka dari hasil
+   pindai), lalu pilih kondisi buku. Tidak ada kondisi yang terpilih lebih
+dulu — tombol **Ya, Kembalikan** baru aktif setelah salah satu dipilih:
    - **Layak** → status `tersedia`, kembali ke rak dan bisa dipinjam lagi.
    - **Rusak ringan** → status `rusak`, tidak ditawarkan untuk dipinjam.
    - **Rusak berbeda** → status `rusak`; buku yang kembali tidak sesuai catatan
@@ -218,14 +227,21 @@ sudah tercetak di label tidak akan cocok lagi dengan sistem.
 
 Lakukan berkala, misalnya setiap akhir semester:
 
-1. **Inventaris Buku → Hitung Fisik** → mulai hitung, lalu masukkan jumlah
-   salinan yang benar-benar ada di rak untuk setiap judul.
-2. Sistem menandai judul yang jumlahnya berbeda dengan catatan.
-3. **Perbaiki Selisih** → selisih muncul bila stok katalog lebih besar daripada
+1. **Inventaris Buku → Hitung Fisik** → pilih judul, atau langsung pindai
+   nomor inventaris di kolom **Scan nomor inventaris** — judul pemilik salinan
+   itu dibuka otomatis.
+2. Pindai label setiap buku yang ada di rak. Baris yang cocok langsung
+   tercentang dan hitungan **Ditemukan x/y** di atas bertambah.
+3. Checkbox **Ditemukan** tetap bisa dipakai manual bila label tidak terbaca.
+   Salinan yang tidak ditandai tetap tersimpan sebagai tidak ditemukan.
+4. Simpan hasil per judul sebelum berpindah judul; sistem menolak membuka judul
+   lain selama masih ada centang yang belum disimpan.
+5. Sistem menandai judul yang jumlahnya berbeda dengan catatan.
+6. **Perbaiki Selisih** → selisih muncul bila stok katalog lebih besar daripada
    salinan yang benar-benar ada, biasanya karena salinan dinyatakan hilang saat
    hitung fisik. Tombol **Perbaiki Stok** menulis habis salinan hilang itu agar
    stok katalog sesuai rak. Lakukan hanya setelah rak benar-benar dihitung ulang.
-4. **Riwayat Hitung** menyimpan catatan siapa mengoreksi apa dan kapan.
+7. **Riwayat Hitung** menyimpan catatan siapa mengoreksi apa dan kapan.
 
 **Hilang dan rusak diperlakukan berbeda saat Perbaiki Selisih:**
 
