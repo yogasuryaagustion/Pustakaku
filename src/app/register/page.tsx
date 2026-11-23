@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, ViewTransition } from "react";
 import { useAuth, useBoleh } from "@/lib/auth";
 import { ambilKebijakan, tujuanRumah } from "@/lib/akses";
 import { useSistem } from "@/lib/sistem";
+import { LogoMerek } from "@/components/LogoMerek";
 import { InputIkon, InputSandi } from "@/components/ui";
 import { keThumbnailFoto } from "@/lib/foto";
 
@@ -82,13 +83,13 @@ export default function RegisterPage() {
 
   if (!bolehDaftar) {
     return (
-      <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-white p-6">
+      <div className="auth-hijau app-kaca relative grid min-h-dvh place-items-center overflow-hidden bg-[var(--background)] p-6">
         <div
           aria-hidden
-          className="pointer-events-none absolute -left-24 top-0 h-80 w-80 rounded-full bg-teal-100/50 blur-3xl"
+          className="pointer-events-none absolute -left-24 top-0 h-80 w-80 rounded-full bg-[var(--brand-soft)] blur-3xl"
         />
-        <div className="card relative z-10 w-full max-w-md border border-slate-300 bg-white p-8 text-center shadow-xl ring-1 ring-slate-200/70">
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-50 text-amber-500">
+        <div className="card relative z-10 w-full max-w-md p-8 text-center shadow-[var(--sh-3)]">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]">
             <svg
               width="26"
               height="26"
@@ -222,37 +223,36 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-white px-3 py-4 sm:px-6 sm:py-6">
-      {/* Background putih seperti halaman login */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-white"
-      />
-
+    <ViewTransition
+      enter={{ "ke-daftar": "auth-masuk-kanan", default: "none" }}
+      exit={{ "ke-masuk": "auth-keluar-kanan", default: "none" }}
+      default="none"
+    >
+      <main className="auth-hijau app-kaca relative flex min-h-dvh items-center justify-center overflow-hidden bg-[var(--background)] px-3 py-4 sm:px-6 sm:py-6">
       {/* Dekorasi gradasi lembut */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -left-32 -top-32 h-[480px] w-[480px] rounded-full bg-teal-100/50 blur-3xl"
+        className="pointer-events-none absolute -left-32 -top-32 h-[480px] w-[480px] rounded-full bg-[var(--brand-soft)] blur-3xl"
       />
 
       <div
         aria-hidden
-        className="pointer-events-none absolute -bottom-40 -right-32 h-[500px] w-[500px] rounded-full bg-emerald-100/40 blur-3xl"
+        className="pointer-events-none absolute -bottom-40 -right-32 h-[500px] w-[500px] rounded-full bg-[var(--nada-green-bg)] blur-3xl"
       />
 
       <div
         aria-hidden
-        className="pointer-events-none absolute right-1/3 top-1/3 h-64 w-64 rounded-full bg-teal-100/70 blur-3xl"
+        className="pointer-events-none absolute right-1/3 top-1/3 h-64 w-64 rounded-full bg-[var(--brand-soft)] blur-3xl"
       />
 
       {/* Card utama */}
-      <section className="relative z-10 grid w-full max-w-6xl overflow-hidden rounded-[2rem] border border-slate-300 bg-white shadow-[0_25px_70px_-20px_rgba(15,23,42,0.22)] ring-1 ring-slate-200/70 lg:min-h-[820px] lg:grid-cols-[1.04fr_0.96fr] lg:grid-rows-1">
+      <section className="relative z-10 grid w-full max-w-[1040px] overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--card)] shadow-[0_30px_70px_-45px_rgba(7,20,18,.45)] lg:min-h-[720px] lg:grid-cols-[1.04fr_0.96fr] lg:grid-rows-1">
         {/* Tombol tutup */}
         <button
           type="button"
           onClick={() => router.push("/")}
           aria-label="Tutup pendaftaran dan kembali ke beranda"
-          className="absolute right-4 top-4 z-30 grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+          className="absolute right-4 top-4 z-30 grid h-9 w-9 place-items-center rounded-full bg-white text-[#16724f] shadow-[0_6px_16px_-8px_rgba(0,0,0,.5)] transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <svg
             width="20"
@@ -269,7 +269,7 @@ export default function RegisterPage() {
         </button>
 
         {/* Panel branding */}
-        <div className="order-2 relative flex min-h-[420px] flex-col overflow-hidden bg-gradient-to-br from-[#004b41] via-[#003f37] to-[#002d28] p-6 text-white sm:p-9 lg:min-h-0 lg:p-10 xl:p-12">
+        <div className="order-2 relative flex min-h-[420px] flex-col overflow-hidden bg-[#3cbe89] p-6 text-white sm:p-9 lg:min-h-0 lg:p-10 xl:p-11">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 opacity-20 [background-image:radial-gradient(rgba(255,255,255,.22)_1px,transparent_1px)] [background-size:22px_22px]"
@@ -328,32 +328,20 @@ export default function RegisterPage() {
             </svg>
           </div>
 
-          <Link href="/" className="group relative flex w-fit items-center gap-2.5">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 backdrop-blur transition-transform duration-200 group-hover:scale-105">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d={IKON.buku} />
-              </svg>
-            </div>
-
-            <div className="leading-tight">
-              <span className="block text-lg font-bold">{sistem.nama}</span>
-              <span className="block text-xs text-white/70">
-                Kembali ke beranda →
-              </span>
-            </div>
+          <Link href="/" className="group relative flex w-fit flex-col gap-2">
+            <LogoMerek
+              ukuran="besar"
+              terang
+              garisPutih
+              className="transition-transform duration-200 group-hover:scale-[1.02]"
+            />
+            <span className="text-[11px] text-white/80">
+              Kembali ke beranda →
+            </span>
           </Link>
 
           <div className="relative my-8 flex-1 lg:my-0 lg:flex lg:flex-col lg:justify-center">
-            <span className="anim-naik inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold backdrop-blur">
+            <span className="anim-naik inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold">
               <svg
                 width="14"
                 height="14"
@@ -370,26 +358,26 @@ export default function RegisterPage() {
               Pendaftaran Anggota
             </span>
 
-            <h2 className="anim-naik anim-naik-1 mt-5 text-3xl font-bold leading-snug tracking-tight xl:text-4xl">
-              Bergabung dengan{" "}
-              <span className="text-emerald-200">
+            <h2 className="anim-naik anim-naik-1 mt-5 text-[28px] font-bold leading-[1.28] tracking-tight sm:text-[32px]">
+              Bergabung dengan
+              <span className="block text-white/95">
                 perpustakaan digital
-              </span>{" "}
+              </span>
               kami
             </h2>
 
-            <p className="anim-naik anim-naik-2 mt-4 max-w-md leading-relaxed text-white/80">
+            <p className="anim-naik anim-naik-2 mt-4 max-w-md text-[13px] leading-6 text-white/90 sm:text-sm">
               Nikmati kemudahan akses buku, pinjaman, dan berbagai fasilitas
               lainnya dengan menjadi anggota {sistem.nama}.
             </p>
 
             <ul className="anim-naik anim-naik-2 mt-7 space-y-4">
               {keunggulan.map((k) => (
-                <li key={k.judul} className="flex items-start gap-3.5">
-                  <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur">
+                <li key={k.judul} className="flex items-start gap-3">
+                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10">
                     <svg
-                      width="17"
-                      height="17"
+                      width="15"
+                      height="15"
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
@@ -403,16 +391,16 @@ export default function RegisterPage() {
                   </span>
 
                   <div className="leading-tight">
-                    <div className="font-semibold">{k.judul}</div>
-                    <div className="mt-1 text-xs text-white/70">{k.sub}</div>
+                    <div className="text-[13px] font-semibold">{k.judul}</div>
+                    <div className="mt-1 text-[11px] text-white/85">{k.sub}</div>
                   </div>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="relative mt-2 flex items-start gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 text-sm backdrop-blur-md lg:mt-8">
-            <span className="mt-0.5 shrink-0 text-emerald-200">
+          <div className="relative mt-2 flex items-start gap-3 rounded-2xl border border-white/15 bg-white/[0.07] p-4 text-[12px] lg:mt-8">
+            <span className="mt-0.5 shrink-0 text-white/85">
               <svg
                 width="18"
                 height="18"
@@ -428,7 +416,7 @@ export default function RegisterPage() {
               </svg>
             </span>
 
-            <p className="italic leading-relaxed text-white/85">
+            <p className="italic leading-relaxed text-white/95">
               “Buku adalah jendela dunia, dan keanggotaan ini adalah langkah
               pertama menuju dunia yang lebih luas.”
             </p>
@@ -436,31 +424,11 @@ export default function RegisterPage() {
         </div>
 
         {/* Panel form */}
-        <div className="order-1 relative flex items-center justify-center overflow-hidden border-b border-slate-200 bg-white px-5 py-7 sm:px-9 sm:py-9 lg:border-b-0 lg:border-l lg:border-slate-200 lg:px-10 lg:py-8 xl:px-11">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-[var(--brand-soft)]/60 blur-2xl"
-          />
-
+        <div className="order-1 relative flex items-center justify-center overflow-hidden border-b border-[var(--border)] bg-[var(--card)] px-5 py-7 sm:px-9 sm:py-9 lg:border-b-0 lg:border-l lg:border-[var(--border)] lg:px-10 lg:py-8 xl:px-11">
           <div className="anim-naik relative w-full max-w-xl">
             {/* Logo mobile */}
-            <div className="mb-6 flex items-center justify-center gap-2.5 lg:hidden">
-              <div className="grad-brand grid h-10 w-10 place-items-center rounded-xl text-white shadow-[var(--sh-2)]">
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d={IKON.buku} />
-                </svg>
-              </div>
-
-              <span className="text-lg font-bold">{sistem.nama}</span>
+            <div className="mb-6 flex justify-center lg:hidden">
+              <LogoMerek garisPutih />
             </div>
 
             <div className="w-full">
@@ -487,7 +455,7 @@ export default function RegisterPage() {
                   </span>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2 text-xs font-semibold text-slate-500">
+                <div className="flex shrink-0 items-center gap-2 text-xs font-semibold text-[var(--muted)]">
                   <span>
                     Langkah <span className="text-[var(--brand-ink)]">{step}</span> dari
                     2
@@ -496,20 +464,20 @@ export default function RegisterPage() {
                   <span className="flex gap-1.5" aria-hidden="true">
                     <span
                       className={`h-2 w-6 rounded-full ${
-                        step === 1 ? "bg-[var(--brand-solid)]" : "bg-emerald-200"
+                        step === 1 ? "bg-[var(--brand-solid)]" : "bg-[var(--fill-strong)]"
                       }`}
                     />
                     <span
                       className={`h-2 w-6 rounded-full ${
-                        step === 2 ? "bg-[var(--brand-solid)]" : "bg-slate-200"
+                        step === 2 ? "bg-[var(--brand-solid)]" : "bg-[var(--fill-strong)]"
                       }`}
                     />
                   </span>
                 </div>
               </div>
 
-              <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-slate-950">
-                Daftar Akun Anggota
+              <h1 className="mt-5 text-[26px] font-bold tracking-tight text-[var(--foreground)]">
+                Daftar akun anggota
               </h1>
 
               <p className="mt-1 text-sm text-[var(--muted)]">
@@ -520,8 +488,8 @@ export default function RegisterPage() {
                 <div
                   className={`mt-4 flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm font-medium ${
                     pendaftaranBerhasil
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                      : "border-rose-200 bg-rose-50 text-rose-700"
+                      ? "border-[var(--border)] bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+                      : "border-[var(--border)] bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]"
                   }`}
                   role={pendaftaranBerhasil ? "status" : "alert"}
                 >
@@ -551,7 +519,7 @@ export default function RegisterPage() {
               )}
 
               {/* Navigasi dua langkah */}
-              <div className="mb-5 mt-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
+              <div className="mb-5 mt-5 grid grid-cols-2 rounded-full bg-[var(--fill)] p-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -560,14 +528,14 @@ export default function RegisterPage() {
                       setStep(1);
                     }
                   }}
-                  className={`rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
+                  className={`rounded-full px-3 py-2 text-xs font-bold transition-colors ${
                     step === 1
-                      ? "bg-white text-[var(--brand-ink)] shadow-sm"
-                      : "text-slate-400"
+                      ? "bg-[var(--card)] text-[var(--brand-ink)] shadow-sm"
+                      : "text-[var(--muted)]"
                   }`}
                   aria-current={step === 1 ? "step" : undefined}
                 >
-                  1. Data Diri
+                  1. Data diri
                 </button>
 
                 <button
@@ -576,14 +544,14 @@ export default function RegisterPage() {
                     if (step === 2) setPesan(null);
                   }}
                   disabled={step === 1}
-                  className={`rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
+                  className={`rounded-full px-3 py-2 text-xs font-bold transition-colors ${
                     step === 2
-                      ? "bg-white text-[var(--brand-ink)] shadow-sm"
-                      : "text-slate-400"
+                      ? "bg-[var(--card)] text-[var(--brand-ink)] shadow-sm"
+                      : "text-[var(--muted)]"
                   }`}
                   aria-current={step === 2 ? "step" : undefined}
                 >
-                  2. Kata Sandi
+                  2. Kata sandi
                 </button>
               </div>
 
@@ -655,7 +623,7 @@ export default function RegisterPage() {
                           {foto && (
                             <button
                               type="button"
-                              className="btn btn-ghost !py-1.5 text-rose-600"
+                              className="btn btn-ghost !py-1.5 text-[var(--nada-rose-ink)]"
                               onClick={() => setFoto(null)}
                             >
                               Hapus
@@ -678,6 +646,7 @@ export default function RegisterPage() {
                         ikon={IKON.orang}
                         value={nama}
                         onChange={(e) => setNama(e.target.value)}
+                        className="border-[var(--border)] bg-[var(--card)]"
                         placeholder="Masukkan nama lengkap Anda"
                         required
                       />
@@ -694,6 +663,7 @@ export default function RegisterPage() {
                         autoComplete="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
+                        className="border-[var(--border)] bg-[var(--card)]"
                         placeholder="contoh@email.com"
                         required
                       />
@@ -712,6 +682,7 @@ export default function RegisterPage() {
                           maxLength={40}
                           value={telepon}
                           onChange={(e) => setTelepon(e.target.value)}
+                          className="border-[var(--border)] bg-[var(--card)]"
                           placeholder="08xxxxxxxxxx"
                           required
                         />
@@ -723,7 +694,7 @@ export default function RegisterPage() {
                         </label>
                         <select
                           id="jenis"
-                          className="input"
+                          className="input border-[var(--border)] bg-[var(--card)]"
                           value={jenis}
                           onChange={(e) =>
                             setJenis(e.target.value as typeof jenis)
@@ -745,7 +716,7 @@ export default function RegisterPage() {
                       </label>
                       <textarea
                         id="alamat"
-                        className="input"
+                        className="input border-[var(--border)] bg-[var(--card)]"
                         rows={2}
                         maxLength={500}
                         autoComplete="street-address"
@@ -760,7 +731,7 @@ export default function RegisterPage() {
                       onClick={lanjutKeSandi}
                       className="btn btn-primary flex w-full items-center justify-center gap-2 !py-2.5"
                     >
-                      Lanjut ke Sandi
+                      Lanjut ke sandi
                       <svg
                         width="16"
                         height="16"
@@ -778,7 +749,7 @@ export default function RegisterPage() {
                   </div>
                 ) : (
                   <div className="space-y-4 pendek:space-y-3" key="buat-sandi">
-                    <div className="rounded-xl border border-[var(--border)] bg-slate-50/80 p-3 text-sm">
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--fill)] p-3 text-sm">
                       <p className="font-semibold text-[var(--foreground)]">
                         Data anggota
                       </p>
@@ -805,6 +776,7 @@ export default function RegisterPage() {
                       </label>
                       <InputSandi
                         id="sandi"
+                        className="border-[var(--border)] bg-[var(--card)]"
                         value={sandi}
                         onChange={(e) => setSandi(e.target.value)}
                         autoComplete="new-password"
@@ -824,6 +796,7 @@ export default function RegisterPage() {
                       </label>
                       <InputSandi
                         id="ulangi"
+                        className="border-[var(--border)] bg-[var(--card)]"
                         value={ulangi}
                         onChange={(e) => setUlangi(e.target.value)}
                         autoComplete="new-password"
@@ -892,6 +865,7 @@ export default function RegisterPage() {
                 Sudah punya akun?{" "}
                 <Link
                   href="/login"
+                  transitionTypes={["ke-masuk"]}
                   className="font-semibold text-[var(--brand-ink)] hover:underline"
                 >
                   Masuk di sini
@@ -920,6 +894,7 @@ export default function RegisterPage() {
           }
         }
       `}</style>
-    </main>
+      </main>
+    </ViewTransition>
   );
 }

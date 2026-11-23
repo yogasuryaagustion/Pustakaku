@@ -37,14 +37,14 @@ const KONTAK = [
 export default function HalamanKontak() {
   return (
     <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-16">
-      <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-teal-800">
+      <span className="inline-flex items-center gap-2 rounded-full bg-[var(--nada-green-bg)] px-4 py-2 text-xs font-bold uppercase tracking-wide text-[var(--nada-green-ink)]">
         Layanan Perpustakaan
       </span>
 
-      <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+      <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-4xl">
         Hubungi Kami
       </h1>
-      <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
+      <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--muted)] sm:text-base">
         Ada pertanyaan soal peminjaman, perpanjangan, denda, atau status
         keanggotaan? Pilih kanal di bawah ini — pertanyaan Anda akan dijawab
         oleh tim pustakawan.
@@ -60,7 +60,7 @@ export default function HalamanKontak() {
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)]">
                 {k.label}
               </div>
-              <div className="mt-2 break-words text-base font-semibold text-slate-900">
+              <div className="mt-2 break-words text-base font-semibold text-[var(--foreground)]">
                 {k.isi}
               </div>
             </div>
@@ -78,10 +78,10 @@ export default function HalamanKontak() {
       <div className="card mt-6 p-6 sm:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="text-lg font-bold text-[var(--foreground)]">
               Sudah menjadi anggota?
             </h2>
-            <p className="mt-1.5 max-w-xl text-sm leading-6 text-slate-600">
+            <p className="mt-1.5 max-w-xl text-sm leading-6 text-[var(--muted)]">
               Pinjaman, jatuh tempo, denda, dan pertanyaan umum tersedia di
               panel Anda — lebih cepat daripada menunggu balasan email.
             </p>
@@ -90,7 +90,7 @@ export default function HalamanKontak() {
             <Link href="/panel/bantuan" className="btn btn-primary">
               Buka Bantuan
             </Link>
-            <Link href="/katalog" className="btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+            <Link href="/katalog" className="btn border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--fill)]">
               Lihat Katalog
             </Link>
           </div>

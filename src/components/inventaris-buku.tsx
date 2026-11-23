@@ -5,7 +5,7 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { useToast } from "@/components/toast";
 import { Badge, EmptyState, StatCard } from "@/components/ui";
-import { Lipat, NaikBertahap } from "@/components/gerak";
+import { AngkaHitung, Lipat, NaikBertahap } from "@/components/gerak";
 import { KepalaHalaman } from "@/components/kepala-halaman";
 import { Pagination } from "@/components/pagination";
 import {
@@ -281,7 +281,7 @@ export function InventarisBuku({
       {galat && (
         <div
           role="alert"
-          className="flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center"
+          className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--nada-rose-bg)] px-4 py-3 text-sm text-[var(--nada-rose-ink)] sm:flex-row sm:items-center"
         >
           <span>{galat}</span>
           <button
@@ -297,28 +297,28 @@ export function InventarisBuku({
       <NaikBertahap className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Judul Terdata"
-          value={data ? statistik.judul : "—"}
+          value={data ? <AngkaHitung nilai={statistik.judul} /> : "—"}
           sub="judul di katalog"
           tone="brand"
           ikon="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5V5a2 2 0 012-2h12a2 2 0 012 2v14"
         />
         <StatCard
           label="Salinan Fisik"
-          value={data ? statistik.totalEksemplar : "—"}
+          value={data ? <AngkaHitung nilai={statistik.totalEksemplar} /> : "—"}
           sub="salinan tercatat di sistem"
           tone="sky"
           ikon="M20 7l-8-4-8 4v10l8 4 8-4V7z"
         />
         <StatCard
           label="Siap Dipinjam"
-          value={data ? statistik.tersedia : "—"}
+          value={data ? <AngkaHitung nilai={statistik.tersedia} /> : "—"}
           sub="berstatus tersedia"
           tone="amber"
           ikon="M20 6L9 17l-5-5"
         />
         <StatCard
           label="Stok Menyimpang"
-          value={data ? statistik.menyimpang : "—"}
+          value={data ? <AngkaHitung nilai={statistik.menyimpang} /> : "—"}
           sub="judul punya selisih stok"
           tone="rose"
           ikon="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
@@ -327,7 +327,7 @@ export function InventarisBuku({
 
       <Lipat tunjuk={!memuat && tanpaRak.length > 0}>
         <section
-          className="flex flex-wrap items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          className="flex flex-wrap items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--nada-amber-bg)] px-4 py-3 text-sm text-[var(--nada-amber-ink)]"
           role="status"
         >
           <svg
@@ -350,12 +350,12 @@ export function InventarisBuku({
             <p className="font-semibold">
               {tanpaRak.length} judul belum punya kode rak
             </p>
-            <p className="mt-0.5 leading-6 text-amber-800/90">
+            <p className="mt-0.5 leading-6 text-[var(--nada-amber-ink)]">
               Salinan bukunya sulit dicari di rak dan label QR tercetak tanpa
               keterangan rak. Isi kode di kolom Rak tabel, atau sekaligus lewat
               tombol di samping.
             </p>
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-amber-800/80">
+            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--nada-amber-ink)]">
               {tanpaRak.map((r) => r.judul).join(" · ")}
             </p>
           </div>
@@ -364,8 +364,8 @@ export function InventarisBuku({
             type="button"
             className={
               massalTerbuka
-                ? "shrink-0 rounded-lg border border-amber-400 bg-amber-200 px-3 py-1.5 text-xs font-semibold text-amber-900 transition"
-                : "shrink-0 rounded-lg border border-amber-400 bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-900 transition hover:border-amber-500"
+                ? "shrink-0 rounded-lg border border-amber-400 bg-amber-200 px-3 py-1.5 text-xs font-semibold text-[var(--nada-amber-ink)] transition"
+                : "shrink-0 rounded-lg border border-amber-400 bg-[var(--nada-amber-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--nada-amber-ink)] transition hover:border-amber-500"
             }
             aria-expanded={massalTerbuka}
             onClick={() => (massalTerbuka ? tutupMassal() : bukaMassal())}
@@ -375,7 +375,7 @@ export function InventarisBuku({
 
           <Link
             href="/katalog"
-            className="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 transition hover:border-amber-400"
+            className="shrink-0 rounded-lg border border-amber-300 bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--nada-amber-ink)] transition hover:border-amber-400"
           >
             Buka Katalog
           </Link>
@@ -389,7 +389,7 @@ export function InventarisBuku({
         >
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border)] px-5 py-3.5">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-800">
+              <p className="text-sm font-semibold text-[var(--foreground)]">
                 Isi kode rak sekaligus
               </p>
               <p className="mt-0.5 text-xs leading-5 text-[var(--muted)]">
@@ -432,7 +432,7 @@ export function InventarisBuku({
                 className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-slate-800">
+                  <p className="truncate text-sm font-medium text-[var(--foreground)]">
                     {r.judul}
                   </p>
                   <p className="truncate text-xs text-[var(--muted)]">
@@ -481,15 +481,15 @@ export function InventarisBuku({
         </section>
       </Lipat>
 
-      <section className="card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] px-5 py-4">
+      <section className="rounded-[18px] border border-[var(--kaca-garis)] bg-[var(--surface)] p-3 shadow-[0_18px_40px_-34px_rgba(14,42,32,0.55)] sm:p-4">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-[220px] flex-1">
             <label className="sr-only" htmlFor="cari-inventaris">
               Cari judul
             </label>
             <input
               id="cari-inventaris"
-              className="input"
+              className="input rounded-full px-5"
               placeholder="Cari judul, penulis, ISBN, atau rak…"
               value={q}
               onChange={(e) => {
@@ -499,7 +499,7 @@ export function InventarisBuku({
             />
           </div>
           <select
-            className="input w-auto"
+            className="input w-auto rounded-full border-[var(--brand-light)] px-5 font-semibold"
             aria-label="Filter sinkronisasi"
             value={filter}
             onChange={(e) => {
@@ -516,8 +516,8 @@ export function InventarisBuku({
             type="button"
             className={
               hanyaTanpaRak
-                ? "shrink-0 rounded-lg border border-amber-400 bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-900 transition"
-                : "shrink-0 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-amber-300"
+                ? "shrink-0 rounded-full border border-amber-400 bg-[var(--nada-amber-bg)] px-4 py-2 text-[12px] font-semibold text-[var(--nada-amber-ink)] transition"
+                : "shrink-0 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-4 py-2 text-[12px] font-semibold text-[var(--foreground)] transition hover:border-amber-300"
             }
             aria-pressed={hanyaTanpaRak}
             aria-label="Tampilkan hanya judul yang belum punya rak"
@@ -532,7 +532,7 @@ export function InventarisBuku({
 
         {memuat ? (
           <div className="p-10 text-center text-sm text-[var(--muted)]">
-            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-[var(--brand)]" />
+            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--brand)]" />
             Memuat inventaris…
           </div>
         ) : baris.length === 0 ? (
@@ -551,7 +551,7 @@ export function InventarisBuku({
           )
         ) : (
           <div className="overflow-x-auto">
-            <table className="table-base">
+            <table className="pk-tbl">
               <thead>
                 <tr>
                   <th>Judul</th>
@@ -571,7 +571,7 @@ export function InventarisBuku({
                 {barisHalaman.map((r) => (
                   <tr key={r.buku_id}>
                     <td>
-                      <div className="font-semibold text-slate-800">{r.judul}</div>
+                      <div className="font-semibold text-[var(--foreground)]">{r.judul}</div>
                       <div className="text-xs text-[var(--muted)]">
                         {r.penulis || "Tanpa penulis"} · {r.tahun || "—"}
                       </div>
@@ -583,7 +583,7 @@ export function InventarisBuku({
                           {r.rak}
                           {rakSerupa(r).length > 0 && (
                             <span
-                              className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800"
+                              className="rounded-full bg-[var(--nada-amber-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--nada-amber-ink)]"
                               title={`Rak ini juga dipakai: ${rakSerupa(r)
                                 .map((x) => x.judul)
                                 .join(", ")}`}
@@ -595,7 +595,7 @@ export function InventarisBuku({
                       ) : (
                         <div className="flex items-center gap-1.5">
                           <input
-                            className="input h-8 w-24 border-amber-300 bg-amber-50/50 px-2 text-xs"
+                            className="input h-8 w-24 border-amber-300 bg-[var(--nada-amber-bg)] px-2 text-xs"
                             placeholder="Kode rak…"
                             maxLength={20}
                             value={rakDraft[r.buku_id] ?? ""}
@@ -617,7 +617,7 @@ export function InventarisBuku({
                           />
                           <button
                             type="button"
-                            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-amber-300 bg-white text-amber-900 transition hover:border-amber-400 disabled:opacity-50"
+                            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-amber-300 bg-[var(--card)] text-[var(--nada-amber-ink)] transition hover:border-amber-400 disabled:opacity-50"
                             onClick={() =>
                               void simpanRak(r.buku_id, r.judul, rakDraft[r.buku_id] ?? "")
                             }
@@ -657,26 +657,26 @@ export function InventarisBuku({
                       {Number(r.rusak) ? (
                         <Link
                           href={`/inventaris/eksemplar?buku=${r.buku_id}&status=rusak`}
-                          className="font-semibold text-amber-700 hover:underline"
+                          className="font-semibold text-[var(--nada-amber-ink)] hover:underline"
                           title="Lihat eksemplar rusak judul ini"
                         >
                           {Number(r.rusak)}
                         </Link>
                       ) : (
-                        <span className="text-slate-400">0</span>
+                        <span className="text-[var(--muted)]">0</span>
                       )}
                     </td>
                     <td className="text-right">
                       {Number(r.hilang) ? (
                         <Link
                           href={`/inventaris/eksemplar?buku=${r.buku_id}&status=hilang`}
-                          className="font-semibold text-rose-600 hover:underline"
+                          className="font-semibold text-[var(--nada-rose-ink)] hover:underline"
                           title="Lihat eksemplar hilang judul ini"
                         >
                           {Number(r.hilang)}
                         </Link>
                       ) : (
-                        <span className="text-slate-400">0</span>
+                        <span className="text-[var(--muted)]">0</span>
                       )}
                     </td>
                     <td>
@@ -700,7 +700,7 @@ export function InventarisBuku({
                         </Link>
                         <Link
                           href={`/inventaris/opname?buku=${r.buku_id}`}
-                          className="text-sm font-semibold text-slate-600 hover:underline"
+                          className="text-sm font-semibold text-[var(--muted)] hover:underline"
                         >
                           Periksa
                         </Link>

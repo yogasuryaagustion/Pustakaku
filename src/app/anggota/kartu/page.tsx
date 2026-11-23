@@ -129,7 +129,7 @@ export default function KartuAnggotaPage() {
     );
   }
   if (galat && !anggota) {
-    return <div className="card border-rose-200 bg-rose-50 p-6 text-sm text-rose-700" role="alert">{galat}</div>;
+    return <div className="card border-[var(--nada-rose-bg)] bg-[var(--nada-rose-bg)] p-6 text-sm text-[var(--nada-rose-ink)]" role="alert">{galat}</div>;
   }
   if (!anggota) {
     return <div className="card p-8 text-center"><h2 className="font-bold">Kartu anggota belum tersedia</h2><p className="mt-2 text-sm text-[var(--muted)]">Hubungi pustakawan untuk menautkan kartu anggota Anda.</p></div>;
@@ -145,13 +145,13 @@ export default function KartuAnggotaPage() {
         </div>
       </div>
 
-      {galat && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 print:hidden" role="alert">{galat}</div>}
+      {galat && <div className="rounded-lg border border-[var(--nada-amber-bg)] bg-[var(--nada-amber-bg)] p-3 text-sm text-[var(--nada-amber-ink)] print:hidden" role="alert">{galat}</div>}
 
       <section className="mx-auto w-full max-w-[540px] print:w-[85.6mm] print:max-w-none" aria-label="Pratinjau kartu anggota">
         <article className={`membership-card ${anggota.aktif ? "" : "membership-card-inactive"}`}>
           {!anggota.aktif && <div className="membership-inactive-banner" role="status">NONAKTIF — BUKAN KARTU VALID</div>}
           <div className="membership-card-head">
-            <div className="membership-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" /></svg></div>
+            <div className="membership-logo" aria-hidden="true"><span className="membership-logo-q">Q</span></div>
             <div className="min-w-0"><div className="membership-library-name">{namaPerpustakaan}</div><div className="membership-caption">KARTU KEANGGOTAAN</div></div>
             <span className={`membership-status ${anggota.aktif ? "" : "membership-status-inactive"}`}>{status}</span>
           </div>

@@ -16,7 +16,7 @@ const BAB: { judul: string; isi: React.ReactNode }[] = [
   {
     judul: "1. Penerimaan ketentuan",
     isi: (
-      <p className="mt-3 text-sm leading-7 text-slate-600">
+      <p className="mt-3 text-sm leading-7 text-[var(--muted)]">
         Dengan mendaftar dan menggunakan sistem ini, Anda dianggap telah
         membaca serta menyetujui seluruh ketentuan di halaman ini. Bila Anda
         tidak setuju, mohon tidak menggunakan layanan.
@@ -26,7 +26,7 @@ const BAB: { judul: string; isi: React.ReactNode }[] = [
   {
     judul: "2. Keanggotaan",
     isi: (
-      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-7 text-slate-600">
+      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-7 text-[var(--muted)]">
         <li>
           Pendaftaran dilakukan dengan data yang benar dan dapat
           dipertanggungjawabkan; satu akun untuk satu orang.
@@ -45,7 +45,7 @@ const BAB: { judul: string; isi: React.ReactNode }[] = [
   {
     judul: "3. Peminjaman buku",
     isi: (
-      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-7 text-slate-600">
+      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-7 text-[var(--muted)]">
         <li>
           Durasi pinjam, batas jumlah buku, dan tanggal jatuh tempo mengikuti
           ketentuan yang ditampilkan sistem saat Anda mengajukan peminjaman —
@@ -65,7 +65,7 @@ const BAB: { judul: string; isi: React.ReactNode }[] = [
   {
     judul: "4. Pengembalian, perpanjangan & denda",
     isi: (
-      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-7 text-slate-600">
+      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-7 text-[var(--muted)]">
         <li>
           Buku dikembalikan ke meja layanan perpustakaan; pencatatan dilakukan
           oleh pustakawan sehingga status pinjaman akurat.
@@ -84,7 +84,7 @@ const BAB: { judul: string; isi: React.ReactNode }[] = [
   {
     judul: "5. Tanggung jawab akun",
     isi: (
-      <p className="mt-3 text-sm leading-7 text-slate-600">
+      <p className="mt-3 text-sm leading-7 text-[var(--muted)]">
         Anda bertanggung jawab menjaga kerahasiaan kata sandi. Seluruh aktivitas
         yang dilakukan melalui akun Anda menjadi tanggung jawab Anda. Segera
         laporkan ke pustakawan bila mencurigakan ada pihak lain yang menggunakan
@@ -95,7 +95,7 @@ const BAB: { judul: string; isi: React.ReactNode }[] = [
   {
     judul: "6. Penggunaan yang tidak diizinkan",
     isi: (
-      <p className="mt-3 text-sm leading-7 text-slate-600">
+      <p className="mt-3 text-sm leading-7 text-[var(--muted)]">
         Dilarang meminjamkan akun, memanipulasi data peminjaman, melakukan
         akses di luar kewenangan peran, atau merusak koleksi. Pelanggaran dapat
         berujung penonaktifan keanggotaan sesuai kebijakan perpustakaan.
@@ -105,11 +105,11 @@ const BAB: { judul: string; isi: React.ReactNode }[] = [
   {
     judul: "7. Data pribadi & perubahan ketentuan",
     isi: (
-      <p className="mt-3 text-sm leading-7 text-slate-600">
+      <p className="mt-3 text-sm leading-7 text-[var(--muted)]">
         Penggunaan data pribadi Anda diatur dalam{" "}
         <Link
           href="/kebijakan-privasi"
-          className="font-semibold text-[var(--brand-ink)] underline underline-offset-2 hover:text-teal-600"
+          className="font-semibold text-[var(--brand-ink)] underline underline-offset-2 hover:text-[var(--brand)]"
         >
           Kebijakan Privasi
         </Link>
@@ -123,14 +123,14 @@ const BAB: { judul: string; isi: React.ReactNode }[] = [
 export default function HalamanSyaratKetentuan() {
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
-      <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-teal-800">
+      <span className="inline-flex items-center gap-2 rounded-full bg-[var(--nada-green-bg)] px-4 py-2 text-xs font-bold uppercase tracking-wide text-[var(--nada-green-ink)]">
         Legal
       </span>
 
-      <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+      <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-4xl">
         Syarat &amp; Ketentuan
       </h1>
-      <p className="mt-3 text-sm leading-7 text-slate-600 sm:text-base">
+      <p className="mt-3 text-sm leading-7 text-[var(--muted)] sm:text-base">
         Ketentuan penggunaan layanan perpustakaan, mulai dari keanggotaan
         hingga pengembalian buku.
       </p>
@@ -138,7 +138,7 @@ export default function HalamanSyaratKetentuan() {
       <div className="mt-8 space-y-4">
         {BAB.map((b) => (
           <section key={b.judul} className="card p-6 sm:p-7">
-            <h2 className="text-base font-bold text-slate-900 sm:text-lg">
+            <h2 className="text-base font-bold text-[var(--foreground)] sm:text-lg">
               {b.judul}
             </h2>
             {b.isi}
@@ -152,7 +152,7 @@ export default function HalamanSyaratKetentuan() {
         </Link>
         <Link
           href="/kebijakan-privasi"
-          className="btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          className="btn border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--fill)]"
         >
           Baca Kebijakan Privasi
         </Link>

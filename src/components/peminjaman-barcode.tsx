@@ -27,6 +27,8 @@ type Item = {
   nomorInventaris: string;
   bukuId: string;
   judul: string;
+  /** Kode rak judul; ditampilkan saat ringkasan agar buku mudah diambil. */
+  rak?: string;
 };
 
 type Pesan = {
@@ -153,7 +155,7 @@ export function PeminjamanBarcode({
           status: string;
           kondisiFisik: string;
         };
-        buku: { id: string; judul: string };
+        buku: { id: string; judul: string; rak?: string };
       }>(`/api/eksemplar/cari?kode=${encodeURIComponent(kode)}`);
 
       if (
@@ -185,6 +187,7 @@ export function PeminjamanBarcode({
           nomorInventaris: hasil.eksemplar.nomorInventaris,
           bukuId: hasil.buku.id,
           judul: hasil.buku.judul,
+          rak: hasil.buku.rak ?? "",
         },
       ]);
       setKodeBuku("");
@@ -411,8 +414,8 @@ export function PeminjamanBarcode({
               role="status"
               className={`rounded-lg px-3 py-2 text-xs font-semibold ${
                 pesanAnggota.nada === "ok"
-                  ? "bg-emerald-50 text-emerald-800"
-                  : "bg-rose-50 text-rose-700"
+                  ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+                  : "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]"
               }`}
             >
               {pesanAnggota.nada === "ok" ? "Terpilih: " : ""}
@@ -437,9 +440,9 @@ export function PeminjamanBarcode({
           </div>
 
           {anggota && (
-            <div className="rounded-xl border border-teal-100 bg-teal-50 p-3 text-sm">
-              <p className="font-semibold text-teal-900">{anggota.nama}</p>
-              <p className="text-xs text-teal-800">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--brand-soft)] p-3 text-sm">
+              <p className="font-semibold text-[var(--brand-ink)]">{anggota.nama}</p>
+              <p className="text-xs text-[var(--brand-ink)]">
                 {anggota.nomorAnggota} · {anggota.jenis} ·{" "}
                 {aktifAnggota} buku sedang dipinjam
               </p>
@@ -517,16 +520,16 @@ export function PeminjamanBarcode({
               // agar petugas bisa memastikan buku yang masuk daftar pinjaman.
               <div
                 role="status"
-                className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800"
+                className="rounded-lg border border-[var(--border)] bg-[var(--nada-green-bg)] px-3 py-2 text-[var(--nada-green-ink)]"
               >
-                <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--nada-green-ink)]">
                   Buku berhasil dipindai
                 </p>
-                <p className="mt-0.5 truncate text-sm font-bold text-emerald-950">
+                <p className="mt-0.5 truncate text-sm font-bold text-[var(--nada-green-ink)]">
                   {pesanBuku.judul ?? pesanBuku.teks}
                 </p>
                 {pesanBuku.nomor && (
-                  <p className="font-mono text-[11px] text-emerald-700">
+                  <p className="font-mono text-[11px] text-[var(--nada-green-ink)]">
                     {pesanBuku.nomor} · {pesanBuku.teks}
                   </p>
                 )}
@@ -534,18 +537,18 @@ export function PeminjamanBarcode({
             ) : (
               <p
                 role="status"
-                className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700"
+                className="rounded-lg bg-[var(--nada-rose-bg)] px-3 py-2 text-xs font-semibold text-[var(--nada-rose-ink)]"
               >
                 {pesanBuku.teks}
               </p>
             ))}
 
           <div>
-            <p className="mb-2 text-sm font-semibold text-slate-700">
+            <p className="mb-2 text-sm font-semibold text-[var(--foreground)]">
               Daftar peminjaman sementara ({cart.length})
             </p>
             {cart.length === 0 ? (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--muted)]">
                 Belum ada buku. Pindai barcode untuk menambahkan.
               </p>
             ) : (
@@ -553,19 +556,19 @@ export function PeminjamanBarcode({
                 {cart.map((c, i) => (
                   <li
                     key={c.eksemplarId}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+                    className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-slate-900">
+                      <p className="truncate font-semibold text-[var(--foreground)]">
                         {c.judul}
                       </p>
-                      <p className="font-mono text-xs text-slate-500">
+                      <p className="font-mono text-xs text-[var(--muted)]">
                         {c.nomorInventaris}
                       </p>
                     </div>
                     <button
                       type="button"
-                      className="text-xs font-semibold text-rose-600 hover:underline"
+                      className="text-xs font-semibold text-[var(--nada-rose-ink)] hover:underline"
                       onClick={() =>
                         setCart((prev) => prev.filter((_, idx) => idx !== i))
                       }
@@ -605,9 +608,9 @@ export function PeminjamanBarcode({
 
       {langkah === "ringkasan" && anggota && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
-            <p className="font-semibold text-slate-900">{anggota.nama}</p>
-            <p className="text-xs text-slate-500">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--fill)] p-3 text-sm">
+            <p className="font-semibold text-[var(--foreground)]">{anggota.nama}</p>
+            <p className="text-xs text-[var(--muted)]">
               {anggota.nomorAnggota} · {aktifAnggota} buku aktif · batas{" "}
               {maksPinjam}
             </p>
@@ -652,30 +655,35 @@ export function PeminjamanBarcode({
           </div>
 
           <div>
-            <p className="mb-1 text-sm font-semibold text-slate-700">
+            <p className="mb-1 text-sm font-semibold text-[var(--foreground)]">
               Buku yang dipinjam ({cart.length} judul)
             </p>
             {/* Judul ditampilkan di sini, bukan hanya jumlah, supaya petugas
                 bisa mencocokkan ringkasan dengan fisik buku sebelum konfirmasi. */}
-            <p className="mb-2 text-xs text-slate-500">
+            <p className="mb-2 text-xs text-[var(--muted)]">
               Periksa kembali judul dan nomor salinan di bawah ini.
             </p>
             <ul className="space-y-2">
               {cart.map((c, i) => (
                 <li
                   key={c.eksemplarId}
-                  className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+                  className="flex items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm"
                 >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-50 font-mono text-xs font-bold text-teal-800">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] font-mono text-xs font-bold text-[var(--brand-ink)]">
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-slate-900">
+                    <p className="truncate font-semibold text-[var(--foreground)]">
                       {c.judul}
                     </p>
-                    <p className="font-mono text-xs text-slate-500">
+                    <p className="font-mono text-xs text-[var(--muted)]">
                       {c.nomorInventaris}
                     </p>
+                    {c.rak && (
+                      <p className="text-xs font-semibold text-[var(--brand-ink)]">
+                        Rak {c.rak}
+                      </p>
+                    )}
                   </div>
                 </li>
               ))}
@@ -683,13 +691,13 @@ export function PeminjamanBarcode({
           </div>
 
           {melebihiBatas && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--nada-rose-bg)] p-3 text-sm text-[var(--nada-rose-ink)]">
               Batas pinjaman {maksPinjam} buku akan terlampaui (
               {aktifAnggota} aktif + {cart.length} baru).
             </div>
           )}
 
-          <div className="rounded-xl border border-teal-100 bg-teal-50 p-3 text-sm text-teal-900">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--brand-soft)] p-3 text-sm text-[var(--brand-ink)]">
             <p>
               Jatuh tempo: <strong>{jatuhTempo}</strong>
             </p>
@@ -732,7 +740,7 @@ export function PeminjamanBarcode({
 
       {langkah === "bukti" && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--nada-green-bg)] p-3 text-sm text-[var(--nada-green-ink)]">
             <p className="font-semibold">Transaksi berhasil dicatat.</p>
             <p className="mt-1 text-xs">
               Simpan bukti ini untuk anggota. Tanggal pengembalian berlaku
@@ -744,21 +752,21 @@ export function PeminjamanBarcode({
             {receipt.map((r) => (
               <li
                 key={r.kode}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+                className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-mono text-xs font-semibold text-slate-700">
+                  <p className="font-mono text-xs font-semibold text-[var(--foreground)]">
                     {r.kode}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[var(--muted)]">
                     Kembali: {tanggalPanjang(r.kembali)}
                   </p>
                 </div>
-                <p className="mt-1 truncate font-semibold text-slate-900">
+                <p className="mt-1 truncate font-semibold text-[var(--foreground)]">
                   {r.judul}
                 </p>
                 {r.nomor && (
-                  <p className="font-mono text-xs text-slate-500">
+                  <p className="font-mono text-xs text-[var(--muted)]">
                     Inv. {r.nomor}
                   </p>
                 )}
@@ -767,7 +775,7 @@ export function PeminjamanBarcode({
           </ul>
 
           {errorSubmit && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--nada-rose-bg)] p-3 text-sm text-[var(--nada-rose-ink)]">
               <p className="font-semibold">Sebagian transaksi gagal:</p>
               <pre className="mt-1 whitespace-pre-wrap text-xs">{errorSubmit}</pre>
             </div>
@@ -884,7 +892,7 @@ function PemindaiKamera({ onDeteksi }: { onDeteksi: (kode: string) => void }) {
 
   if (!didukung) {
     return (
-      <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+      <p className="mt-2 rounded-lg bg-[var(--nada-amber-bg)] px-3 py-2 text-xs text-[var(--nada-amber-ink)]">
         {galat}
       </p>
     );
@@ -892,11 +900,11 @@ function PemindaiKamera({ onDeteksi }: { onDeteksi: (kode: string) => void }) {
 
   return (
     <div className="mt-2 space-y-2">
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-black">
+      <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-black">
         <video ref={videoRef} className="h-48 w-full object-cover" playsInline muted />
       </div>
       {galat && (
-        <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
+        <p className="rounded-lg bg-[var(--nada-rose-bg)] px-3 py-2 text-xs text-[var(--nada-rose-ink)]">
           {galat}
         </p>
       )}

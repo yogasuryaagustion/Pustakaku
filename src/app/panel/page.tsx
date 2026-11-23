@@ -47,7 +47,7 @@ export default function PanelPage() {
 
             <Link
               href="/katalog"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[var(--brand-ink)] transition hover:bg-[var(--brand-soft)]"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[var(--card)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-ink)] transition hover:bg-[var(--brand-soft)]"
             >
               Jelajahi katalog
               <ArrowRight size={16} />

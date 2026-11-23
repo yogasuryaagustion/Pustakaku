@@ -220,7 +220,7 @@ export function PinjamanSaya({
 
   if (!siap || !sedangMasuk) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6 text-sm text-[var(--muted)]">
         Memuat data peminjaman...
       </div>
     );
@@ -415,7 +415,7 @@ export function PinjamanSaya({
                       className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
                         terpilih
                           ? "bg-[var(--brand-solid)] text-white shadow-sm"
-                          : "text-[var(--muted)] hover:bg-slate-100 hover:text-[var(--foreground)]"
+                          : "text-[var(--muted)] hover:bg-[var(--fill)] hover:text-[var(--foreground)]"
                       }`}
                     >
                       {t}
@@ -424,7 +424,7 @@ export function PinjamanSaya({
                         className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                           terpilih
                             ? "bg-white/20 text-white"
-                            : "bg-slate-100 text-slate-500"
+                            : "bg-[var(--fill)] text-[var(--muted)]"
                         }`}
                       >
                         {jumlahTab[t]}
@@ -435,7 +435,7 @@ export function PinjamanSaya({
               )}
             </div>
 
-            <span className="px-2 text-xs font-medium text-slate-400">
+            <span className="px-2 text-xs font-medium text-[var(--muted)]">
               {daftar.length} transaksi
             </span>
           </div>
@@ -444,17 +444,17 @@ export function PinjamanSaya({
           <div className="card overflow-hidden p-4 sm:p-5">
             {daftar.length === 0 ? (
               <div className="flex min-h-[190px] flex-col items-center justify-center px-5 text-center">
-                <div className="mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-teal-50 text-teal-700">
+                <div className="mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand-ink)]">
                   <Ikon nama="buku" ukuran={26} />
                 </div>
 
-                <p className="font-semibold text-slate-800">
+                <p className="font-semibold text-[var(--foreground)]">
                   {tab === "Aktif"
                     ? "Belum ada pinjaman aktif"
                     : "Belum ada riwayat peminjaman"}
                 </p>
 
-                <p className="mt-1 max-w-sm text-sm text-slate-400">
+                <p className="mt-1 max-w-sm text-sm text-[var(--muted)]">
                   {tab === "Aktif"
                     ? "Silakan pilih buku yang tersedia melalui panel Pinjam Buku."
                     : "Riwayat peminjaman buku Anda akan ditampilkan di sini."}
@@ -487,7 +487,7 @@ export function PinjamanSaya({
                         </div>
 
                         <div className="sm:hidden">
-                          <p className="font-semibold text-slate-900">
+                          <p className="font-semibold text-[var(--foreground)]">
                             {b?.judul ?? "-"}
                           </p>
 
@@ -511,32 +511,32 @@ export function PinjamanSaya({
                           </Badge>
                         </div>
 
-                        <h3 className="mt-1 hidden break-words text-base font-bold text-slate-900 sm:block">
+                        <h3 className="mt-1 hidden break-words text-base font-bold text-[var(--foreground)] sm:block">
                           {b?.judul ?? "-"}
                         </h3>
 
-                        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs leading-relaxed text-slate-500">
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs leading-relaxed text-[var(--muted)]">
                           <span>Kode: {p.kodePinjam}</span>
                           {p.nomorInventaris && (
                             <span>
                               No. inventaris:{" "}
-                              <span className="font-mono font-semibold text-slate-700">
+                              <span className="font-mono font-semibold text-[var(--foreground)]">
                                 {p.nomorInventaris}
                               </span>
                             </span>
                           )}
                         </p>
 
-                        <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                        <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
                           Dipinjam:{" "}
-                          <span className="font-medium text-slate-700">
+                          <span className="font-medium text-[var(--foreground)]">
                             {tanggalPanjang(p.tanggalPinjam)}
                           </span>
                         </p>
 
-                        <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                        <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
                           Jatuh tempo:{" "}
-                          <span className="font-semibold text-slate-800">
+                          <span className="font-semibold text-[var(--foreground)]">
                             {tanggalPanjang(p.tanggalKembali)}
                           </span>
                         </p>
@@ -545,8 +545,8 @@ export function PinjamanSaya({
                           <p
                             className={`mt-2 text-xs font-semibold ${
                               sisa < 0
-                                ? "text-rose-600"
-                                : "text-teal-700"
+                                ? "text-[var(--nada-rose-ink)]"
+                                : "text-[var(--brand-ink)]"
                             }`}
                           >
                             {sisa >= 0
@@ -556,7 +556,7 @@ export function PinjamanSaya({
                         )}
 
                         {p.tanggalKembaliAktual && (
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p className="mt-1 text-xs text-[var(--muted)]">
                             Dikembalikan:{" "}
                             {tanggalPanjang(
                               p.tanggalKembaliAktual
@@ -566,7 +566,7 @@ export function PinjamanSaya({
 
                         {p.denda > 0 && (
                           <>
-                            <p className="mt-2 text-xs font-semibold text-rose-600">
+                            <p className="mt-2 text-xs font-semibold text-[var(--nada-rose-ink)]">
                               Denda: {rupiah(p.denda)}
                               {sisaDenda(p.denda, p.dendaDibayar) === 0
                                 ? " · lunas"
@@ -579,7 +579,7 @@ export function PinjamanSaya({
                             {p.catatan
                               ?.toLowerCase()
                               .includes("buku dinyatakan hilang") && (
-                              <p className="mt-1 text-[11px] leading-5 text-slate-500">
+                              <p className="mt-1 text-[11px] leading-5 text-[var(--muted)]">
                                 Termasuk denda penggantian buku hilang sesuai
                                 harga buku.
                               </p>
@@ -590,8 +590,8 @@ export function PinjamanSaya({
                         {/* Riwayat cicilan: anggota bisa memeriksa sendiri
                             berapa yang sudah dibayar dan kapan. */}
                         {(p.pembayaranDenda?.length ?? 0) > 0 && (
-                          <details className="mt-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2">
-                            <summary className="cursor-pointer text-xs font-medium text-slate-600">
+                          <details className="mt-2 rounded-lg border border-[var(--border)] bg-slate-50/70 px-3 py-2">
+                            <summary className="cursor-pointer text-xs font-medium text-[var(--muted)]">
                               Riwayat pembayaran denda (
                               {p.pembayaranDenda?.length})
                             </summary>
@@ -602,7 +602,7 @@ export function PinjamanSaya({
                                   className="flex items-start justify-between gap-3 py-1.5"
                                 >
                                   <div className="min-w-0">
-                                    <p className="text-[11px] text-slate-500">
+                                    <p className="text-[11px] text-[var(--muted)]">
                                       {new Date(b.dibuatPada).toLocaleString(
                                         "id-ID",
                                         {
@@ -616,14 +616,14 @@ export function PinjamanSaya({
                                     </p>
                                     {b.catatan && (
                                       <p
-                                        className="truncate text-[11px] text-slate-600"
+                                        className="truncate text-[11px] text-[var(--muted)]"
                                         title={b.catatan}
                                       >
                                         {b.catatan}
                                       </p>
                                     )}
                                   </div>
-                                  <span className="shrink-0 text-xs font-semibold text-emerald-700">
+                                  <span className="shrink-0 text-xs font-semibold text-[var(--nada-green-ink)]">
                                     {rupiah(b.nominal)}
                                   </span>
                                 </li>
@@ -648,7 +648,7 @@ export function PinjamanSaya({
                               })
                             }
                             disabled={!!sedangProsesId}
-                            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2.5 text-xs font-semibold text-[var(--foreground)] transition hover:border-[var(--brand)] hover:bg-[var(--fill)] hover:text-[var(--brand)] disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <Ikon nama="perpanjang" ukuran={16} />
                             Perpanjang
@@ -656,7 +656,7 @@ export function PinjamanSaya({
 
                           {/* AJUKAN PENGEMBALIAN — kondisi divalidasi petugas */}
                           {ajuanMenunggu(p.id) ? (
-                            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-center text-[11px] font-semibold leading-snug text-amber-800">
+                            <p className="rounded-xl border border-[var(--border)] bg-[var(--nada-amber-bg)] px-3 py-2.5 text-center text-[11px] font-semibold leading-snug text-[var(--nada-amber-ink)]">
                               Menunggu pemeriksaan petugas
                             </p>
                           ) : (
@@ -670,7 +670,7 @@ export function PinjamanSaya({
                                 })
                               }
                               disabled={!!sedangProsesId}
-                              className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-xs font-semibold text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+                              className="flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2.5 text-xs font-semibold text-[var(--nada-green-ink)] transition hover:border-[var(--nada-green-ink)] hover:bg-[var(--nada-green-bg)] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <Ikon nama="centang" ukuran={16} />
                               Ajukan Kembali
@@ -678,7 +678,7 @@ export function PinjamanSaya({
                           )}
 
                           {sedangDiproses && (
-                            <p className="text-center text-[11px] text-slate-500">
+                            <p className="text-center text-[11px] text-[var(--muted)]">
                               Memproses...
                             </p>
                           )}
@@ -695,11 +695,11 @@ export function PinjamanSaya({
         {/* FORM PINJAM BUKU */}
         <div className="self-start overflow-hidden card">
           <div className="border-b border-[var(--border)] px-5 py-4">
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-bold text-[var(--foreground)]">
               Pinjam Buku
             </h2>
 
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--muted)]">
               Pilih buku yang tersedia
             </p>
           </div>
@@ -713,7 +713,7 @@ export function PinjamanSaya({
                 <div>
                   <label
                     htmlFor="pilih-buku"
-                    className="mb-2 block text-sm font-medium text-slate-700"
+                    className="mb-2 block text-sm font-medium text-[var(--foreground)]"
                   >
                     Pilih buku tersedia
                   </label>
@@ -739,7 +739,7 @@ export function PinjamanSaya({
                   </select>
 
                   {bukuTersedia.length === 0 && (
-                    <p className="mt-2 text-xs text-amber-600">
+                    <p className="mt-2 text-xs text-[var(--nada-amber-ink)]">
                       Saat ini belum ada buku yang tersedia.
                     </p>
                   )}
@@ -749,7 +749,7 @@ export function PinjamanSaya({
                 <div>
                   <label
                     htmlFor="lama-pinjam"
-                    className="mb-2 block text-sm font-medium text-slate-700"
+                    className="mb-2 block text-sm font-medium text-[var(--foreground)]"
                   >
                     Lama pinjam (hari)
                   </label>
@@ -784,31 +784,31 @@ export function PinjamanSaya({
                     </div>
                   </div>
 
-                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
                     Standar dari pengaturan: {sistem.lamaPinjam} hari. Nilai di
                     sini hanya berlaku untuk peminjaman ini.
                   </p>
 
                   {!lamaValid && (
-                    <p className="mt-1 text-xs text-rose-600">
+                    <p className="mt-1 text-xs text-[var(--nada-rose-ink)]">
                       Lama pinjam harus antara 1 dan 90 hari.
                     </p>
                   )}
                 </div>
 
                 {/* INFORMASI JATUH TEMPO */}
-                <div className="rounded-xl border border-[var(--border)] bg-slate-50 p-4">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--fill)] p-4">
                   <div className="flex items-start gap-3">
-                    <span className="mt-0.5 text-teal-700">
+                    <span className="mt-0.5 text-[var(--brand-ink)]">
                       <Ikon nama="kalender" ukuran={18} />
                     </span>
 
                     <div>
-                      <p className="text-xs leading-relaxed text-slate-500">
+                      <p className="text-xs leading-relaxed text-[var(--muted)]">
                         Dipinjam hari ini · jatuh tempo otomatis:
                       </p>
 
-                      <p className="mt-1 text-sm font-bold text-slate-900">
+                      <p className="mt-1 text-sm font-bold text-[var(--foreground)]">
                         {tanggalPanjang(jatuhTempo)}
                       </p>
                     </div>
@@ -830,18 +830,18 @@ export function PinjamanSaya({
                 </button>
 
                 {aktif.length >= sistem.maksPinjaman && (
-                  <div className="rounded-xl border border-rose-100 bg-rose-50 p-3 text-xs leading-relaxed text-rose-600">
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--nada-rose-bg)] p-3 text-xs leading-relaxed text-[var(--nada-rose-ink)]">
                     Batas maksimal {sistem.maksPinjaman} buku sedang dipinjam. Kembalikan salah satu buku terlebih dahulu.
                   </div>
                 )}
 
-                <p className="text-xs leading-relaxed text-slate-400">
+                <p className="text-xs leading-relaxed text-[var(--muted)]">
                   Pengembalian tetap mengikuti prosedur verifikasi
                   perpustakaan.
                 </p>
               </form>
             ) : (
-              <div className="rounded-xl border border-amber-100 bg-amber-50 p-4 text-sm leading-relaxed text-amber-800">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--nada-amber-bg)] p-4 text-sm leading-relaxed text-[var(--nada-amber-ink)]">
                 Peminjaman mandiri dinonaktifkan oleh kebijakan akses.
                 Silakan ajukan peminjaman melalui pustakawan.
               </div>
@@ -860,9 +860,9 @@ export function PinjamanSaya({
         width="max-w-md"
       >
         <div className="space-y-4 text-sm">
-          <p className="leading-relaxed text-slate-600">
+          <p className="leading-relaxed text-[var(--muted)]">
             Apakah Anda yakin ingin memperpanjang pinjaman{" "}
-            <span className="font-bold text-slate-900">
+            <span className="font-bold text-[var(--foreground)]">
               {konfirmasi?.judul}
             </span>{" "}
             selama {sistem.lamaPinjam} hari tambahan?
@@ -904,15 +904,15 @@ export function PinjamanSaya({
         width="max-w-md"
       >
         <div className="space-y-4 text-sm">
-          <p className="leading-relaxed text-slate-600">
+          <p className="leading-relaxed text-[var(--muted)]">
             Apakah Anda akan mengembalikan buku{" "}
-            <span className="font-bold text-slate-900">
+            <span className="font-bold text-[var(--foreground)]">
               {konfirmasiKembali?.judul}
             </span>
             {konfirmasiKembali?.nomorInventaris && (
               <>
                 {" "}(No. inventaris{" "}
-                <span className="font-mono font-semibold text-slate-800">
+                <span className="font-mono font-semibold text-[var(--foreground)]">
                   {konfirmasiKembali.nomorInventaris}
                 </span>
                 )
@@ -921,7 +921,7 @@ export function PinjamanSaya({
             ?
           </p>
 
-          <div className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--nada-amber-bg)] p-3 text-xs leading-relaxed text-[var(--nada-amber-ink)]">
             Pengembalian belum selesai sampai petugas memeriksa buku dan
             memilih kondisinya (layak atau rusak ringan). Serahkan buku ke
             pustakawan setelah mengajukan.

@@ -282,7 +282,7 @@ export function CetakLabel({
         </p>
 
         {memuat && (
-          <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[var(--muted)]">
+          <p className="rounded-xl border border-[var(--border)] bg-[var(--fill)] px-4 py-3 text-sm text-[var(--muted)]">
             Menyiapkan label eksemplar…
           </p>
         )}
@@ -290,7 +290,7 @@ export function CetakLabel({
         {galat && (
           <div
             role="alert"
-            className="flex flex-col justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center"
+            className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--nada-rose-bg)] px-4 py-3 text-sm text-[var(--nada-rose-ink)] sm:flex-row sm:items-center"
           >
             <span>{galat}</span>
             <button
@@ -307,7 +307,7 @@ export function CetakLabel({
         )}
 
         {!galat && !memuat && label.length === 0 && (
-          <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[var(--muted)]">
+          <p className="rounded-xl border border-[var(--border)] bg-[var(--fill)] px-4 py-3 text-sm text-[var(--muted)]">
             Belum ada salinan buku untuk dilabeli. Tambahkan eksemplar lebih
             dulu di tab Salinan Buku.
           </p>
@@ -354,7 +354,7 @@ export function CetakLabel({
 
             <div>
               <span className="label block">Bentuk kode</span>
-              <div className="flex w-fit rounded-xl border border-[var(--border)] bg-slate-100 p-1">
+              <div className="flex w-fit rounded-xl border border-[var(--border)] bg-[var(--fill)] p-1">
                 {PILIHAN_FORMAT_LABEL.map((pilihan) => (
                   <button
                     key={pilihan.nilai}
@@ -364,8 +364,8 @@ export function CetakLabel({
                     title={pilihan.ket}
                     className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                       format === pilihan.nilai
-                        ? "bg-white text-slate-900 shadow-sm"
-                        : "text-slate-500 hover:text-slate-900"
+                        ? "bg-[var(--card)] text-[var(--foreground)] shadow-sm"
+                        : "text-[var(--muted)] hover:text-[var(--foreground)]"
                     }`}
                   >
                     {pilihan.judul}
@@ -374,8 +374,8 @@ export function CetakLabel({
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-5 text-[var(--muted)]">
-              <span className="font-semibold text-slate-700">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--fill)] px-4 py-3 text-xs leading-5 text-[var(--muted)]">
+              <span className="font-semibold text-[var(--foreground)]">
                 {tampil.length} label
               </span>{" "}
               dari {label.length} eksemplar · {jumlahLembar} lembar A4 · bentuk{" "}
@@ -383,19 +383,19 @@ export function CetakLabel({
             </div>
 
             {tampil.length === 0 ? (
-              <p className="rounded-xl border border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
+              <p className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-6 text-center text-sm text-[var(--muted)]">
                 Tidak ada label yang cocok dengan penyaringan ini.
               </p>
             ) : (
               <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
                   Pratinjau
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {tampil.slice(0, 4).map((l) => (
                     <div
                       key={l.id}
-                      className="flex items-center gap-2.5 rounded-lg border border-dashed border-slate-300 bg-white p-2"
+                      className="flex items-center gap-2.5 rounded-lg border border-dashed border-[var(--border)] bg-[var(--card)] p-2"
                     >
                       {format === "qr" ? (
                         <div
@@ -413,14 +413,14 @@ export function CetakLabel({
                         />
                       )}
                       <div className="min-w-0">
-                        <p className="truncate font-mono text-xs font-bold text-slate-900">
+                        <p className="truncate font-mono text-xs font-bold text-[var(--foreground)]">
                           {l.nomor_inventaris}
                         </p>
-                        <p className="truncate text-[11px] text-slate-500">
+                        <p className="truncate text-[11px] text-[var(--muted)]">
                           {l.judul}
                         </p>
                         {l.rak && (
-                          <p className="truncate text-[11px] text-slate-400">
+                          <p className="truncate text-[11px] text-[var(--muted)]">
                             Rak {l.rak}
                           </p>
                         )}

@@ -99,7 +99,7 @@ export default function HalamanRiwayatOpname() {
       {galat && (
         <div
           role="alert"
-          className="flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center"
+          className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--nada-rose-bg)] px-4 py-3 text-sm text-[var(--nada-rose-ink)] sm:flex-row sm:items-center"
         >
           <span>{galat}</span>
           <button
@@ -120,7 +120,7 @@ export default function HalamanRiwayatOpname() {
 
         {memuat ? (
           <div className="p-10 text-center text-sm text-[var(--muted)]">
-            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-[var(--brand)]" />
+            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--brand)]" />
             Memuat riwayat…
           </div>
         ) : daftar.length === 0 ? (
@@ -148,7 +148,7 @@ export default function HalamanRiwayatOpname() {
                   <tr key={s.id}>
                     <td className="whitespace-nowrap text-sm">{waktuSingkat(s.dibuat_pada)}</td>
                     <td>
-                      <div className="font-semibold text-slate-800">{s.judul || "Hitung Fisik"}</div>
+                      <div className="font-semibold text-[var(--foreground)]">{s.judul || "Hitung Fisik"}</div>
                       {s.komentar && (
                         <div className="max-w-[260px] truncate text-xs text-[var(--muted)]">
                           {s.komentar}
@@ -157,7 +157,7 @@ export default function HalamanRiwayatOpname() {
                     </td>
                     <td>{s.dikerjakan_bynama || "—"}</td>
                     <td className="text-right font-semibold">{Number(s.jumlah_dibandingkan) || 0}</td>
-                    <td className="text-right text-emerald-700">
+                    <td className="text-right text-[var(--nada-green-ink)]">
                       {Number(s.jumlah_ditemukan) || 0}
                     </td>
                     <td className="text-right">
@@ -179,7 +179,7 @@ export default function HalamanRiwayatOpname() {
                         {bolehKelola && (
                           <button
                             type="button"
-                            className="text-sm font-semibold text-rose-600 hover:underline"
+                            className="text-sm font-semibold text-[var(--nada-rose-ink)] hover:underline"
                             onClick={() => setHapus(s)}
                           >
                             Hapus
@@ -204,26 +204,26 @@ export default function HalamanRiwayatOpname() {
         {detail && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-              <div className="rounded-lg bg-slate-50 p-3">
+              <div className="rounded-lg bg-[var(--fill)] p-3">
                 <div className="text-xs text-[var(--muted)]">Diperiksa</div>
                 <div className="font-bold">{Number(detail.jumlah_dibandingkan) || 0}</div>
               </div>
-              <div className="rounded-lg bg-emerald-50 p-3">
-                <div className="text-xs text-emerald-700">Ditemukan</div>
-                <div className="font-bold text-emerald-700">{Number(detail.jumlah_ditemukan) || 0}</div>
+              <div className="rounded-lg bg-[var(--nada-green-bg)] p-3">
+                <div className="text-xs text-[var(--nada-green-ink)]">Ditemukan</div>
+                <div className="font-bold text-[var(--nada-green-ink)]">{Number(detail.jumlah_ditemukan) || 0}</div>
               </div>
-              <div className="rounded-lg bg-rose-50 p-3">
-                <div className="text-xs text-rose-700">Tidak ditemukan</div>
-                <div className="font-bold text-rose-700">{Number(detail.jumlah_tidak_ditemukan) || 0}</div>
+              <div className="rounded-lg bg-[var(--nada-rose-bg)] p-3">
+                <div className="text-xs text-[var(--nada-rose-ink)]">Tidak ditemukan</div>
+                <div className="font-bold text-[var(--nada-rose-ink)]">{Number(detail.jumlah_tidak_ditemukan) || 0}</div>
               </div>
-              <div className="rounded-lg bg-slate-50 p-3">
+              <div className="rounded-lg bg-[var(--fill)] p-3">
                 <div className="text-xs text-[var(--muted)]">Petugas</div>
                 <div className="font-bold">{detail.dikerjakan_bynama || "—"}</div>
               </div>
             </div>
 
             {detail.komentar && (
-              <p className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-slate-600">
+              <p className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--muted)]">
                 {detail.komentar}
               </p>
             )}

@@ -3,10 +3,10 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useState, ViewTransition } from "react";
 import { useAuth, useBoleh } from "@/lib/auth";
 import { bolehRute, peranEfektif, tujuanRumah, useKebijakan } from "@/lib/akses";
-import { useSistem } from "@/lib/sistem";
+import { LogoMerek } from "@/components/LogoMerek";
 import { InputIkon, InputSandi } from "@/components/ui";
 
 const IKON = {
@@ -42,7 +42,6 @@ function LoginForm() {
   const { masuk } = useAuth();
   const kebijakan = useKebijakan();
   const bolehDaftar = useBoleh("akun.daftar");
-  const sistem = useSistem();
 
   const [email, setEmail] = useState("");
   const [sandi, setSandi] = useState("");
@@ -90,36 +89,41 @@ function LoginForm() {
   ];
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-white px-3 py-4 sm:px-6 sm:py-6">
+    <ViewTransition
+      enter={{ "ke-masuk": "auth-masuk-kiri", default: "none" }}
+      exit={{ "ke-daftar": "auth-keluar-kiri", default: "none" }}
+      default="none"
+    >
+      <main className="auth-hijau app-kaca relative flex min-h-dvh items-center justify-center overflow-hidden bg-[var(--background)] px-3 py-4 sm:px-6 sm:py-6">
       {/* Dekorasi latar putih dengan aksen teal */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-teal-100/60 blur-3xl"
+        className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-[var(--brand-soft)] blur-3xl"
       />
 
       <div
         aria-hidden
-        className="pointer-events-none absolute -bottom-40 -right-20 h-96 w-96 rounded-full bg-emerald-100/50 blur-3xl"
+        className="pointer-events-none absolute -bottom-40 -right-20 h-96 w-96 rounded-full bg-[var(--nada-green-bg)] blur-3xl"
       />
 
       <div
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-teal-100/60 blur-3xl"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--brand-soft)] blur-3xl"
       />
 
       {/* Card utama */}
-      <section className="relative z-10 grid w-full max-w-6xl overflow-hidden rounded-[2rem] border border-slate-300 bg-white shadow-[0_25px_70px_-20px_rgba(15,23,42,0.22)] ring-1 ring-slate-200/70 lg:min-h-[700px] lg:grid-cols-2">
+      <section className="relative z-10 grid w-full max-w-[1040px] overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--card)] shadow-[0_30px_70px_-45px_rgba(7,20,18,.45)] lg:min-h-[640px] lg:grid-cols-2">
 
         {/* Panel informasi kiri */}
-        <aside className="relative flex min-h-[300px] flex-col overflow-hidden bg-gradient-to-br from-[#00463d] via-[#00574d] to-[#006b5c] p-6 text-white sm:p-9 lg:min-h-0 lg:p-11">
+        <aside className="relative flex min-h-[300px] flex-col overflow-hidden bg-[#3cbe89] p-6 text-white sm:p-9 lg:min-h-0 lg:p-10">
           <div
             aria-hidden
-            className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-white/15 blur-3xl"
+            className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-3xl"
           />
 
           <div
             aria-hidden
-            className="pointer-events-none absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-slate-900/20 blur-3xl"
+            className="pointer-events-none absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-slate-900/15 blur-3xl"
           />
 
           <svg
@@ -133,64 +137,54 @@ function LoginForm() {
 
           <Link
             href="/"
-            className="relative flex w-fit items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="relative flex w-fit flex-col gap-2 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15 backdrop-blur">
-              <Ikon path={IKON.buku} size={25} />
-            </span>
-
-            <span className="leading-tight">
-              <span className="block text-lg font-extrabold">
-                {sistem.nama}
-              </span>
-              <span className="mt-1 block text-xs text-white/75">
-                Kembali ke beranda →
-              </span>
+            <LogoMerek ukuran="besar" terang garisPutih />
+            <span className="text-[11px] text-white/80">
+              Kembali ke beranda →
             </span>
           </Link>
 
-          {/* Ilustrasi buku */}
+          {/* Garis dekoratif di sudut kanan atas */}
           <div
             aria-hidden
-            className="pointer-events-none absolute right-2 top-20 hidden opacity-20 sm:block lg:right-5 lg:top-24"
+            className="pointer-events-none absolute right-8 top-9 hidden w-36 space-y-2.5 sm:block"
           >
-            <svg width="220" height="150" viewBox="0 0 280 170" fill="none">
-              <rect x="40" y="112" width="210" height="24" rx="8" fill="white" />
-              <rect x="58" y="84" width="180" height="24" rx="8" fill="white" opacity=".85" />
-              <rect x="80" y="56" width="140" height="24" rx="8" fill="white" opacity=".7" />
-              <circle cx="238" cy="44" r="22" fill="white" opacity=".45" />
-              <path d="M238 30c-8 4-12 10-12 18 8 0 14-6 12-18z" fill="white" opacity=".8" />
-            </svg>
+            <span className="block h-2.5 w-full rounded-full bg-white/10" />
+            <span className="block h-2.5 w-4/5 rounded-full bg-white/10" />
+            <span className="block h-2.5 w-3/5 rounded-full bg-white/10" />
           </div>
 
           <div className="relative my-8 flex-1 sm:my-10 lg:my-0 lg:flex lg:flex-col lg:justify-center">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/15 px-3 py-2 text-xs font-semibold backdrop-blur">
-              <Ikon path={IKON.daun} size={14} />
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold">
+              <Ikon path={IKON.daun} size={13} />
               Sistem perpustakaan terpadu
             </span>
 
-            <h1 className="mt-5 max-w-xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-              Selamat datang kembali di sistem{" "}
-              <span className="text-emerald-200">perpustakaan</span>
+            <h1 className="mt-5 max-w-xl text-[28px] font-bold leading-[1.25] tracking-tight sm:text-[32px]">
+              Selamat datang kembali
+              <span className="block text-white/95">
+                di sistem perpustakaan
+              </span>
             </h1>
 
-            <p className="mt-4 max-w-md text-sm leading-6 text-white/80 sm:text-base sm:leading-7">
+            <p className="mt-4 max-w-md text-[13px] leading-6 text-white/90 sm:text-sm sm:leading-6">
               Masuk untuk mengelola katalog, sirkulasi, dan laporan — atau
               pantau pinjaman pribadi sebagai anggota.
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-x-7 gap-y-4 sm:mt-9">
+            <div className="mt-7 flex flex-wrap gap-x-8 gap-y-4 sm:mt-8">
               {statistik.map((item) => (
-                <div key={item.label} className="flex items-center gap-3">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur">
-                    <Ikon path={item.ikon} size={19} />
+                <div key={item.label} className="flex items-center gap-2.5">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10">
+                    <Ikon path={item.ikon} size={16} />
                   </span>
 
                   <span className="leading-tight">
-                    <span className="block text-xl font-extrabold">
+                    <span className="block text-lg font-bold">
                       {item.angka}
                     </span>
-                    <span className="block text-xs text-white/75">
+                    <span className="block text-[11px] text-white/85">
                       {item.label}
                     </span>
                   </span>
@@ -199,41 +193,30 @@ function LoginForm() {
             </div>
           </div>
 
-          <div className="relative flex items-center gap-3 text-xs text-white/75 sm:text-sm">
-            <span aria-hidden className="h-px w-10 bg-white/50" />
+          <div className="relative flex items-center gap-3 text-[11px] text-white/85 sm:text-xs">
+            <span aria-hidden className="h-px w-6 bg-white/40" />
             Membaca hari ini, membangun masa depan
           </div>
         </aside>
 
         {/* Panel form kanan */}
-        <section className="relative flex items-center justify-center overflow-hidden border-l border-slate-200 bg-white px-5 py-8 sm:px-9 sm:py-10 lg:px-11">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -bottom-28 -right-24 h-80 w-80 rounded-full bg-teal-50 blur-3xl"
-          />
-
-          <div className="relative w-full max-w-md animate-[authEnter_.45s_ease-out_both]">
-            <div className="mb-7 flex items-center gap-3">
-              <span className="grad-brand grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white shadow-[var(--sh-2)]">
-                <Ikon path={IKON.buku} size={24} />
-              </span>
-
-              <span className="text-xs font-bold uppercase tracking-[.14em] text-teal-800">
-                Portal {sistem.nama}
-              </span>
+        <section className="relative flex items-center justify-center overflow-hidden border-l border-[var(--border)] bg-[var(--card)] px-5 py-8 sm:px-10 sm:py-10 lg:px-12">
+          <div className="relative w-full max-w-[380px] animate-[authEnter_.45s_ease-out_both]">
+            <div className="mb-7">
+              <LogoMerek garisPutih />
             </div>
 
-            <h2 className="text-3xl font-extrabold tracking-tight text-slate-950">
-              Masuk ke Akun Anda
+            <h2 className="text-[26px] font-bold leading-tight tracking-tight text-[var(--foreground)]">
+              Masuk ke akun Anda
             </h2>
 
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
               Masuk untuk melanjutkan ke portal perpustakaan digital.
             </p>
 
             {pesan && (
               <div
-                className="mt-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm font-medium text-rose-700"
+                className="mt-5 flex items-start gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--nada-rose-bg)] px-3.5 py-3 text-sm font-medium text-[var(--nada-rose-ink)]"
                 role="alert"
               >
                 <span className="mt-0.5 shrink-0">
@@ -257,7 +240,8 @@ function LoginForm() {
                   ikon={IKON.mail}
                   type="email"
                   autoComplete="email"
-                  placeholder="nama@email.com"
+                  placeholder="nama@perpus.id"
+                  className="border-[var(--border)] bg-[var(--card)]"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -271,6 +255,7 @@ function LoginForm() {
 
                 <InputSandi
                   id="sandi"
+                  className="border-[var(--border)] bg-[var(--card)]"
                   autoComplete="current-password"
                   placeholder="Masukkan sandi"
                   value={sandi}
@@ -298,12 +283,12 @@ function LoginForm() {
               </button>
             </form>
 
-            <div className="mt-5 flex items-center gap-2 text-sm text-slate-500">
+            <div className="mt-5 flex items-center gap-2 text-sm text-[var(--muted)]">
               <input
                 id="ingat-login"
                 type="checkbox"
                 defaultChecked
-                className="h-4 w-4 rounded border-slate-300 accent-teal-700"
+                className="h-4 w-4 rounded border-[var(--border)] accent-[var(--brand-solid)]"
               />
 
               <label htmlFor="ingat-login">
@@ -311,33 +296,34 @@ function LoginForm() {
               </label>
             </div>
 
-            <div className="my-5 h-px bg-slate-200" />
+            <div className="my-5 h-px bg-[var(--border)]" />
 
             {bolehDaftar ? (
-              <p className="text-center text-sm text-slate-600">
+              <p className="text-center text-sm text-[var(--muted)]">
                 Belum memiliki akun?{" "}
                 <Link
                   href="/register"
-                  className="font-bold text-teal-800 transition-colors hover:underline"
+                  transitionTypes={["ke-daftar"]}
+                  className="font-bold text-[var(--brand-ink)] transition-colors hover:underline"
                 >
                   Daftar sebagai anggota
                 </Link>
               </p>
             ) : (
-              <p className="text-center text-sm text-slate-600">
+              <p className="text-center text-sm text-[var(--muted)]">
                 Pendaftaran anggota sedang ditutup.
               </p>
             )}
 
-            <div className="mt-5 rounded-2xl border border-slate-300 bg-slate-50 p-3.5 shadow-sm">
-              <p className="mb-2 text-center text-xs font-semibold text-slate-600">
+            <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--fill)] px-3 py-3">
+              <p className="mb-2 text-center text-[11px] font-semibold text-[var(--muted)]">
                 Akun demo untuk uji coba
               </p>
 
               <div className="flex flex-wrap justify-center gap-2">
                 <button
                   type="button"
-                  className="btn btn-ghost !px-3 !py-1.5 !text-xs font-mono"
+                  className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--brand)]/40"
                   onClick={() => isiDemo("admin@perpus.id", "Latansa2717")}
                 >
                   admin@perpus.id
@@ -345,7 +331,7 @@ function LoginForm() {
 
                 <button
                   type="button"
-                  className="btn btn-ghost !px-3 !py-1.5 !text-xs font-mono"
+                  className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--brand)]/40"
                   onClick={() => isiDemo("user@perpus.id", "user123")}
                 >
                   user@perpus.id
@@ -374,13 +360,14 @@ function LoginForm() {
           }
         }
       `}</style>
-    </main>
+      </main>
+    </ViewTransition>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-white" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-[var(--background)]" />}>
       <LoginForm />
     </Suspense>
   );

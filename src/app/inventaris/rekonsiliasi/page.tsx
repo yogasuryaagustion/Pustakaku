@@ -149,7 +149,7 @@ export default function HalamanRekonsiliasi() {
       {galat && (
         <div
           role="alert"
-          className="flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center"
+          className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--nada-rose-bg)] px-4 py-3 text-sm text-[var(--nada-rose-ink)] sm:flex-row sm:items-center"
         >
           <span>{galat}</span>
           <button
@@ -196,7 +196,7 @@ export default function HalamanRekonsiliasi() {
       <section className="card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
           <h2 className="font-bold">Rincian per judul</h2>
-          <label className="flex items-center gap-2 text-sm text-slate-600">
+          <label className="flex items-center gap-2 text-sm text-[var(--muted)]">
             <input
               type="checkbox"
               className="h-4 w-4 accent-[var(--brand)]"
@@ -212,7 +212,7 @@ export default function HalamanRekonsiliasi() {
 
         {memuat ? (
           <div className="p-10 text-center text-sm text-[var(--muted)]">
-            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-[var(--brand)]" />
+            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--brand)]" />
             Menghitung sinkronisasi…
           </div>
         ) : baris.length === 0 ? (
@@ -244,7 +244,7 @@ export default function HalamanRekonsiliasi() {
                   return (
                     <tr key={r.buku_id}>
                       <td>
-                        <div className="font-semibold text-slate-800">{r.judul}</div>
+                        <div className="font-semibold text-[var(--foreground)]">{r.judul}</div>
                         <div className="text-xs text-[var(--muted)]">
                           {r.penulis || "Tanpa penulis"} · {r.rak || "tanpa rak"}
                         </div>

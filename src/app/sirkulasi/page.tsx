@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   useLibrary,
   useHelper,
@@ -17,20 +17,55 @@ import {
   pesanNominalDenda,
   sisaDenda,
 } from "@/lib/denda";
-import { KepalaHalaman } from "@/components/kepala-halaman";
 import { Pagination } from "@/components/pagination";
 import {
   Modal,
-  Badge,
   EmptyState,
   rupiah,
   tanggalPanjang,
   type BadgeTone,
 } from "@/components/ui";
+import { AngkaHitung, NaikBertahap } from "@/components/gerak";
 import { useToast } from "@/components/toast";
 import { PeminjamanBarcode } from "@/components/peminjaman-barcode";
+import { apiFetch } from "@/lib/api";
 
 type Tab = "Semua" | "Aktif" | "Selesai";
+
+// Ikon statistik (path stroke viewBox 24).
+const IKON_STAT = {
+  dokumen:
+    "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z M4 5.5V21 M8 7h8 M8 11h8",
+  ulang: "M4 8h13l-3-3M20 16H7l3 3",
+  cek: "m5 12 4 4L19 6",
+};
+
+const NADA_STAT: Record<string, string> = {
+  teal: "bg-[var(--nada-teal-bg)] text-[var(--brand-ink)]",
+  amber: "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]",
+  sky: "bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]",
+};
+
+// Pil status bergaya referensi: latar lembut + titik warna.
+const PIL_TONE: Record<string, string> = {
+  teal: "bg-[var(--nada-teal-bg)] text-[var(--nada-teal-ink)]",
+  green: "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]",
+  amber: "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]",
+  rose: "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]",
+  sky: "bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]",
+  slate: "bg-[var(--nada-slate-bg)] text-[var(--nada-slate-ink)]",
+};
+
+function StatusPil({ label, tone }: { label: string; tone: BadgeTone }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${PIL_TONE[tone]}`}
+    >
+      <i className="h-1.5 w-1.5 rounded-full bg-current" />
+      {label}
+    </span>
+  );
+}
 
 function statusBadge(
   p: Peminjaman
@@ -42,7 +77,7 @@ function statusBadge(
     p.status === "Dikembalikan" ||
     (p.status === "Terlambat" && sisaDenda(p.denda, p.dendaDibayar) === 0)
   ) {
-    return { label: "Selesai", tone: "green" };
+    return { label: "Selesai", tone: "slate" };
   }
 
   if (p.status === "Terlambat" || telat > 0) {
@@ -108,12 +143,25 @@ export default function SirkulasiPage() {
   const [openPinjam, setOpenPinjam] = useState(false);
   const [konfirmasiKembali, setKonfirmasiKembali] =
     useState<Peminjaman | null>(null);
+  // Sengaja tanpa default: petugas wajib memilih kondisi setelah memeriksa
+  // buku, agar pengembalian tidak tercatat "layak" hanya karena tombol ditekan.
   const [kondisiKembali, setKondisiKembali] =
-    useState<KondisiKembali>("layak");
+    useState<KondisiKembali | "">("");
   // Pinjaman lama bisa belum tertaut ke salinan; petugas memilih salinan yang
   // benar-benar diterima agar kondisi fisiknya tercatat di inventaris.
   const [salinanKembali, setSalinanKembali] = useState("");
   const [salinanBuku, setSalinanBuku] = useState<BarisEksemplar[]>([]);
+
+  // Pengembalian cepat: pindai nomor inventaris, bukan cari baris manual.
+  const [kodeKembali, setKodeKembali] = useState("");
+  const [mencariKembali, setMencariKembali] = useState(false);
+  const [pesanKembali, setPesanKembali] = useState<{
+    nada: "ok" | "galat";
+    teks: string;
+  } | null>(null);
+  // Fokus dikembalikan ke kolom ini setiap modal pengembalian ditutup, supaya
+  // pindai buku berikutnya langsung masuk tanpa klik (scanner = keyboard).
+  const scanRef = useRef<HTMLInputElement>(null);
 
   // Denda & cicilan: modal dibuka per pinjaman. Yang disimpan hanya id, agar
   // riwayat selalu memakai data terbaru dari konteks setelah pembayaran.
@@ -190,10 +238,10 @@ export default function SirkulasiPage() {
     }
 
     return list.sort((a, b) => {
-      const aktifA =
-        a.status === "Dipinjam" || a.status === "Terlambat";
-      const aktifB =
-        b.status === "Dipinjam" || b.status === "Terlambat";
+      // "Terlambat" berarti sudah dikembalikan (tanggal kembali aktual terisi),
+      // jadi hanya "Dipinjam" yang dianggap masih aktif — sama dengan tab Aktif.
+      const aktifA = a.status === "Dipinjam";
+      const aktifB = b.status === "Dipinjam";
 
       if (aktifA !== aktifB) return aktifA ? -1 : 1;
 
@@ -212,6 +260,68 @@ export default function SirkulasiPage() {
     setDendaId(p.id);
     setNominalBayar(String(sisaDenda(p.denda, p.dendaDibayar)));
     setCatatanBayar("");
+  }
+
+  /** Tutup modal pengembalian dan siapkan kolom scan untuk buku berikutnya. */
+  function tutupKembali() {
+    setKonfirmasiKembali(null);
+    window.requestAnimationFrame(() => scanRef.current?.focus());
+  }
+
+  /**
+   * Pindai label salinan yang dikembalikan: cari salinan lewat API eksemplar
+   * yang sudah ada, temukan pinjaman aktifnya, lalu buka modal kondisi.
+   */
+  async function pindaiKembali(kodeRaw?: string) {
+    if (!bolehKelola) return;
+    const kode = (kodeRaw ?? kodeKembali).trim().toUpperCase();
+    if (!kode || mencariKembali) return;
+
+    setMencariKembali(true);
+    setPesanKembali(null);
+    try {
+      const hasil = await apiFetch<{
+        eksemplar: { id: string; nomorInventaris: string; status: string };
+      }>(`/api/eksemplar/cari?kode=${encodeURIComponent(kode)}`);
+
+      // Pinjaman lama bisa belum tertaut ke salinan fisik; nomor inventaris
+      // dipakai sebagai cadangan agar buku itu tetap bisa diproses.
+      const pinjaman = peminjaman.find(
+        (p) =>
+          p.status === "Dipinjam" &&
+          (p.eksemplarId === hasil.eksemplar.id ||
+            (!p.eksemplarId &&
+              p.nomorInventaris === hasil.eksemplar.nomorInventaris)),
+      );
+
+      if (!pinjaman) {
+        setPesanKembali({
+          nada: "galat",
+          teks: `Salinan ${hasil.eksemplar.nomorInventaris} tidak sedang dipinjam. Periksa daftar di bawah atau cari manual.`,
+        });
+        setKodeKembali("");
+        return;
+      }
+
+      setKondisiKembali("");
+      setSalinanBuku([]);
+      setSalinanKembali(hasil.eksemplar.id);
+      setKonfirmasiKembali(pinjaman);
+      setPesanKembali({
+        nada: "ok",
+        teks: `Peminjaman ${pinjaman.kodePinjam} · ${hasil.eksemplar.nomorInventaris} — periksa kondisi buku.`,
+      });
+      setKodeKembali("");
+    } catch (e) {
+      setPesanKembali({
+        nada: "galat",
+        teks: e instanceof Error ? e.message : "Barcode gagal dibaca.",
+      });
+      // Kosongkan kolom agar kode yang gagal tidak tertinggal.
+      setKodeKembali("");
+    } finally {
+      setMencariKembali(false);
+    }
   }
 
   async function kirimPembayaranDenda(nominal: number) {
@@ -268,121 +378,165 @@ export default function SirkulasiPage() {
   ).length;
 
   return (
-    <div className="min-h-full space-y-6 pb-8">
-      {/* Kepala halaman — judul sudah tampil di header AppShell. */}
-      <KepalaHalaman
-        remah={
-          <span className="inline-flex items-center gap-2 text-[var(--brand-ink)]">
-            <span className="h-4 w-1 rounded-full bg-[var(--brand)]" />
+    <div className="min-h-full space-y-5 pb-8">
+      {/* Kepala halaman — label, judul, dan aksi pil seperti referensi. */}
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <span className="inline-flex rounded-[6px] bg-[var(--nada-teal-bg)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--brand-ink)]">
             Operasional perpustakaan
           </span>
-        }
-        deskripsi="Catat peminjaman baru, perpanjang masa pinjam, dan proses pengembalian buku. Riwayat peminjaman pembaca tampil di tabel yang sama."
-        aksi={
-          bolehKelola && (
-            <button
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--brand-solid)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-solid-hover)] focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
-              onClick={() => {
-                setOpenPinjam(true);
-              }}
+          <h1 className="pk-h1 mt-3">Peminjaman &amp; Pengembalian</h1>
+          <p className="pk-lead">
+            Catat peminjaman baru, perpanjang masa pinjam, dan proses
+            pengembalian buku. Riwayat peminjaman pembaca tampil di tabel yang
+            sama.
+          </p>
+        </div>
+
+        {bolehKelola && (
+          <button
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--brand-solid)] px-5 py-3 text-[13px] font-bold text-white shadow-[0_12px_22px_-14px_rgba(31,154,100,0.75)] transition hover:-translate-y-0.5 hover:bg-[var(--brand-solid-hover)] focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
+            onClick={() => {
+              setOpenPinjam(true);
+            }}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              >
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              Pinjam Buku
-            </button>
-          )
-        }
-      />
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Pinjam Buku
+          </button>
+        )}
+      </div>
 
-      {/* Ringkasan */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">
-            Total Peminjaman
-          </p>
-          <div className="mt-2 flex items-end justify-between">
-            <p className="text-2xl font-bold text-slate-900">
-              {peminjaman.length}
-            </p>
-            <span className="rounded-lg bg-slate-100 p-2 text-slate-500">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
+      {/* Ringkasan — kartu angka seperti referensi, dengan count-up. */}
+      <NaikBertahap className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {[
+          {
+            label: "Total Peminjaman",
+            nilai: peminjaman.length,
+            nada: "teal",
+            ikon: IKON_STAT.dokumen,
+          },
+          {
+            label: "Sedang Dipinjam",
+            nilai: jumlahAktif,
+            nada: "amber",
+            ikon: IKON_STAT.ulang,
+          },
+          {
+            label: "Sudah Dikembalikan",
+            nilai: jumlahSelesai,
+            nada: "sky",
+            ikon: IKON_STAT.cek,
+          },
+        ].map((k) => (
+          <div
+            key={k.label}
+            className="flex min-h-[92px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-[12.5px] font-semibold text-[var(--muted)]">
+                {k.label}
+              </p>
+              <span
+                className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] ${NADA_STAT[k.nada]}`}
               >
-                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z" />
-                <path d="M4 5.5V21M8 7h8M8 11h8" />
-              </svg>
-            </span>
-          </div>
-        </div>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d={k.ikon} />
+                </svg>
+              </span>
+            </div>
 
-        <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">
-            Sedang Dipinjam
-          </p>
-          <div className="mt-2 flex items-end justify-between">
-            <p className="text-2xl font-bold text-teal-800">
-              {jumlahAktif}
+            <p className="mt-3 text-[28px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+              <AngkaHitung nilai={k.nilai} />
             </p>
-            <span className="rounded-lg bg-emerald-50 p-2 text-emerald-700">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-              >
-                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z" />
-                <path d="M4 5.5V21M8 7h8" />
-                <path d="m10 13 2 2 4-4" />
-              </svg>
-            </span>
           </div>
-        </div>
+        ))}
+      </NaikBertahap>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">
-            Sudah Dikembalikan
-          </p>
-          <div className="mt-2 flex items-end justify-between">
-            <p className="text-2xl font-bold text-slate-900">
-              {jumlahSelesai}
-            </p>
-            <span className="rounded-lg bg-slate-100 p-2 text-slate-500">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
+      {/* Pengembalian cepat: pindai label salinan lalu modal kondisi langsung
+          terbuka. Hanya untuk petugas yang boleh mengelola sirkulasi. */}
+      {bolehKelola && (
+        <section className="rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <label
+                htmlFor="scan-kembali"
+                className="text-[12.5px] font-semibold text-[var(--foreground)]"
               >
-                <path d="m5 12 4 4L19 6" />
-                <circle cx="12" cy="12" r="10" />
-              </svg>
-            </span>
+                Scan buku yang dikembalikan
+              </label>
+              <p className="mt-0.5 text-xs text-[var(--muted)]">
+                Pindai label nomor inventaris pada buku. Pinjaman aktifnya
+                langsung dibuka untuk diproses.
+              </p>
+            </div>
+
+            <div className="flex gap-2 sm:w-[360px]">
+              <input
+                id="scan-kembali"
+                ref={scanRef}
+                className="input w-full font-mono uppercase"
+                value={kodeKembali}
+                onChange={(e) => setKodeKembali(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void pindaiKembali(e.currentTarget.value);
+                  }
+                }}
+                placeholder="INV-2026-0001"
+                autoComplete="off"
+                disabled={mencariKembali}
+              />
+              <button
+                type="button"
+                className="btn btn-primary shrink-0"
+                onClick={() => void pindaiKembali()}
+                disabled={mencariKembali}
+              >
+                {mencariKembali ? "..." : "Scan"}
+              </button>
+            </div>
           </div>
-        </div>
-      </section>
+
+          {pesanKembali && (
+            <p
+              role="status"
+              className={`mt-3 rounded-lg px-3 py-2 text-xs font-semibold ${
+                pesanKembali.nada === "ok"
+                  ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+                  : "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]"
+              }`}
+            >
+              {pesanKembali.teks}
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Tab, pencarian, dan denda */}
       <section className="space-y-4">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="inline-flex w-fit items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
+          <div className="inline-flex w-fit items-center gap-1 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-1">
             {(["Semua", "Aktif", "Selesai"] as Tab[]).map(
               (t) => {
                 const aktif = tab === t;
@@ -394,17 +548,17 @@ export default function SirkulasiPage() {
                       setTab(t);
                       setHalaman(1);
                     }}
-                    className={`rounded-lg px-5 py-2.5 text-sm font-semibold transition ${
+                    className={`rounded-full px-4 py-[7px] text-[13px] font-semibold transition ${
                       aktif
-                        ? "bg-teal-800 text-white shadow-sm"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        ? "bg-[var(--surface)] text-[var(--foreground)] shadow-[0_2px_8px_rgba(14,42,32,0.12)] ring-1 ring-[var(--kaca-garis)]"
+                        : "text-[var(--muted)] hover:text-[var(--foreground)]"
                     }`}
                   >
                     {t}
                     {t === "Aktif" && (
                       <span
-                        className={`ml-2 text-xs ${
-                          aktif ? "text-teal-100" : "text-slate-400"
+                        className={`ml-1.5 text-[11.5px] font-bold ${
+                          aktif ? "text-[var(--brand-ink)]" : "text-[var(--text-muted)]"
                         }`}
                       >
                         {jumlahAktif}
@@ -417,9 +571,9 @@ export default function SirkulasiPage() {
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative min-w-0 sm:w-72">
+            <div className="relative min-w-0 sm:w-80">
               <svg
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
                 width="18"
                 height="18"
                 viewBox="0 0 24 24"
@@ -432,7 +586,7 @@ export default function SirkulasiPage() {
               </svg>
 
               <input
-                className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-50"
+                className="w-full rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] py-2.5 pl-10 pr-4 text-[13px] text-[var(--foreground)] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--brand-solid)] focus:ring-4 focus:ring-[var(--brand-soft)]"
                 placeholder="Cari peminjaman..."
                 value={q}
                 onChange={(e) => {
@@ -443,11 +597,11 @@ export default function SirkulasiPage() {
             </div>
 
             {totalDendaBelum > 0 && (
-              <div className="flex items-center gap-2 rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm">
-                <span className="text-slate-600">
+              <div className="flex items-center gap-2 rounded-full bg-[var(--nada-rose-bg)] px-4 py-2.5 text-[12.5px]">
+                <span className="font-medium text-[var(--nada-rose-ink)] opacity-80">
                   Potensi denda
                 </span>
-                <span className="font-bold text-rose-700">
+                <span className="font-bold text-[var(--nada-rose-ink)]">
                   {rupiah(totalDendaBelum)}
                 </span>
               </div>
@@ -457,25 +611,25 @@ export default function SirkulasiPage() {
 
         {/* Tabel peminjaman */}
         {daftar.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="rounded-[18px] border border-[var(--kaca-garis)] bg-[var(--surface)] p-6 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
             <EmptyState
               pesan="Tidak ada data peminjaman"
               sub="Coba ubah filter atau kata pencarian. Anda juga dapat mencatat peminjaman baru."
             />
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
-            <div className="flex flex-col gap-1 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="overflow-hidden rounded-[18px] border border-[var(--kaca-garis)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+            <div className="flex flex-col gap-1 border-b border-[var(--kaca-garis)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div>
-                <h2 className="font-bold text-slate-900">
+                <h2 className="text-[17px] font-extrabold tracking-tight text-[var(--foreground)]">
                   Daftar Peminjaman
                 </h2>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-[var(--muted)]">
                   Data transaksi sirkulasi perpustakaan
                 </p>
               </div>
 
-              <span className="mt-2 w-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 sm:mt-0">
+              <span className="mt-2 w-fit rounded-full bg-[var(--surface-soft)] px-3 py-1 text-[11.5px] font-semibold text-[var(--muted)] sm:mt-0">
                 {daftar.length} transaksi
               </span>
             </div>
@@ -484,32 +638,32 @@ export default function SirkulasiPage() {
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[1000px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/90">
-                    <th className="px-5 py-4 text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:px-6">
-                      Kode Pinjam
+                  <tr className="border-b border-[var(--kaca-garis)]">
+                    <th className="px-5 py-3.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)] sm:px-6">
+                      Kode
                     </th>
-                    <th className="px-5 py-4 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    <th className="px-5 py-3.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                       Judul Buku
                     </th>
-                    <th className="px-5 py-4 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    <th className="px-5 py-3.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                       Anggota
                     </th>
-                    <th className="px-5 py-4 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    <th className="px-5 py-3.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                       Tgl Pinjam
                     </th>
-                    <th className="px-5 py-4 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    <th className="px-5 py-3.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                       Batas Kembali
                     </th>
-                    <th className="px-5 py-4 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    <th className="px-5 py-3.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                       Status
                     </th>
-                    <th className="px-5 py-4 text-right text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:px-6">
+                    <th className="px-5 py-3.5 text-right text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)] sm:px-6">
                       Tindakan
                     </th>
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[var(--kaca-garis)]">
                   {daftarHalaman.map((p) => {
                     const b = cariBuku(p.bukuId);
                     const a = cariAnggota(p.anggotaId);
@@ -520,24 +674,29 @@ export default function SirkulasiPage() {
                     return (
                       <tr
                         key={p.id}
-                        className="transition-colors hover:bg-teal-50/30"
+                        className="transition-colors hover:bg-[var(--surface-soft)]"
                       >
                         <td className="whitespace-nowrap px-5 py-4 sm:px-6">
-                          <span className="font-mono text-xs font-semibold text-slate-700">
+                          <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
                             {p.kodePinjam}
                           </span>
                         </td>
 
                         <td className="max-w-[260px] px-5 py-4">
                           <p
-                            className="truncate text-sm font-semibold text-slate-900"
+                            className="truncate text-sm font-semibold text-[var(--foreground)]"
                             title={b?.judul ?? "-"}
                           >
                             {b?.judul ?? "-"}
                           </p>
                           {p.nomorInventaris && (
-                            <p className="mt-1 font-mono text-xs text-slate-500">
+                            <p className="mt-1 font-mono text-xs text-[var(--muted)]">
                               Inv. {p.nomorInventaris}
+                            </p>
+                          )}
+                          {b?.rak && (
+                            <p className="mt-1 text-xs font-semibold text-[var(--brand-ink)]">
+                              Rak {b.rak}
                             </p>
                           )}
                           {p.denda > 0 && (
@@ -548,17 +707,17 @@ export default function SirkulasiPage() {
                         </td>
 
                         <td className="px-5 py-4">
-                          <p className="whitespace-nowrap text-sm font-semibold text-slate-900">
+                          <p className="whitespace-nowrap text-sm font-semibold text-[var(--foreground)]">
                             {a?.nama ?? "-"}
                           </p>
                           {a?.nomorAnggota && (
-                            <p className="mt-1 text-xs text-slate-400">
+                            <p className="mt-1 text-xs text-[var(--text-muted)]">
                               {a.nomorAnggota}
                             </p>
                           )}
                         </td>
 
-                        <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-500">
+                        <td className="whitespace-nowrap px-5 py-4 text-sm text-[var(--muted)]">
                           {tanggalPanjang(p.tanggalPinjam)}
                         </td>
 
@@ -566,21 +725,21 @@ export default function SirkulasiPage() {
                           <p
                             className={`text-sm font-semibold ${
                               masihAktif && telat > 0
-                                ? "text-rose-700"
-                                : "text-slate-800"
+                                ? "text-[var(--nada-rose-ink)]"
+                                : "text-[var(--foreground)]"
                             }`}
                           >
                             {tanggalPanjang(p.tanggalKembali)}
                           </p>
 
                           {masihAktif && telat > 0 && (
-                            <p className="mt-1 text-xs font-medium text-rose-600">
+                            <p className="mt-1 text-xs font-medium text-[var(--nada-rose-ink)]">
                               Terlambat {telat} hari
                             </p>
                           )}
 
                           {p.tanggalKembaliAktual && (
-                            <p className="mt-1 text-xs text-slate-400">
+                            <p className="mt-1 text-xs text-[var(--text-muted)]">
                               Kembali:{" "}
                               {tanggalPanjang(
                                 p.tanggalKembaliAktual
@@ -590,9 +749,9 @@ export default function SirkulasiPage() {
                         </td>
 
                         <td className="px-5 py-4">
-                          <Badge tone={sb.tone}>{sb.label}</Badge>
+                          <StatusPil tone={sb.tone} label={sb.label} />
                           {ajuanMenunggu(p.id) && (
-                            <p className="mt-1 whitespace-nowrap text-[11px] font-semibold text-amber-700">
+                            <p className="mt-1 whitespace-nowrap text-[11px] font-semibold text-[var(--nada-amber-ink)]">
                               Diajukan kembali
                             </p>
                           )}
@@ -603,7 +762,7 @@ export default function SirkulasiPage() {
                             {masihAktif && bolehKelola && (
                               <>
                                 <button
-                                  className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
+                                  className="whitespace-nowrap rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-4 py-1.5 text-[12px] font-semibold text-[var(--foreground)] transition hover:border-[var(--brand-light)] hover:bg-[var(--surface-soft)] hover:text-[var(--brand-ink)]"
                                   onClick={async () => {
                                     const hasil =
                                       await perpanjangPinjam(p.id);
@@ -621,9 +780,9 @@ export default function SirkulasiPage() {
                                 </button>
 
                                 <button
-                                  className="whitespace-nowrap rounded-lg bg-teal-800 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-teal-900 focus:outline-none focus:ring-4 focus:ring-teal-100"
+                                  className="whitespace-nowrap rounded-full bg-[var(--brand-solid)] px-4 py-1.5 text-[12px] font-semibold text-white shadow-[0_10px_18px_-14px_rgba(31,154,100,0.8)] transition hover:bg-[var(--brand-solid-hover)] focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
                                   onClick={() => {
-                                    setKondisiKembali("layak");
+                                    setKondisiKembali("");
                                     setSalinanKembali("");
                                     setSalinanBuku([]);
                                     setKonfirmasiKembali(p);
@@ -635,7 +794,7 @@ export default function SirkulasiPage() {
                             )}
 
                             {masihAktif && !bolehKelola && (
-                              <span className="text-xs text-slate-400">
+                              <span className="text-xs text-[var(--text-muted)]">
                                 Tidak ada izin
                               </span>
                             )}
@@ -644,7 +803,7 @@ export default function SirkulasiPage() {
                               (p.denda > 0 && sisaDenda(p.denda, p.dendaDibayar) > 0 ? (
                                 bolehKelola ? (
                                   <button
-                                    className="whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-4 focus:ring-rose-100"
+                                    className="whitespace-nowrap rounded-full bg-[var(--nada-rose-bg)] px-4 py-1.5 text-[12px] font-semibold text-[var(--nada-rose-ink)] transition hover:brightness-95 focus:outline-none focus:ring-4 focus:ring-[var(--nada-rose-bg)]"
                                     title="Catat pembayaran denda (boleh dicicil)"
                                     onClick={() => bukaDenda(p)}
                                   >
@@ -656,7 +815,13 @@ export default function SirkulasiPage() {
                                   </span>
                                 )
                               ) : (
-                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 ${
+                                    p.denda > 0
+                                      ? "rounded-full bg-[var(--nada-green-bg)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--nada-green-ink)]"
+                                      : "text-xs font-medium text-[var(--text-muted)]"
+                                  }`}
+                                >
                                   <svg
                                     width="14"
                                     height="14"
@@ -667,7 +832,7 @@ export default function SirkulasiPage() {
                                   >
                                     <path d="m5 12 4 4L19 6" />
                                   </svg>
-                                  {p.denda > 0 ? "Denda lunas" : "Buku Sudah Kembali"}
+                                  {p.denda > 0 ? "Denda lunas" : "Buku sudah kembali"}
                                 </span>
                               ))}
                           </div>
@@ -681,7 +846,7 @@ export default function SirkulasiPage() {
 
             {/* Versi ponsel: satu kartu per peminjaman supaya petugas tidak
                 perlu menggeser tabel ke samping untuk melihat status & aksi. */}
-            <ul className="divide-y divide-slate-100 md:hidden">
+            <ul className="divide-y divide-[var(--border)] md:hidden">
               {daftarHalaman.map((p) => {
                 const b = cariBuku(p.bukuId);
                 const a = cariAnggota(p.anggotaId);
@@ -694,24 +859,24 @@ export default function SirkulasiPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p
-                          className="truncate text-sm font-semibold text-slate-900"
+                          className="truncate text-sm font-semibold text-[var(--foreground)]"
                           title={b?.judul ?? "-"}
                         >
                           {b?.judul ?? "-"}
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-[var(--muted)]">
                           {a?.nama ?? "-"}
                           {a?.nomorAnggota ? ` · ${a.nomorAnggota}` : ""}
                         </p>
-                        <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                        <p className="mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
                           {p.kodePinjam}
                         </p>
                       </div>
 
                       <div className="shrink-0 text-right">
-                        <Badge tone={sb.tone}>{sb.label}</Badge>
+                        <StatusPil tone={sb.tone} label={sb.label} />
                         {ajuanMenunggu(p.id) && (
-                          <p className="mt-1 text-[11px] font-semibold text-amber-700">
+                          <p className="mt-1 text-[11px] font-semibold text-[var(--nada-amber-ink)]">
                             Diajukan kembali
                           </p>
                         )}
@@ -719,17 +884,26 @@ export default function SirkulasiPage() {
                     </div>
 
                     <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
-                      <dt className="text-slate-400">Dipinjam</dt>
-                      <dd className="text-right text-slate-600">
+                      {b?.rak && (
+                        <>
+                          <dt className="text-[var(--text-muted)]">Rak</dt>
+                          <dd className="text-right font-semibold text-[var(--brand-ink)]">
+                            {b.rak}
+                          </dd>
+                        </>
+                      )}
+
+                      <dt className="text-[var(--text-muted)]">Dipinjam</dt>
+                      <dd className="text-right text-[var(--muted)]">
                         {tanggalPanjang(p.tanggalPinjam)}
                       </dd>
 
-                      <dt className="text-slate-400">Batas kembali</dt>
+                      <dt className="text-[var(--text-muted)]">Batas kembali</dt>
                       <dd
                         className={`text-right font-semibold ${
                           masihAktif && telat > 0
-                            ? "text-rose-700"
-                            : "text-slate-700"
+                            ? "text-[var(--nada-rose-ink)]"
+                            : "text-[var(--foreground)]"
                         }`}
                       >
                         {tanggalPanjang(p.tanggalKembali)}
@@ -737,8 +911,8 @@ export default function SirkulasiPage() {
 
                       {masihAktif && telat > 0 && (
                         <>
-                          <dt className="text-slate-400">Terlambat</dt>
-                          <dd className="text-right font-medium text-rose-600">
+                          <dt className="text-[var(--text-muted)]">Terlambat</dt>
+                          <dd className="text-right font-medium text-[var(--nada-rose-ink)]">
                             {telat} hari
                           </dd>
                         </>
@@ -746,8 +920,8 @@ export default function SirkulasiPage() {
 
                       {p.tanggalKembaliAktual && (
                         <>
-                          <dt className="text-slate-400">Dikembalikan</dt>
-                          <dd className="text-right text-slate-600">
+                          <dt className="text-[var(--text-muted)]">Dikembalikan</dt>
+                          <dd className="text-right text-[var(--muted)]">
                             {tanggalPanjang(p.tanggalKembaliAktual)}
                           </dd>
                         </>
@@ -755,7 +929,7 @@ export default function SirkulasiPage() {
 
                       {p.denda > 0 && (
                         <>
-                          <dt className="text-slate-400">Denda</dt>
+                          <dt className="text-[var(--text-muted)]">Denda</dt>
                           <dd className="text-right font-medium text-rose-600">
                             {rupiah(p.denda)}
                             {sisaDenda(p.denda, p.dendaDibayar) === 0
@@ -771,7 +945,7 @@ export default function SirkulasiPage() {
                       sisaDenda(p.denda, p.dendaDibayar) > 0 &&
                       bolehKelola && (
                         <button
-                          className="btn mt-3 w-full !py-2 text-xs !bg-rose-50 !text-rose-700"
+                          className="btn mt-3 w-full !py-2 text-xs !bg-[var(--nada-rose-bg)] !text-[var(--nada-rose-ink)]"
                           onClick={() => bukaDenda(p)}
                         >
                           Bayar denda {rupiah(sisaDenda(p.denda, p.dendaDibayar))}
@@ -800,7 +974,7 @@ export default function SirkulasiPage() {
                         <button
                           className="btn btn-primary flex-1 !py-2 text-xs"
                           onClick={() => {
-                            setKondisiKembali("layak");
+                            setKondisiKembali("");
                             setSalinanKembali("");
                             setSalinanBuku([]);
                             setKonfirmasiKembali(p);
@@ -815,17 +989,17 @@ export default function SirkulasiPage() {
               })}
             </ul>
 
-            <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex flex-col gap-2 border-t border-[var(--kaca-garis)] px-5 py-3.5 text-[11.5px] text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <span>
                 Menampilkan{" "}
-                <strong className="text-slate-700">
+                <strong className="text-[var(--foreground)]">
                   {daftar.length}
                 </strong>{" "}
                 transaksi peminjaman total
               </span>
               <span>
                 Lama pinjam standar:{" "}
-                <strong className="text-slate-700">
+                <strong className="text-[var(--foreground)]">
                   {sistem.lamaPinjam} hari
                 </strong>
               </span>
@@ -856,19 +1030,19 @@ export default function SirkulasiPage() {
       {/* Konfirmasi pengembalian */}
       <Modal
         open={!!konfirmasiKembali}
-        onClose={() => setKonfirmasiKembali(null)}
+        onClose={tutupKembali}
         title="Konfirmasi Pengembalian"
         width="max-w-md"
       >
         {konfirmasiKembali && (
           <div className="space-y-4 text-sm">
-            <p className="leading-6 text-slate-600">
+            <p className="leading-6 text-[var(--muted)]">
               Apakah Anda yakin ingin mengembalikan buku{" "}
-              <strong className="text-slate-900">
+              <strong className="text-[var(--foreground)]">
                 {cariBuku(konfirmasiKembali.bukuId)?.judul}
               </strong>{" "}
               milik{" "}
-              <strong className="text-slate-900">
+              <strong className="text-[var(--foreground)]">
                 {cariAnggota(konfirmasiKembali.anggotaId)?.nama}
               </strong>
               ?
@@ -880,7 +1054,7 @@ export default function SirkulasiPage() {
               );
 
               return telat > 0 ? (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-800">
+                <div className="rounded-xl border border-[var(--nada-rose-bg)] bg-[var(--nada-rose-bg)] px-4 py-3 text-[var(--nada-rose-ink)]">
                   <p className="font-semibold">
                     Pengembalian terlambat {telat} hari
                   </p>
@@ -892,17 +1066,17 @@ export default function SirkulasiPage() {
                   </p>
                 </div>
               ) : (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800">
+                <div className="rounded-xl border border-[var(--nada-green-bg)] bg-[var(--nada-green-bg)] px-4 py-3 text-[var(--nada-green-ink)]">
                   Pengembalian tepat waktu, tanpa denda.
                 </div>
               );
             })()}
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-              <p className="font-semibold text-slate-800">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--fill)] px-4 py-3">
+              <p className="font-semibold text-[var(--foreground)]">
                 Kondisi salinan yang diterima
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-[var(--muted)]">
                 Kondisi selain layak membuat salinan tidak ditawarkan untuk
                 dipinjam lagi; hilang juga menyusutkan stok saat Perbaiki
                 Selisih dijalankan.
@@ -910,7 +1084,7 @@ export default function SirkulasiPage() {
 
               {!konfirmasiKembali.nomorInventaris && salinanBuku.length > 0 && (
                 <div className="mt-3">
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-[var(--muted)]">
                     Salinan yang Anda terima
                   </label>
                   <select
@@ -925,7 +1099,7 @@ export default function SirkulasiPage() {
                       </option>
                     ))}
                   </select>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-[var(--muted)]">
                     Pinjaman ini belum tertaut ke salinan fisik. Pilih nomor
                     inventaris yang tertulis pada buku agar kondisi yang dipilih
                     tercatat di inventaris.
@@ -934,7 +1108,7 @@ export default function SirkulasiPage() {
               )}
 
               {!konfirmasiKembali.nomorInventaris && salinanBuku.length === 0 && (
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-[var(--muted)]">
                   Judul ini belum punya data eksemplar fisik, jadi kondisi tidak
                   ikut dicatat.
                 </p>
@@ -953,7 +1127,7 @@ export default function SirkulasiPage() {
                   );
 
                   return (
-                    <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-900">
+                    <div className="mt-3 rounded-lg border border-[var(--nada-amber-bg)] bg-[var(--nada-amber-bg)] px-3 py-2.5 text-[var(--nada-amber-ink)]">
                       <p className="text-sm font-semibold">
                         Buku dinyatakan hilang
                       </p>
@@ -986,7 +1160,7 @@ export default function SirkulasiPage() {
                 {PILIHAN_KONDISI.map((pilihan) => (
                   <label
                     key={pilihan.nilai}
-                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2"
+                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2"
                   >
                     <input
                       type="radio"
@@ -997,29 +1171,42 @@ export default function SirkulasiPage() {
                       onChange={() => setKondisiKembali(pilihan.nilai)}
                     />
                     <span>
-                      <span className="block text-sm font-semibold text-slate-800">
+                      <span className="block text-sm font-semibold text-[var(--foreground)]">
                         {pilihan.judul}
                       </span>
-                      <span className="block text-xs text-slate-500">
+                      <span className="block text-xs text-[var(--muted)]">
                         {pilihan.ket}
                       </span>
                     </span>
                   </label>
                 ))}
               </div>
+
+              {!kondisiKembali && (
+                <p className="mt-2 text-xs font-semibold text-[var(--nada-amber-ink)]">
+                  Pilih kondisi buku untuk mengaktifkan tombol Ya, Kembalikan.
+                </p>
+              )}
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
               <button
                 className="btn btn-ghost"
-                onClick={() => setKonfirmasiKembali(null)}
+                onClick={tutupKembali}
               >
                 Batal
               </button>
 
               <button
                 className="btn btn-primary"
+                disabled={!kondisiKembali}
                 onClick={async () => {
+                  if (!kondisiKembali) {
+                    toast.gagal("Pilih kondisi buku terlebih dahulu.");
+                    return;
+                  }
+
+                  const kondisi = kondisiKembali;
                   const judul =
                     cariBuku(konfirmasiKembali.bukuId)?.judul ??
                     konfirmasiKembali.kodePinjam;
@@ -1042,17 +1229,17 @@ export default function SirkulasiPage() {
 
                   const hasil = await kembalikanBuku(
                     konfirmasiKembali.id,
-                    kondisiKembali,
+                    kondisi,
                     salinanKembali || undefined,
                   );
 
-                  setKonfirmasiKembali(null);
+                  tutupKembali();
 
                   if (hasil.ok) {
                     toast.sukses(
                       !punyaSalinan
                         ? `Pengembalian "${judul}" dicatat — judul ini belum punya salinan fisik, kondisi belum tercatat.`
-                        : `Pengembalian "${judul}" dicatat — ${PESAN_KONDISI_KEMBALI[kondisiKembali]}.`,
+                        : `Pengembalian "${judul}" dicatat — ${PESAN_KONDISI_KEMBALI[kondisi]}.`,
                     );
                   } else {
                     toast.gagal(hasil.pesan);
@@ -1075,31 +1262,31 @@ export default function SirkulasiPage() {
       >
         {dendaAktif && (
           <div className="space-y-4 text-sm">
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-              <p className="text-xs text-slate-500">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--fill)] p-3.5">
+              <p className="text-xs text-[var(--muted)]">
                 {dendaAktif.kodePinjam} ·{" "}
                 {cariBuku(dendaAktif.bukuId)?.judul ?? "-"} ·{" "}
                 {cariAnggota(dendaAktif.anggotaId)?.nama ?? "-"}
               </p>
               <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
                 <div>
-                  <dt className="text-[11px] uppercase tracking-wide text-slate-400">
+                  <dt className="text-[11px] uppercase tracking-wide text-[var(--text-muted)]">
                     Denda
                   </dt>
-                  <dd className="font-semibold text-slate-800">
+                  <dd className="font-semibold text-[var(--foreground)]">
                     {rupiah(dendaAktif.denda)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] uppercase tracking-wide text-slate-400">
+                  <dt className="text-[11px] uppercase tracking-wide text-[var(--text-muted)]">
                     Dibayar
                   </dt>
-                  <dd className="font-semibold text-emerald-700">
+                  <dd className="font-semibold text-[var(--nada-green-ink)]">
                     {rupiah(dendaAktif.dendaDibayar)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] uppercase tracking-wide text-slate-400">
+                  <dt className="text-[11px] uppercase tracking-wide text-[var(--text-muted)]">
                     Sisa
                   </dt>
                   <dd className="font-semibold text-rose-600">
@@ -1112,18 +1299,18 @@ export default function SirkulasiPage() {
             <div>
               <p className="label">Riwayat pembayaran</p>
               {(dendaAktif.pembayaranDenda ?? []).length === 0 ? (
-                <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                <p className="rounded-lg bg-[var(--fill)] px-3 py-2 text-xs text-[var(--muted)]">
                   Belum ada pembayaran untuk pinjaman ini.
                 </p>
               ) : (
-                <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                <ul className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
                   {(dendaAktif.pembayaranDenda ?? []).map((b) => (
                     <li
                       key={b.id}
                       className="flex items-start justify-between gap-3 px-3 py-2"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-[var(--muted)]">
                           {new Date(b.dibuatPada).toLocaleString("id-ID", {
                             day: "numeric",
                             month: "short",
@@ -1133,12 +1320,12 @@ export default function SirkulasiPage() {
                           })}
                         </p>
                         {b.catatan && (
-                          <p className="truncate text-xs text-slate-600" title={b.catatan}>
+                          <p className="truncate text-xs text-[var(--muted)]" title={b.catatan}>
                             {b.catatan}
                           </p>
                         )}
                       </div>
-                      <span className="shrink-0 text-sm font-semibold text-emerald-700">
+                      <span className="shrink-0 text-sm font-semibold text-[var(--nada-green-ink)]">
                         {rupiah(b.nominal)}
                       </span>
                     </li>
@@ -1224,8 +1411,8 @@ export default function SirkulasiPage() {
                 </div>
               </form>
             ) : (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                <p className="text-sm font-medium text-emerald-800">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nada-green-bg)] bg-[var(--nada-green-bg)] p-3">
+                <p className="text-sm font-medium text-[var(--nada-green-ink)]">
                   Denda pinjaman ini sudah lunas.
                 </p>
                 <button

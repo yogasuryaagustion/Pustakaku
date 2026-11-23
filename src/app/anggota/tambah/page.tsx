@@ -76,11 +76,11 @@ export default function TambahAnggotaPage() {
   if (!bolehKelola) {
     return (
       <main className="mx-auto max-w-3xl p-6">
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
-          <h1 className="text-lg font-semibold text-slate-900">
+        <div className="rounded-2xl border border-[var(--nada-amber-bg)] bg-[var(--nada-amber-bg)] p-6">
+          <h1 className="text-lg font-semibold text-[var(--foreground)]">
             Akses Tidak Diizinkan
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-[var(--muted)]">
             Kamu tidak memiliki izin untuk menambahkan anggota.
           </p>
           <Link
@@ -99,38 +99,38 @@ export default function TambahAnggotaPage() {
       <div>
         <Link
           href="/anggota"
-          className="text-sm font-medium text-slate-500 hover:text-teal-700"
+          className="text-sm font-medium text-[var(--muted)] hover:text-[var(--brand-ink)]"
         >
           ← Kembali ke Direktori Anggota
         </Link>
 
-        <p className="mt-5 text-sm font-semibold text-teal-700">
+        <p className="mt-5 text-sm font-semibold text-[var(--brand-ink)]">
           MANAJEMEN ANGGOTA
         </p>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
+        <h1 className="mt-1 text-2xl font-bold text-[var(--foreground)] sm:text-3xl">
           Tambah Anggota Baru
         </h1>
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-[var(--muted)]">
           Masukkan informasi anggota untuk membuat kartu keanggotaan.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+        className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-sm"
       >
-        <div className="border-b border-slate-100 p-5 sm:p-7">
-          <h2 className="font-semibold text-slate-900">
+        <div className="border-b border-[var(--border)] p-5 sm:p-7">
+          <h2 className="font-semibold text-[var(--foreground)]">
             Informasi Anggota
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-[var(--muted)]">
             Field bertanda * wajib diisi.
           </p>
         </div>
 
         <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-7">
           <div className="sm:col-span-2">
-            <label htmlFor="nama" className="mb-2 block text-sm font-medium text-slate-700">
+            <label htmlFor="nama" className="mb-2 block text-sm font-medium text-[var(--foreground)]">
               Nama lengkap *
             </label>
             <input
@@ -141,12 +141,12 @@ export default function TambahAnggotaPage() {
               minLength={3}
               maxLength={120}
               placeholder="Masukkan nama lengkap"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+              className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand-soft)]"
             />
           </div>
 
           <div>
-            <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">
+            <label htmlFor="email" className="mb-2 block text-sm font-medium text-[var(--foreground)]">
               Email
             </label>
             <input
@@ -156,12 +156,12 @@ export default function TambahAnggotaPage() {
               onChange={(e) => setEmail(e.target.value)}
               maxLength={200}
               placeholder="nama@email.com"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+              className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand-soft)]"
             />
           </div>
 
           <div>
-            <label htmlFor="telepon" className="mb-2 block text-sm font-medium text-slate-700">
+            <label htmlFor="telepon" className="mb-2 block text-sm font-medium text-[var(--foreground)]">
               Nomor telepon
             </label>
             <input
@@ -171,12 +171,12 @@ export default function TambahAnggotaPage() {
               onChange={(e) => setTelepon(e.target.value)}
               maxLength={40}
               placeholder="08xxxxxxxxxx"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+              className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand-soft)]"
             />
           </div>
 
           <div>
-            <label htmlFor="uidKartu" className="mb-2 block text-sm font-medium text-slate-700">
+            <label htmlFor="uidKartu" className="mb-2 block text-sm font-medium text-[var(--foreground)]">
               UID kartu RFID
             </label>
             <input
@@ -186,22 +186,22 @@ export default function TambahAnggotaPage() {
               maxLength={64}
               autoComplete="off"
               placeholder="Tempelkan kartu ke reader"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 font-mono text-sm uppercase outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+              className="w-full rounded-xl border border-[var(--border)] px-4 py-3 font-mono text-sm uppercase outline-none focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand-soft)]"
             />
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[var(--muted)]">
               Opsional — dipakai untuk check-in dan peminjaman via reader RFID.
             </p>
           </div>
 
           <div>
-            <label htmlFor="jenis" className="mb-2 block text-sm font-medium text-slate-700">
+            <label htmlFor="jenis" className="mb-2 block text-sm font-medium text-[var(--foreground)]">
               Jenis anggota *
             </label>
             <select
               id="jenis"
               value={jenis}
               onChange={(e) => setJenis(e.target.value as JenisAnggota)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-500"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)]"
             >
               <option value="Pelajar">Pelajar</option>
               <option value="Mahasiswa">Mahasiswa</option>
@@ -211,14 +211,14 @@ export default function TambahAnggotaPage() {
           </div>
 
           <div>
-            <label htmlFor="aktif" className="mb-2 block text-sm font-medium text-slate-700">
+            <label htmlFor="aktif" className="mb-2 block text-sm font-medium text-[var(--foreground)]">
               Status anggota
             </label>
             <select
               id="aktif"
               value={aktif ? "aktif" : "nonaktif"}
               onChange={(e) => setAktif(e.target.value === "aktif")}
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-500"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)]"
             >
               <option value="aktif">Aktif</option>
               <option value="nonaktif">Nonaktif</option>
@@ -226,7 +226,7 @@ export default function TambahAnggotaPage() {
           </div>
 
           <div className="sm:col-span-2">
-            <label htmlFor="alamat" className="mb-2 block text-sm font-medium text-slate-700">
+            <label htmlFor="alamat" className="mb-2 block text-sm font-medium text-[var(--foreground)]">
               Alamat
             </label>
             <textarea
@@ -236,31 +236,31 @@ export default function TambahAnggotaPage() {
               maxLength={500}
               rows={3}
               placeholder="Masukkan alamat anggota"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+              className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand-soft)]"
             />
           </div>
 
-          <div className="sm:col-span-2 rounded-xl bg-teal-50 p-4">
-            <p className="text-sm font-semibold text-teal-900">
+          <div className="sm:col-span-2 rounded-xl bg-[var(--nada-teal-bg)] p-4">
+            <p className="text-sm font-semibold text-[var(--nada-teal-ink)]">
               Nomor anggota otomatis
             </p>
-            <p className="mt-1 text-sm text-teal-800">
+            <p className="mt-1 text-sm text-[var(--brand-ink)]">
               Nomor kartu akan dibuat oleh sistem setelah data berhasil disimpan.
               Formulir ini tidak membuat akun login Supabase Auth.
             </p>
           </div>
 
           {pesan && (
-            <div role="alert" className="sm:col-span-2 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+            <div role="alert" className="sm:col-span-2 rounded-xl bg-[var(--nada-rose-bg)] p-4 text-sm text-[var(--nada-rose-ink)]">
               {pesan}
             </div>
           )}
         </div>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50 p-5 sm:flex-row sm:justify-end sm:px-7">
+        <div className="flex flex-col-reverse gap-3 border-t border-[var(--border)] bg-[var(--fill)] p-5 sm:flex-row sm:justify-end sm:px-7">
           <Link
             href="/anggota"
-            className="inline-flex justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+            className="inline-flex justify-center rounded-xl border border-[var(--border)] bg-[var(--card)] px-5 py-3 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--fill)]"
           >
             Batal
           </Link>
@@ -268,7 +268,7 @@ export default function TambahAnggotaPage() {
           <button
             type="submit"
             disabled={memproses}
-            className="inline-flex justify-center rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex justify-center rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-[var(--brand-solid)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {memproses ? "Menyimpan..." : "Simpan Anggota"}
           </button>

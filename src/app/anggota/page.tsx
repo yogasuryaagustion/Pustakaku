@@ -2,8 +2,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { KepalaHalaman } from "@/components/kepala-halaman";
 import { Pagination } from "@/components/pagination";
+import { AngkaHitung, NaikBertahap } from "@/components/gerak";
 import { ConfirmDialog, Modal, useKunciScroll } from "@/components/ui";
 import { PratinjauKartuAnggota } from "@/components/kartu-anggota";
 import { unduhKartuMassalPdf, unduhKartuPdf } from "@/lib/cetak-kartu";
@@ -98,8 +98,11 @@ function kategoriAnggota(a: AnggotaData) {
   return a.kategori || a.jenis || a.peran || "Umum";
 }
 
-/** Jumlah baris/kartu per halaman daftar anggota. */
-const PER_HALAMAN = 12;
+/**
+ * Jumlah baris/kartu per halaman daftar anggota. 15 kartu = tiga baris penuh
+ * pada layar lebar (5 kolom di 2xl), sama seperti daftar katalog.
+ */
+const PER_HALAMAN = 15;
 
 /** Bentuk data yang dibutuhkan kartu (pratinjau, PDF tunggal, PDF massal). */
 function dataKartu(a: AnggotaData) {
@@ -824,160 +827,160 @@ export default function AnggotaPage() {
 
   if (!siap || !authSiap) {
     return (
-      <div className="p-6 text-sm text-slate-500">
+      <div className="p-6 text-sm text-[var(--muted)]">
         Memuat data manajemen pengguna...
       </div>
     );
   }
 
   return (
-    <main className="min-w-0 space-y-6 pb-8">
-      {/* Kepala halaman — judul sudah tampil di header AppShell. */}
-      <KepalaHalaman
-        remah={
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+    <main className="min-w-0 space-y-5 pb-8">
+      {/* Kepala halaman — label, judul, dan aksi pil seperti referensi. */}
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <span className="inline-flex rounded-[6px] bg-[var(--nada-green-bg)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--nada-green-ink)]">
             {daftarAnggota.length} anggota
           </span>
-        }
-        deskripsi="Kelola data anggota, informasi keanggotaan, dan akun akses PustakaKu dalam satu halaman."
-        aksi={
-          <>
-            <div className="flex rounded-2xl border border-[var(--border)] bg-slate-100 p-1">
-              <button
-                type="button"
-                onClick={() => setMode("grid")}
-                className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                  mode === "grid"
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-500 hover:text-slate-900"
-                }`}
-              >
-                {ikon(
-                  "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z",
-                  16
-                )}
-                Grid
-              </button>
+          <h1 className="pk-h1 mt-3">Data Anggota</h1>
+          <p className="pk-lead">
+            Kelola data anggota, informasi keanggotaan, dan akun akses
+            PustakaKu dalam satu halaman.
+          </p>
+        </div>
 
-              <button
-                type="button"
-                onClick={() => setMode("tabel")}
-                className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                  mode === "tabel"
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-500 hover:text-slate-900"
-                }`}
-              >
-                {ikon(
-                  "M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01",
-                  16
-                )}
-                Tabel
-              </button>
-            </div>
-
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex rounded-full border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-1">
             <button
               type="button"
-              onClick={() => unduhCSV(anggotaTampil)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+              onClick={() => setMode("grid")}
+              className={`inline-flex items-center gap-2 rounded-full px-3.5 py-[7px] text-[12.5px] font-semibold transition ${
+                mode === "grid"
+                  ? "bg-[var(--surface)] text-[var(--foreground)] shadow-[0_2px_8px_rgba(14,42,32,0.12)] ring-1 ring-[var(--kaca-garis)]"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
+              }`}
             >
               {ikon(
-                "M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4 M7 10l5 5 5-5 M12 15V3",
-                17
+                "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z",
+                15
               )}
-              Ekspor CSV
+              Grid
             </button>
 
             <button
               type="button"
-              onClick={bukaTambahAnggota}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand-solid)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-solid-hover)]"
+              onClick={() => setMode("tabel")}
+              className={`inline-flex items-center gap-2 rounded-full px-3.5 py-[7px] text-[12.5px] font-semibold transition ${
+                mode === "tabel"
+                  ? "bg-[var(--surface)] text-[var(--foreground)] shadow-[0_2px_8px_rgba(14,42,32,0.12)] ring-1 ring-[var(--kaca-garis)]"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
+              }`}
             >
-              {ikon("M12 5v14 M5 12h14", 17)}
-              Tambah Anggota
+              {ikon(
+                "M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01",
+                15
+              )}
+              Tabel
             </button>
-          </>
-        }
-      />
+          </div>
 
-      {/* Statistik */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <button
+            type="button"
+            onClick={() => unduhCSV(anggotaTampil)}
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-4 py-2.5 text-[12.5px] font-semibold text-[var(--foreground)] transition hover:-translate-y-0.5 hover:text-[var(--brand-ink)]"
+          >
+            {ikon(
+              "M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4 M7 10l5 5 5-5 M12 15V3",
+              16
+            )}
+            Ekspor CSV
+          </button>
+
+          <button
+            type="button"
+            onClick={bukaTambahAnggota}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--brand-solid)] px-5 py-2.5 text-[12.5px] font-bold text-white shadow-[0_12px_22px_-14px_rgba(31,154,100,0.75)] transition hover:-translate-y-0.5 hover:bg-[var(--brand-solid-hover)]"
+          >
+            {ikon("M12 5v14 M5 12h14", 16)}
+            Tambah Anggota
+          </button>
+        </div>
+      </div>
+
+      {/* Statistik — kartu angka seperti referensi, dengan count-up. */}
+      <NaikBertahap className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="flex min-h-[108px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
               Total Anggota Terdaftar
             </p>
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-teal-50 text-teal-700">
+            <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-[var(--nada-teal-bg)] text-[var(--brand-ink)]">
               {ikon(
                 "M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2 M10 11a4 4 0 100-8 4 4 0 000 8 M20 8v6 M23 11h-6",
-                20
+                18
               )}
             </span>
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-4xl font-bold tracking-tight text-slate-900">
-              {daftarAnggota.length}
-            </span>
-            <span className="text-sm text-slate-400">Civitas</span>
+          <div>
+            <p className="text-[30px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+              <AngkaHitung nilai={daftarAnggota.length} />
+            </p>
+            <p className="mt-2 text-[11.5px] text-[var(--muted)]">
+              Seluruh anggota yang terdaftar
+            </p>
           </div>
-          <p className="mt-2 text-sm text-emerald-600">
-            Seluruh anggota yang terdaftar
-          </p>
-        </article>
+        </div>
 
-        <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <div className="flex min-h-[108px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
               Status Anggota Aktif
             </p>
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
+            <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]">
               {ikon(
                 "M22 11.1V12a10 10 0 11-5.9-9.1 M22 4L12 14.01l-3-3",
-                20
+                18
               )}
             </span>
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-4xl font-bold tracking-tight text-slate-900">
-              {totalAktif}
-            </span>
+          <div>
+            <p className="text-[30px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+              <AngkaHitung nilai={totalAktif} />
+            </p>
+            <p className="mt-2 text-[11.5px] text-[var(--muted)]">
+              {daftarAnggota.length
+                ? Math.round((totalAktif / daftarAnggota.length) * 100)
+                : 0}
+              % dari seluruh anggota
+            </p>
           </div>
-          <p className="mt-2 text-sm text-slate-500">
-            {daftarAnggota.length
-              ? Math.round((totalAktif / daftarAnggota.length) * 100)
-              : 0}
-            % dari seluruh anggota
-          </p>
-        </article>
+        </div>
 
-        <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:col-span-2 xl:col-span-1">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <div className="flex min-h-[108px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)] sm:col-span-2 xl:col-span-1">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
               Sedang Meminjam Buku
             </p>
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand-ink)]">
+            <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]">
               {ikon(
                 "M4 19.5A2.5 2.5 0 016.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z",
-                20
+                18
               )}
             </span>
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-4xl font-bold tracking-tight text-slate-900">
-              {anggotaMeminjam}
-            </span>
-            <span className="text-sm text-slate-400">Anggota</span>
+          <div>
+            <p className="text-[30px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+              <AngkaHitung nilai={anggotaMeminjam} />
+            </p>
+            <p className="mt-2 text-[11.5px] text-[var(--muted)]">
+              Total {totalBukuDipinjam} buku sedang dipinjam
+            </p>
           </div>
-          <p className="mt-2 text-sm text-teal-700">
-            Total {totalBukuDipinjam} buku sedang dipinjam
-          </p>
-        </article>
-      </section>
+        </div>
+      </NaikBertahap>
 
       {/* Pencarian dan filter */}
-      <section className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl bg-slate-100 p-1">
+      <section className="flex flex-col gap-3 rounded-[18px] border border-[var(--kaca-garis)] bg-[var(--surface)] p-3 shadow-[0_18px_40px_-34px_rgba(14,42,32,0.55)] sm:p-4 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-1">
           {(
             [
               ["Semua", daftarAnggota.length],
@@ -992,10 +995,10 @@ export default function AnggotaPage() {
                 setFilter(status);
                 setHalaman(1);
               }}
-              className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[12.5px] font-semibold transition ${
                 filter === status
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-500 hover:text-slate-900"
+                  ? "bg-[var(--surface)] text-[var(--foreground)] shadow-[0_2px_8px_rgba(14,42,32,0.12)] ring-1 ring-[var(--kaca-garis)]"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
               }`}
             >
               {status} ({jumlah})
@@ -1004,8 +1007,8 @@ export default function AnggotaPage() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-          <label className="relative min-w-0 flex-1 sm:w-64">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+          <label className="relative min-w-0 flex-1 sm:w-80">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
               {ikon(
                 "M11 19a8 8 0 100-16 8 8 0 000 16z M21 21l-4.35-4.35",
                 17
@@ -1019,7 +1022,7 @@ export default function AnggotaPage() {
                 setHalaman(1);
               }}
               placeholder="Cari nama, ID, email, instansi..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100"
+              className="w-full rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] py-2.5 pl-10 pr-4 text-[13px] outline-none transition focus:border-[var(--brand-solid)] focus:ring-4 focus:ring-[var(--brand-soft)]"
             />
           </label>
 
@@ -1029,7 +1032,7 @@ export default function AnggotaPage() {
               setKategori(e.target.value);
               setHalaman(1);
             }}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-teal-500"
+            className="rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-4 py-2.5 text-[13px] font-semibold text-[var(--foreground)] outline-none focus:border-[var(--brand-solid)] focus:ring-4 focus:ring-[var(--brand-soft)]"
             aria-label="Filter kategori anggota"
           >
             <option>Semua Kategori</option>
@@ -1043,27 +1046,27 @@ export default function AnggotaPage() {
       </section>
 
       {/* Cetak kartu massal: pilih anggota → satu PDF grid A4 siap potong. */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-teal-200 bg-teal-50/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <label className="flex items-center gap-2 text-sm font-medium text-teal-900">
+      <section className="flex flex-col gap-3 rounded-[16px] border border-[var(--brand-light)] bg-[var(--brand-soft)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <label className="flex items-center gap-2 text-sm font-medium text-[var(--nada-teal-ink)]">
           <input
             type="checkbox"
             checked={semuaTampilTerpilih}
             onChange={pilihSemuaTampil}
             disabled={anggotaHalaman.length === 0}
-            className="h-4 w-4 rounded border-teal-300 text-teal-700 focus:ring-teal-500"
+            className="h-4 w-4 rounded border-[var(--brand-light)] text-[var(--brand-ink)] focus:ring-[var(--brand)]"
           />
           Pilih semua di halaman ini ({anggotaHalaman.length})
         </label>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-teal-800">
+          <span className="text-sm text-[var(--brand-ink)]">
             {dipilihKartu.size} anggota dipilih
           </span>
           <button
             type="button"
             onClick={() => void cetakKartuMassal()}
             disabled={dipilihKartu.size === 0 || cetakMassalProses}
-            className="rounded-xl bg-teal-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-full bg-[var(--brand-solid)] px-4 py-2 text-[12.5px] font-semibold text-white transition hover:bg-[var(--brand-solid-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {cetakMassalProses
               ? "Membuat PDF…"
@@ -1073,7 +1076,7 @@ export default function AnggotaPage() {
             <button
               type="button"
               onClick={() => setDipilihKartu(new Set())}
-              className="rounded-xl border border-teal-200 bg-white px-3 py-2 text-sm font-semibold text-teal-800 transition hover:bg-teal-50"
+              className="rounded-full border border-[var(--brand-light)] bg-[var(--surface)] px-4 py-2 text-[12.5px] font-semibold text-[var(--brand-ink)] transition hover:bg-[var(--nada-teal-bg)]"
             >
               Bersihkan
             </button>
@@ -1082,7 +1085,7 @@ export default function AnggotaPage() {
       </section>
 
       {galatMassal && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+        <p className="rounded-xl bg-[var(--nada-amber-bg)] p-3 text-sm text-[var(--nada-amber-ink)]" role="alert">
           {galatMassal}
         </p>
       )}
@@ -1090,7 +1093,7 @@ export default function AnggotaPage() {
       {/* Daftar anggota - Grid */}
       {mode === "grid" ? (
         anggotaTampil.length > 0 ? (
-          <section className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <section className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
             {anggotaHalaman.map((a, index) => {
               const jumlah = jumlahDipinjam.get(a.id) || 0;
               const akun = cariAkunAnggota(a.id);
@@ -1101,28 +1104,28 @@ export default function AnggotaPage() {
                 "bg-[var(--brand-solid)]",
                 "bg-teal-700",
                 "bg-[var(--brand-solid-hover)]",
-                "bg-teal-900",
+                "bg-[var(--brand-solid-hover)]",
                 "bg-emerald-800",
-                "bg-teal-800",
+                "bg-[var(--brand-solid)]",
               ][(mulai + index) % 6];
 
               return (
                 <article
                   key={a.id}
-                  className="flex min-w-0 flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                  className="group flex h-full min-w-0 flex-col rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] p-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--brand-light)] hover:shadow-[0_18px_32px_-26px_rgba(14,42,32,0.6)]"
                 >
                   <div className="flex items-start gap-3">
                     <div
-                      className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-lg font-bold text-white ${warnaAvatar}`}
+                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-[13px] font-bold text-white ${warnaAvatar}`}
                     >
                       {inisial(a.nama)}
                     </div>
 
-                    <div className="min-w-0 flex-1 pt-1">
-                      <h2 className="break-words font-bold text-slate-900">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="break-words text-[14px] font-bold leading-snug text-[var(--foreground)]">
                         {a.nama}
                       </h2>
-                      <p className="mt-1 break-all font-mono text-[11px] text-teal-800">
+                      <p className="mt-0.5 break-all font-mono text-[10.5px] text-[var(--text-muted)]">
                         {nomorKartu(a)}
                       </p>
                     </div>
@@ -1134,13 +1137,13 @@ export default function AnggotaPage() {
                         onChange={() => togglePilihKartu(a.id)}
                         aria-label={`Pilih kartu ${a.nama}`}
                         title="Pilih untuk cetak massal"
-                        className="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-500"
+                        className="h-4 w-4 rounded border-[var(--border)] text-[var(--brand-ink)] focus:ring-[var(--brand)]"
                       />
                       <span
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                        className={`rounded-full px-2.5 py-1 text-[10.5px] font-semibold ${
                           a.aktif
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                            : "border-slate-200 bg-slate-100 text-slate-500"
+                            ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+                            : "bg-[var(--nada-slate-bg)] text-[var(--nada-slate-ink)]"
                         }`}
                       >
                         {a.aktif ? "Aktif" : "Nonaktif"}
@@ -1148,11 +1151,9 @@ export default function AnggotaPage() {
                     </div>
                   </div>
 
-                  <div className="my-4 border-t border-slate-100" />
-
-                  <div className="flex-1 space-y-3 text-sm text-slate-500">
+                  <div className="mt-3 flex-1 space-y-2 text-[11.5px] text-[var(--muted)]">
                     <div className="flex min-w-0 items-start gap-2.5">
-                      <span className="mt-0.5 shrink-0 text-slate-400">
+                      <span className="mt-0.5 shrink-0 text-[var(--text-muted)]">
                         {ikon("M4 4h16v16H4z M22 6l-10 7L2 6", 16)}
                       </span>
                       <span className="min-w-0 break-all">
@@ -1161,7 +1162,7 @@ export default function AnggotaPage() {
                     </div>
 
                     <div className="flex items-start gap-2.5">
-                      <span className="mt-0.5 shrink-0 text-slate-400">
+                      <span className="mt-0.5 shrink-0 text-[var(--text-muted)]">
                         {ikon(
                           "M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.12.96.36 1.9.7 2.8a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.9.34 1.84.58 2.8.7a2 2 0 011.73 2.03z",
                           16
@@ -1173,7 +1174,7 @@ export default function AnggotaPage() {
                     </div>
 
                     <div className="flex min-w-0 items-start gap-2.5">
-                      <span className="mt-0.5 shrink-0 text-slate-400">
+                      <span className="mt-0.5 shrink-0 text-[var(--text-muted)]">
                         {ikon(
                           "M3 21h18 M5 21V7l8-4v18 M19 21V11l-6-4 M9 9v.01 M9 12v.01 M9 15v.01 M9 18v.01",
                           16
@@ -1185,112 +1186,72 @@ export default function AnggotaPage() {
                     </div>
                   </div>
 
-                  <div className="my-4 border-t border-slate-100" />
-
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="rounded-full bg-teal-50 px-3 py-1 text-[11px] font-semibold text-teal-800">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--muted)]">
                       {kategoriAnggota(a)}
                     </span>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => bukaKartu(a)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-50"
+                        className="rounded-full border border-[var(--kaca-garis)] px-3 py-1 text-[11px] font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-soft)]"
                         title="Lihat kartu anggota"
                       >
-                        {ikon("M2 7h20v13H2z M2 11h20 M6 16h4", 15)}
                         Kartu
                       </button>
 
                       <button
                         type="button"
                         onClick={() => bukaEdit(a)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                        className="rounded-full border border-[var(--kaca-garis)] px-3 py-1 text-[11px] font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-soft)]"
                       >
-                        {ikon(
-                          "M12 20h9 M16.5 3.5a2.12 2.12 0 013 3L8 18l-4 1 1-4Z",
-                          15
-                        )}
                         Kelola
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => mintaHapusAnggota(a)}
-                        disabled={sedangMenghapus}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {ikon(
-                          "M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6 M10 11v5 M14 11v5",
-                          15
-                        )}
-                        Hapus
                       </button>
                     </div>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-end justify-between gap-2 text-xs">
-                    <p className="text-slate-400">
+                  <button
+                    type="button"
+                    onClick={() => mintaHapusAnggota(a)}
+                    disabled={sedangMenghapus}
+                    className="mt-2 w-fit rounded-full bg-[var(--nada-rose-bg)] px-3 py-1 text-[11px] font-semibold text-[var(--nada-rose-ink)] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Hapus
+                  </button>
+
+                  {/* Footer kartu: pinjaman + status akun */}
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[var(--kaca-garis)] pt-3 text-[11px] text-[var(--text-muted)]">
+                    <p>
                       Pinjaman:{" "}
-                      <span className="font-bold text-slate-900">
+                      <span className="font-semibold text-[var(--foreground)]">
                         {jumlah} buku
                       </span>
                     </p>
-                    <p className="text-slate-400">
-                      Bergabung: {tanggalAnggota(a)}
+                    <p>
+                      {!superAdmin
+                        ? "Status akun"
+                        : akun
+                          ? `Akun terhubung${akun.peran !== "user" ? ` · ${labelPeran(akun.peran)}` : ""}`
+                          : "Belum memiliki akun"}
                     </p>
-                  </div>
-
-                  {/* Status akun */}
-                  <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        className={`h-2 w-2 shrink-0 rounded-full ${
-                          !superAdmin
-                            ? "bg-slate-400"
-                            : akun
-                              ? "bg-emerald-500"
-                              : "bg-amber-500"
-                        }`}
-                      />
-                      <span className="text-xs font-medium text-slate-600">
-                        {!superAdmin
-                          ? "Status akun"
-                          : akun
-                            ? "Akun terhubung"
-                            : "Belum memiliki akun"}
-                      </span>
-                    </div>
-
-                    {superAdmin && akun && (
-                      <span className="truncate text-xs font-semibold text-teal-800">
-                        {labelPeran(akun.peran)}
-                      </span>
-                    )}
-
-                    {superAdmin && !akun && (
-                      <span className="text-xs font-semibold text-amber-700">
-                        Belum terhubung
-                      </span>
-                    )}
                   </div>
                 </article>
               );
             })}
           </section>
         ) : (
-          <section className="rounded-3xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
-            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-400">
+          <section className="rounded-[18px] border border-dashed border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-16 text-center">
+            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--fill)] text-[var(--text-muted)]">
               {ikon(
                 "M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2 M10 11a4 4 0 100-8 4 4 0 000 8",
                 25
               )}
             </div>
-            <h2 className="mt-4 font-bold text-slate-900">
+            <h2 className="mt-4 font-bold text-[var(--foreground)]">
               Anggota tidak ditemukan
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-[var(--muted)]">
               Coba ubah kata pencarian atau filter yang dipilih.
             </p>
             <button
@@ -1301,7 +1262,7 @@ export default function AnggotaPage() {
                 setKategori("Semua Kategori");
                 setHalaman(1);
               }}
-              className="mt-4 rounded-xl bg-teal-800 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-900"
+              className="mt-4 rounded-full bg-[var(--brand-solid)] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_12px_22px_-14px_rgba(31,154,100,0.75)] transition hover:bg-[var(--brand-solid-hover)]"
             >
               Reset Filter
             </button>
@@ -1309,10 +1270,10 @@ export default function AnggotaPage() {
         )
       ) : (
         /* Tampilan Tabel */
-        <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-[18px] border border-[var(--kaca-garis)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1050px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="bg-[var(--surface-soft)] text-[10.5px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
                 <tr>
                   <th className="px-5 py-4 font-semibold">Pilih</th>
                   <th className="px-5 py-4 font-semibold">Anggota</th>
@@ -1326,12 +1287,12 @@ export default function AnggotaPage() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[var(--kaca-garis)]">
                 {anggotaHalaman.map((a) => {
                   const akun = cariAkunAnggota(a.id);
 
                   return (
-                    <tr key={a.id} className="hover:bg-slate-50">
+                    <tr key={a.id} className="transition-colors hover:bg-[var(--surface-soft)]">
                       <td className="px-5 py-4">
                         <input
                           type="checkbox"
@@ -1339,20 +1300,20 @@ export default function AnggotaPage() {
                           onChange={() => togglePilihKartu(a.id)}
                           aria-label={`Pilih kartu ${a.nama}`}
                           title="Pilih untuk cetak massal"
-                          className="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-500"
+                          className="h-4 w-4 rounded border-[var(--border)] text-[var(--brand-ink)] focus:ring-[var(--brand)]"
                         />
                       </td>
 
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-50 font-bold text-teal-800">
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--nada-teal-bg)] font-bold text-[var(--brand-ink)]">
                             {inisial(a.nama)}
                           </span>
                           <div>
-                            <p className="font-semibold text-slate-900">
+                            <p className="font-semibold text-[var(--foreground)]">
                               {a.nama}
                             </p>
-                            <p className="font-mono text-xs text-slate-400">
+                            <p className="font-mono text-xs text-[var(--text-muted)]">
                               {nomorKartu(a)}
                             </p>
                           </div>
@@ -1361,7 +1322,7 @@ export default function AnggotaPage() {
 
                       <td className="px-5 py-4">
                         <p>{a.email || "-"}</p>
-                        <p className="mt-1 text-xs text-slate-400">
+                        <p className="mt-1 text-xs text-[var(--text-muted)]">
                           {a.telepon || "-"}
                         </p>
                       </td>
@@ -1370,7 +1331,7 @@ export default function AnggotaPage() {
                         {kategoriAnggota(a)}
                       </td>
 
-                      <td className="px-5 py-4 text-slate-500">
+                      <td className="px-5 py-4 text-[var(--muted)]">
                         {tanggalAnggota(a)}
                       </td>
 
@@ -1382,8 +1343,8 @@ export default function AnggotaPage() {
                         <span
                           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                             a.aktif
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-slate-100 text-slate-500"
+                              ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+                              : "bg-[var(--nada-slate-bg)] text-[var(--nada-slate-ink)]"
                           }`}
                         >
                           {a.aktif ? "Aktif" : "Nonaktif"}
@@ -1392,20 +1353,20 @@ export default function AnggotaPage() {
 
                       <td className="px-5 py-4">
                         {!superAdmin ? (
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-[var(--text-muted)]">
                             -
                           </span>
                         ) : akun ? (
                           <div>
-                            <span className="font-medium text-emerald-700">
+                            <span className="font-medium text-[var(--nada-green-ink)]">
                               Terhubung
                             </span>
-                            <p className="mt-1 text-xs text-slate-400">
+                            <p className="mt-1 text-xs text-[var(--text-muted)]">
                               {labelPeran(akun.peran)}
                             </p>
                           </div>
                         ) : (
-                          <span className="font-medium text-amber-700">
+                          <span className="font-medium text-[var(--nada-amber-ink)]">
                             Belum terhubung
                           </span>
                         )}
@@ -1417,7 +1378,7 @@ export default function AnggotaPage() {
                             type="button"
                             onClick={() => bukaEdit(a)}
                             title="Kelola pengguna"
-                            className="rounded-lg bg-blue-50 p-2 text-blue-700 transition hover:bg-blue-100"
+                            className="rounded-lg bg-[var(--nada-sky-bg)] p-2 text-[var(--nada-sky-ink)] transition hover:bg-[var(--nada-sky-bg)]"
                           >
                             {ikon(
                               "M12 20h9 M16.5 3.5a2.12 2.12 0 013 3L8 18l-4 1 1-4Z",
@@ -1430,7 +1391,7 @@ export default function AnggotaPage() {
                             onClick={() => mintaHapusAnggota(a)}
                             disabled={sedangMenghapus}
                             title="Hapus anggota"
-                            className="rounded-lg bg-red-50 p-2 text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+                            className="rounded-lg bg-[var(--nada-rose-bg)] p-2 text-[var(--nada-rose-ink)] transition hover:bg-[var(--nada-rose-bg)] disabled:opacity-50"
                           >
                             {ikon(
                               "M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6",
@@ -1447,7 +1408,7 @@ export default function AnggotaPage() {
                   <tr>
                     <td
                       colSpan={9}
-                      className="px-5 py-12 text-center text-slate-500"
+                      className="px-5 py-12 text-center text-[var(--muted)]"
                     >
                       Tidak ada anggota yang sesuai dengan filter.
                     </td>
@@ -1473,42 +1434,42 @@ export default function AnggotaPage() {
 
       {/* Akun Admin tanpa kartu anggota */}
       {superAdmin && (
-        <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] shadow-sm">
+          <div className="flex flex-col gap-3 border-b border-[var(--border)] p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-bold text-slate-900">
+              <h2 className="font-bold text-[var(--foreground)]">
                 Akun tanpa Kartu Anggota
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-[var(--muted)]">
                 Akun pengelola sistem yang tidak terhubung dengan data anggota.
               </p>
             </div>
 
-            <span className="w-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+            <span className="w-fit rounded-full bg-[var(--fill)] px-3 py-1 text-xs font-semibold text-[var(--muted)]">
               {akunTanpaAnggota.length} Akun
             </span>
           </div>
 
           {akunTanpaAnggota.length > 0 ? (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[var(--border)]">
               {akunTanpaAnggota.map((akun) => (
                 <div
                   key={akun.id}
                   className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-100 font-bold text-slate-700">
+                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--fill)] font-bold text-[var(--foreground)]">
                       {inisial(akun.nama)}
                     </div>
 
                     <div className="min-w-0">
-                      <p className="font-semibold text-slate-900">
+                      <p className="font-semibold text-[var(--foreground)]">
                         {akun.nama}
                       </p>
-                      <p className="truncate text-sm text-slate-500">
+                      <p className="truncate text-sm text-[var(--muted)]">
                         {akun.email}
                       </p>
-                      <span className="mt-1 inline-flex rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800">
+                      <span className="mt-1 inline-flex rounded-full bg-[var(--nada-teal-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-ink)]">
                         {labelPeran(akun.peran)}
                       </span>
                     </div>
@@ -1517,7 +1478,7 @@ export default function AnggotaPage() {
                   <button
                     type="button"
                     onClick={() => bukaAkunMandiri(akun)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] transition hover:bg-[var(--fill)]"
                   >
                     {ikon(
                       "M12 20h9 M16.5 3.5a2.12 2.12 0 013 3L8 18l-4 1 1-4Z",
@@ -1530,7 +1491,7 @@ export default function AnggotaPage() {
             </div>
           ) : (
             <div className="px-5 py-10 text-center">
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-[var(--muted)]">
                 Tidak ada akun pengelola tanpa kartu anggota.
               </p>
             </div>
@@ -1541,20 +1502,20 @@ export default function AnggotaPage() {
       {/* Modal pilihan pengelolaan */}
       {anggotaPilihan && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center tirai-kaca p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) {
               setAnggotaPilihan(null);
             }
           }}
         >
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-3xl bg-[var(--card)] p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-slate-900">
+                <h2 className="text-xl font-bold text-[var(--foreground)]">
                   Data Anggota
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-[var(--muted)]">
                   Pilih bagian yang ingin dikelola.
                 </p>
               </div>
@@ -1562,18 +1523,18 @@ export default function AnggotaPage() {
               <button
                 type="button"
                 onClick={() => setAnggotaPilihan(null)}
-                className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100"
+                className="rounded-xl p-2 text-[var(--text-muted)] transition hover:bg-[var(--fill)]"
                 aria-label="Tutup"
               >
                 {ikon("M18 6 6 18 M6 6l12 12", 20)}
               </button>
             </div>
 
-            <div className="mt-5 rounded-2xl bg-slate-50 p-4">
-              <p className="font-semibold text-slate-900">
+            <div className="mt-5 rounded-2xl bg-[var(--fill)] p-4">
+              <p className="font-semibold text-[var(--foreground)]">
                 {anggotaPilihan.nama}
               </p>
-              <p className="mt-1 font-mono text-xs text-slate-500">
+              <p className="mt-1 font-mono text-xs text-[var(--muted)]">
                 {nomorKartu(anggotaPilihan)}
               </p>
             </div>
@@ -1582,19 +1543,19 @@ export default function AnggotaPage() {
               <button
                 type="button"
                 onClick={() => bukaEditData(anggotaPilihan)}
-                className="flex w-full items-center gap-4 rounded-2xl border border-slate-200 p-4 text-left transition hover:border-teal-300 hover:bg-teal-50"
+                className="flex w-full items-center gap-4 rounded-2xl border border-[var(--border)] p-4 text-left transition hover:border-[var(--brand-light)] hover:bg-[var(--nada-teal-bg)]"
               >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-teal-100 text-teal-800">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-ink)]">
                   {ikon(
                     "M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2 M10 11a4 4 0 100-8 4 4 0 000 8 M19 8v6 M22 11h-6",
                     21
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-slate-900">
+                  <span className="block font-semibold text-[var(--foreground)]">
                     Data Anggota
                   </span>
-                  <span className="mt-1 block text-xs text-slate-500">
+                  <span className="mt-1 block text-xs text-[var(--muted)]">
                     Ubah identitas, kontak, kategori, dan status anggota.
                   </span>
                 </span>
@@ -1605,23 +1566,23 @@ export default function AnggotaPage() {
                 type="button"
                 disabled={!superAdmin}
                 onClick={() => bukaKelolaAkun(anggotaPilihan)}
-                className="flex w-full items-center gap-4 rounded-2xl border border-slate-200 p-4 text-left transition hover:border-blue-300 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full items-center gap-4 rounded-2xl border border-[var(--border)] p-4 text-left transition hover:border-[var(--nada-sky-ink)] hover:bg-[var(--nada-sky-bg)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-800">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]">
                   {ikon(
                     "M12 15v2 M8 11V7a4 4 0 118 0v4 M5 11h14v10H5z",
                     21
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-slate-900">
+                  <span className="block font-semibold text-[var(--foreground)]">
                     Kelola Akun
                   </span>
-                  <span className="mt-1 block text-xs text-slate-500">
+                  <span className="mt-1 block text-xs text-[var(--muted)]">
                     Buat akun login, ubah peran, reset kata sandi, atau hapus akun.
                   </span>
                   {!superAdmin && (
-                    <span className="mt-1 block text-xs font-medium text-amber-700">
+                    <span className="mt-1 block text-xs font-medium text-[var(--nada-amber-ink)]">
                       Khusus Super Admin
                     </span>
                   )}
@@ -1633,7 +1594,7 @@ export default function AnggotaPage() {
             <button
               type="button"
               onClick={() => setAnggotaPilihan(null)}
-              className="mt-5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+              className="mt-5 w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm font-semibold text-[var(--muted)] transition hover:bg-[var(--fill)]"
             >
               Batal
             </button>
@@ -1644,7 +1605,7 @@ export default function AnggotaPage() {
       {/* Modal Edit Data Anggota */}
       {anggotaEdit && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto tirai-kaca p-4"
           onMouseDown={(e) => {
             if (
               e.target === e.currentTarget &&
@@ -1654,13 +1615,13 @@ export default function AnggotaPage() {
             }
           }}
         >
-          <div className="my-auto w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="my-auto w-full max-w-xl rounded-3xl bg-[var(--card)] p-6 shadow-2xl">
             <div className="mb-6 flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-slate-900">
+                <h2 className="text-xl font-bold text-[var(--foreground)]">
                   Edit Data Anggota
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-[var(--muted)]">
                   Perbarui informasi anggota PustakaKu.
                 </p>
               </div>
@@ -1669,28 +1630,28 @@ export default function AnggotaPage() {
                 type="button"
                 disabled={sedangMenyimpan}
                 onClick={() => setAnggotaEdit(null)}
-                className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-xl p-2 text-[var(--text-muted)] transition hover:bg-[var(--fill)] hover:text-[var(--foreground)]"
                 aria-label="Tutup formulir"
               >
                 {ikon("M18 6 6 18 M6 6l12 12", 20)}
               </button>
             </div>
 
-            <div className="mb-5 rounded-2xl bg-teal-50 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">
+            <div className="mb-5 rounded-2xl bg-[var(--nada-teal-bg)] p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--brand-ink)]">
                 Nomor Keanggotaan
               </p>
-              <p className="mt-1 font-mono font-bold text-teal-900">
+              <p className="mt-1 font-mono font-bold text-[var(--nada-teal-ink)]">
                 {nomorKartu(anggotaEdit)}
               </p>
-              <p className="mt-1 text-xs text-teal-700">
+              <p className="mt-1 text-xs text-[var(--brand-ink)]">
                 Nomor keanggotaan tidak dapat diubah.
               </p>
             </div>
 
             <form onSubmit={simpanEdit} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                   Nama Lengkap
                 </label>
                 <input
@@ -1703,12 +1664,12 @@ export default function AnggotaPage() {
                       nama: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                  className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                   Email
                 </label>
                 <input
@@ -1720,12 +1681,12 @@ export default function AnggotaPage() {
                       email: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                  className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                   Nomor Telepon
                 </label>
                 <input
@@ -1737,12 +1698,12 @@ export default function AnggotaPage() {
                       telepon: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                  className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                   UID Kartu RFID
                 </label>
                 <input
@@ -1756,16 +1717,16 @@ export default function AnggotaPage() {
                   }
                   placeholder="Contoh: 0008289331"
                   autoComplete="off"
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 font-mono text-sm uppercase outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                  className="w-full rounded-xl border border-[var(--border)] px-4 py-3 font-mono text-sm uppercase outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
                 />
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-[var(--muted)]">
                   Tempelkan kartu RFID ke reader untuk mengisi kolom ini. Nomor
                   ini dipakai saat check-in dan peminjaman.
                 </p>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                   Alamat
                 </label>
                 <textarea
@@ -1778,13 +1739,13 @@ export default function AnggotaPage() {
                       alamat: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                  className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
                 />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                     Kategori
                   </label>
                   <select
@@ -1795,7 +1756,7 @@ export default function AnggotaPage() {
                         jenis: e.target.value as JenisAnggota,
                       })
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-500"
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)]"
                   >
                     <option value="Pelajar">Pelajar</option>
                     <option value="Mahasiswa">Mahasiswa</option>
@@ -1805,7 +1766,7 @@ export default function AnggotaPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                     Status Anggota
                   </label>
                   <select
@@ -1816,7 +1777,7 @@ export default function AnggotaPage() {
                         aktif: e.target.value === "aktif",
                       })
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-500"
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)]"
                   >
                     <option value="aktif">Aktif</option>
                     <option value="nonaktif">Nonaktif</option>
@@ -1824,12 +1785,12 @@ export default function AnggotaPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+              <div className="flex flex-col-reverse gap-2 border-t border-[var(--border)] pt-5 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   disabled={sedangMenyimpan}
                   onClick={() => setAnggotaEdit(null)}
-                  className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                  className="rounded-xl border border-[var(--border)] px-5 py-3 text-sm font-semibold text-[var(--muted)] transition hover:bg-[var(--fill)] disabled:opacity-50"
                 >
                   Batal
                 </button>
@@ -1837,7 +1798,7 @@ export default function AnggotaPage() {
                 <button
                   type="submit"
                   disabled={sedangMenyimpan}
-                  className="rounded-xl bg-teal-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-xl bg-[var(--brand-solid)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--brand-solid-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {sedangMenyimpan
                     ? "Menyimpan..."
@@ -1859,13 +1820,13 @@ export default function AnggotaPage() {
         width="max-w-xl"
       >
         <form onSubmit={simpanTambah} className="space-y-4">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[var(--muted)]">
             Masukkan informasi anggota untuk membuat kartu keanggotaan. Field
             bertanda * wajib diisi.
           </p>
 
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
               Nama Lengkap *
             </label>
             <input
@@ -1877,13 +1838,13 @@ export default function AnggotaPage() {
                 setFormTambah({ ...formTambah, nama: e.target.value })
               }
               placeholder="Masukkan nama lengkap"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+              className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+              <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                 Email
               </label>
               <input
@@ -1894,12 +1855,12 @@ export default function AnggotaPage() {
                   setFormTambah({ ...formTambah, email: e.target.value })
                 }
                 placeholder="nama@email.com"
-                className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+              <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                 Nomor Telepon
               </label>
               <input
@@ -1910,12 +1871,12 @@ export default function AnggotaPage() {
                   setFormTambah({ ...formTambah, telepon: e.target.value })
                 }
                 placeholder="08xxxxxxxxxx"
-                className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+              <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                 UID Kartu RFID
               </label>
               <input
@@ -1926,15 +1887,15 @@ export default function AnggotaPage() {
                 }
                 placeholder="Contoh: 0008289331"
                 autoComplete="off"
-                className="w-full rounded-xl border border-slate-200 px-4 py-3 font-mono text-sm uppercase outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                className="w-full rounded-xl border border-[var(--border)] px-4 py-3 font-mono text-sm uppercase outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
               />
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[var(--muted)]">
                 Opsional. Tempelkan kartu RFID ke reader untuk mengisi otomatis.
               </p>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+              <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                 Jenis Anggota *
               </label>
               <select
@@ -1945,7 +1906,7 @@ export default function AnggotaPage() {
                     jenis: e.target.value as JenisAnggota,
                   })
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-500"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)]"
               >
                 <option value="Pelajar">Pelajar</option>
                 <option value="Mahasiswa">Mahasiswa</option>
@@ -1955,7 +1916,7 @@ export default function AnggotaPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+              <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                 Status Anggota
               </label>
               <select
@@ -1966,7 +1927,7 @@ export default function AnggotaPage() {
                     aktif: e.target.value === "aktif",
                   })
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-500"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)]"
               >
                 <option value="aktif">Aktif</option>
                 <option value="nonaktif">Nonaktif</option>
@@ -1975,7 +1936,7 @@ export default function AnggotaPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
               Alamat
             </label>
             <textarea
@@ -1986,15 +1947,15 @@ export default function AnggotaPage() {
                 setFormTambah({ ...formTambah, alamat: e.target.value })
               }
               placeholder="Masukkan alamat anggota"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+              className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
             />
           </div>
 
-          <div className="rounded-xl bg-teal-50 p-4">
-            <p className="text-sm font-semibold text-teal-900">
+          <div className="rounded-xl bg-[var(--nada-teal-bg)] p-4">
+            <p className="text-sm font-semibold text-[var(--nada-teal-ink)]">
               Nomor anggota otomatis
             </p>
-            <p className="mt-1 text-sm text-teal-800">
+            <p className="mt-1 text-sm text-[var(--brand-ink)]">
               Nomor kartu dibuat oleh sistem setelah data disimpan. Formulir ini
               tidak membuat akun login Supabase Auth.
             </p>
@@ -2003,18 +1964,18 @@ export default function AnggotaPage() {
           {pesanTambah && (
             <div
               role="alert"
-              className="rounded-xl bg-red-50 p-4 text-sm text-red-700"
+              className="rounded-xl bg-[var(--nada-rose-bg)] p-4 text-sm text-[var(--nada-rose-ink)]"
             >
               {pesanTambah}
             </div>
           )}
 
-          <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 border-t border-[var(--border)] pt-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               disabled={sedangTambah}
               onClick={tutupTambah}
-              className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-xl border border-[var(--border)] px-5 py-3 text-sm font-semibold text-[var(--muted)] transition hover:bg-[var(--fill)] disabled:opacity-50"
             >
               Batal
             </button>
@@ -2022,7 +1983,7 @@ export default function AnggotaPage() {
             <button
               type="submit"
               disabled={sedangTambah}
-              className="rounded-xl bg-teal-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-xl bg-[var(--brand-solid)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--brand-solid-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {sedangTambah ? "Menyimpan..." : "Simpan Anggota"}
             </button>
@@ -2043,14 +2004,14 @@ export default function AnggotaPage() {
               <PratinjauKartuAnggota anggota={dataKartu(kartuAnggota)} />
             </div>
 
-            <p className="mt-4 text-center text-xs leading-5 text-slate-500">
+            <p className="mt-4 text-center text-xs leading-5 text-[var(--muted)]">
               Kartu berukuran ID-1. QR hanya memuat nomor anggota dan selalu
               divalidasi ulang oleh server saat check-in. Cetak memakai dialog
               browser; unduh PDF menghasilkan berkas ukuran kartu asli.
             </p>
 
             {galatKartu && (
-              <p className="mt-3 rounded-xl bg-amber-50 p-3 text-center text-xs text-amber-800" role="alert">
+              <p className="mt-3 rounded-xl bg-[var(--nada-amber-bg)] p-3 text-center text-xs text-[var(--nada-amber-ink)]" role="alert">
                 {galatKartu}
               </p>
             )}
@@ -2062,7 +2023,7 @@ export default function AnggotaPage() {
                 // .membership-card, jadi dialog cetak browser cukup dipanggil
                 // langsung tanpa dokumen terpisah.
                 onClick={() => window.print()}
-                className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                className="rounded-xl border border-[var(--border)] px-5 py-3 text-sm font-semibold text-[var(--foreground)] transition hover:bg-[var(--fill)]"
               >
                 Cetak
               </button>
@@ -2071,7 +2032,7 @@ export default function AnggotaPage() {
                 type="button"
                 disabled={kartuPdfProses}
                 onClick={() => void unduhKartu()}
-                className="rounded-xl border border-teal-800 px-5 py-3 text-sm font-semibold text-teal-800 transition hover:bg-teal-50 disabled:opacity-60"
+                className="rounded-xl border border-[var(--brand-solid)] px-5 py-3 text-sm font-semibold text-[var(--brand-ink)] transition hover:bg-[var(--nada-teal-bg)] disabled:opacity-60"
               >
                 {kartuPdfProses ? "Membuat PDF…" : "Unduh PDF"}
               </button>
@@ -2079,7 +2040,7 @@ export default function AnggotaPage() {
               <button
                 type="button"
                 onClick={tutupKartu}
-                className="rounded-xl bg-teal-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-teal-900"
+                className="rounded-xl bg-[var(--brand-solid)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--brand-solid-hover)]"
               >
                 Tutup
               </button>
@@ -2113,7 +2074,7 @@ export default function AnggotaPage() {
       {/* Modal Kelola Akun */}
       {modalAkun && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto tirai-kaca p-4"
           onMouseDown={(e) => {
             if (
               e.target === e.currentTarget &&
@@ -2125,13 +2086,13 @@ export default function AnggotaPage() {
             }
           }}
         >
-          <div className="my-auto w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="my-auto w-full max-w-xl rounded-3xl bg-[var(--card)] p-6 shadow-2xl">
             <div className="mb-6 flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-slate-900">
+                <h2 className="text-xl font-bold text-[var(--foreground)]">
                   {akunEdit ? "Kelola Akun" : "Buat Akun Anggota"}
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-[var(--muted)]">
                   {akunEdit
                     ? "Atur peran dan keamanan akun pengguna."
                     : "Buat akun login yang terhubung dengan kartu anggota."}
@@ -2146,7 +2107,7 @@ export default function AnggotaPage() {
                   setAkunEdit(null);
                   setTargetAkunAnggota(null);
                 }}
-                className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100"
+                className="rounded-xl p-2 text-[var(--text-muted)] transition hover:bg-[var(--fill)]"
                 aria-label="Tutup"
               >
                 {ikon("M18 6 6 18 M6 6l12 12", 20)}
@@ -2154,14 +2115,14 @@ export default function AnggotaPage() {
             </div>
 
             {targetAkunAnggota && (
-              <div className="mb-5 rounded-2xl bg-teal-50 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">
+              <div className="mb-5 rounded-2xl bg-[var(--nada-teal-bg)] p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--brand-ink)]">
                   Anggota yang terhubung
                 </p>
-                <p className="mt-1 font-bold text-teal-900">
+                <p className="mt-1 font-bold text-[var(--nada-teal-ink)]">
                   {targetAkunAnggota.nama}
                 </p>
-                <p className="mt-1 font-mono text-xs text-teal-700">
+                <p className="mt-1 font-mono text-xs text-[var(--brand-ink)]">
                   {nomorKartu(targetAkunAnggota)}
                 </p>
               </div>
@@ -2171,7 +2132,7 @@ export default function AnggotaPage() {
               {!akunEdit ? (
                 <>
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                       Nama Pengguna
                     </label>
                     <input
@@ -2184,12 +2145,12 @@ export default function AnggotaPage() {
                           nama: e.target.value,
                         })
                       }
-                      className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                      className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                       Email Login
                     </label>
                     <input
@@ -2202,12 +2163,12 @@ export default function AnggotaPage() {
                           email: e.target.value,
                         })
                       }
-                      className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                      className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                       Kata Sandi Awal
                     </label>
                     <input
@@ -2223,40 +2184,40 @@ export default function AnggotaPage() {
                         })
                       }
                       placeholder="Minimal 8 karakter"
-                      className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                      className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]"
                     />
                   </div>
 
-                  <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
+                  <div className="rounded-xl border border-[var(--nada-sky-bg)] bg-[var(--nada-sky-bg)] p-3 text-sm text-[var(--nada-sky-ink)]">
                     Akun baru akan dibuat dengan peran <strong>Anggota</strong> dan otomatis dihubungkan dengan data anggota di atas.
                   </div>
                 </>
               ) : (
                 <>
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                       Nama Pengguna
                     </label>
                     <input
                       readOnly
                       value={akunEdit.nama}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500"
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--fill)] px-4 py-3 text-sm text-[var(--muted)]"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                       Email Login
                     </label>
                     <input
                       readOnly
                       value={akunEdit.email}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500"
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--fill)] px-4 py-3 text-sm text-[var(--muted)]"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
                       Peran Akun
                     </label>
                     <select
@@ -2267,13 +2228,13 @@ export default function AnggotaPage() {
                           peran: e.target.value as Peran,
                         })
                       }
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-500"
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)]"
                     >
                       <option value="user">Anggota</option>
                       <option value="admin">Admin</option>
                       <option value="superadmin">Super Admin</option>
                     </select>
-                    <p className="mt-1.5 text-xs text-slate-400">
+                    <p className="mt-1.5 text-xs text-[var(--text-muted)]">
                       Perubahan peran mengikuti aturan keamanan di server.
                     </p>
                   </div>
@@ -2284,18 +2245,18 @@ export default function AnggotaPage() {
                       sedangProsesAkun ||
                       formAkun.peran === akunEdit.peran
                     }
-                    className="w-full rounded-xl bg-teal-800 px-4 py-3 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="w-full rounded-xl bg-[var(--brand-solid)] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[var(--brand-solid-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {sedangProsesAkun
                       ? "Menyimpan..."
                       : "Simpan Perubahan Peran"}
                   </button>
 
-                  <div className="border-t border-slate-100 pt-5">
-                    <h3 className="font-semibold text-slate-900">
+                  <div className="border-t border-[var(--border)] pt-5">
+                    <h3 className="font-semibold text-[var(--foreground)]">
                       Reset Kata Sandi
                     </h3>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-[var(--muted)]">
                       Atur kata sandi baru untuk akun ini.
                     </p>
 
@@ -2307,7 +2268,7 @@ export default function AnggotaPage() {
                         value={sandiBaru}
                         onChange={(e) => setSandiBaru(e.target.value)}
                         placeholder="Kata sandi baru"
-                        className="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500"
+                        className="min-w-0 flex-1 rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none focus:border-[var(--brand)]"
                       />
 
                       <button
@@ -2316,18 +2277,18 @@ export default function AnggotaPage() {
                         disabled={
                           sedangProsesAkun || sandiBaru.length < 8
                         }
-                        className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-800 transition hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-xl border border-[var(--brand-light)] bg-[var(--nada-teal-bg)] px-4 py-3 text-sm font-semibold text-[var(--brand-ink)] transition hover:bg-[var(--brand-soft)] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Reset Sandi
                       </button>
                     </div>
                   </div>
 
-                  <div className="border-t border-red-100 pt-5">
-                    <h3 className="font-semibold text-red-700">
+                  <div className="border-t border-[var(--nada-rose-bg)] pt-5">
+                    <h3 className="font-semibold text-[var(--nada-rose-ink)]">
                       Hapus Akun
                     </h3>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-[var(--muted)]">
                       Menghapus akun login. Data anggota yang terhubung tidak ikut dihapus.
                     </p>
 
@@ -2335,7 +2296,7 @@ export default function AnggotaPage() {
                       type="button"
                       onClick={() => setKonfirmasiHapusAkun(true)}
                       disabled={sedangProsesAkun}
-                      className="mt-3 w-full rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+                      className="mt-3 w-full rounded-xl border border-[var(--nada-rose-bg)] bg-[var(--nada-rose-bg)] px-4 py-3 text-sm font-semibold text-[var(--nada-rose-ink)] transition hover:bg-[var(--nada-rose-bg)] disabled:opacity-50"
                     >
                       Hapus Akun Login
                     </button>
@@ -2343,7 +2304,7 @@ export default function AnggotaPage() {
                 </>
               )}
 
-              <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+              <div className="flex flex-col-reverse gap-2 border-t border-[var(--border)] pt-5 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   disabled={sedangProsesAkun}
@@ -2352,7 +2313,7 @@ export default function AnggotaPage() {
                     setAkunEdit(null);
                     setTargetAkunAnggota(null);
                   }}
-                  className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                  className="rounded-xl border border-[var(--border)] px-5 py-3 text-sm font-semibold text-[var(--muted)] transition hover:bg-[var(--fill)] disabled:opacity-50"
                 >
                   Tutup
                 </button>
@@ -2361,7 +2322,7 @@ export default function AnggotaPage() {
                   <button
                     type="submit"
                     disabled={sedangProsesAkun}
-                    className="rounded-xl bg-teal-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-xl bg-[var(--brand-solid)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--brand-solid-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {sedangProsesAkun
                       ? "Membuat Akun..."
@@ -2376,7 +2337,7 @@ export default function AnggotaPage() {
       {/* Popup Notifikasi Keberhasilan */}
 {notifikasi && (
   <div
-    className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+    className="fixed inset-0 z-[100] flex items-center justify-center tirai-kaca p-4"
     onMouseDown={(e) => {
       if (e.target === e.currentTarget) {
         setNotifikasi(null);
@@ -2388,9 +2349,9 @@ export default function AnggotaPage() {
       aria-modal="true"
       aria-labelledby="judul-notifikasi"
       aria-describedby="pesan-notifikasi"
-      className="w-full max-w-sm rounded-3xl border border-slate-100 bg-white p-7 text-center shadow-2xl"
+      className="w-full max-w-sm rounded-3xl border border-[var(--border)] bg-[var(--card)] p-7 text-center shadow-2xl"
     >
-      <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+      <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]">
         <svg
           width="34"
           height="34"
@@ -2408,14 +2369,14 @@ export default function AnggotaPage() {
 
       <h2
         id="judul-notifikasi"
-        className="mt-5 text-xl font-bold tracking-tight text-slate-900"
+        className="mt-5 text-xl font-bold tracking-tight text-[var(--foreground)]"
       >
         {notifikasi.judul}
       </h2>
 
       <p
         id="pesan-notifikasi"
-        className="mt-2 text-sm leading-6 text-slate-500"
+        className="mt-2 text-sm leading-6 text-[var(--muted)]"
       >
         {notifikasi.pesan}
       </p>
@@ -2424,7 +2385,7 @@ export default function AnggotaPage() {
         type="button"
         autoFocus
         onClick={() => setNotifikasi(null)}
-        className="mt-6 w-full rounded-xl bg-teal-800 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 active:scale-[0.98]"
+        className="mt-6 w-full rounded-xl bg-[var(--brand-solid)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-solid-hover)] active:scale-[0.98]"
       >
         Mengerti
       </button>

@@ -12,10 +12,7 @@ import KoleksiPopuler from "@/components/landing/KoleksiPopuler";
 import PillNav from "@/components/PillNav";
 
 // Halaman publik — tampil tanpa sidebar (lihat PUBLIK di AppShell).
-// Konten "real": diambil langsung dari data seed (buku, anggota, peminjaman).
-// Setiap section berukuran minimal setinggi layar (min-h-[100svh]) dengan
-// konten di tengah, latar gradien multi-stop halus, dan scroll anchor yang
-// halus diatur di globals.css (scroll-behavior: smooth).
+// Konten diambil dari data seed: buku, anggota, peminjaman.
 
 const NAVLINK = [
   { href: "/#beranda", label: "Beranda" },
@@ -27,20 +24,6 @@ const NAVLINK = [
   { href: "/#faq", label: "FAQ" },
 ];
 
-// Gradien kartu/sampul/ikon/avatar diambil dari CSS variable --g1..--g6
-// (dihasilkan sistem tema di src/lib/theme.ts) — otomatis mengikuti warna
-// dasar yang dipilih admin di /admin/pengaturan.
-const grad = (i: number) => ({
-  backgroundImage: `var(--g${(i % 6) + 1})`,
-});
-
-const IKON_BUKU =
-  "M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z M14 3v5h5";
-
-// Glyph media sosial footer — satu path stroke per ikon, senada ikon lain.
-// Isi `href` untuk menampilkannya sebagai tautan aktif. Baris ber-`href: null`
-// disimpan di sini tetapi TIDAK dirender (tombol yang tidak melakukan apa-apa
-// hanya menyesatkan) — begitu URL diisi, ikonnya otomatis muncul.
 const SOSIAL: { label: string; d: string; href: string | null }[] = [
   {
     label: "WhatsApp",
@@ -67,8 +50,6 @@ const SOSIAL: { label: string; d: string; href: string | null }[] = [
 
 const rupiahRb = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
 
-// Buku untuk komposisi sampul hero: jumlah peminjaman aktif ikut disimpan agar
-// urutan sampul mengikuti buku yang paling sering dipinjam.
 type BukuPilihan = Buku & { pinjam: number };
 
 const fiturRincian = (s: SistemPengaturan) => [
@@ -152,8 +133,7 @@ const TESTIMONI = [
   },
 ];
 
-// Grup testimoni ditampilkan 3 kartu per halaman; halaman berganti berkala.
-const JUMLAH_HAL_TESTIMONI = Math.ceil(TESTIMONI.length / 3);
+const JUMLAH_HAL_TESTIMONI = TESTIMONI.length;
 
 const faqRincian = (s: SistemPengaturan) => [
   {
@@ -170,18 +150,13 @@ const faqRincian = (s: SistemPengaturan) => [
   },
   {
     q: "Apakah data saya aman?",
-    a: "Seluruh data perpustakaan tersimpan di database Supabase (PostgreSQL) milik perpustakaan — bukan di browser ini. Kata sandi dienkripsi oleh Supabase Auth dan tidak pernah disimpan dalam bentuk teks biasa.",
+    a: "Seluruh data perpustakaan tersimpan di database milik perpustakaan — bukan di browser ini. Kata sandi dienkripsi dan tidak pernah disimpan dalam bentuk teks biasa.",
   },
 ];
 
-// Pindah ke section dengan konten TEPAT di pusat layar: scrollIntoView
-// block:"center" mendaratkan tengah section (== tengah konten, karena semua
-// section justify-center) di tengah viewport — pas untuk section setinggi
-// viewport maupun yang lebih tinggi. Menggantikan lompatan anchor default
-// yang hanya mendaratkan ujung section di ujung layar.
 function keSection(e: React.MouseEvent<HTMLAnchorElement>, id: string) {
   const el = document.getElementById(id);
-  if (!el) return; // biarkan alur normal (mis. belum di landing page)
+  if (!el) return;
   e.preventDefault();
   el.scrollIntoView({
     behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -189,42 +164,41 @@ function keSection(e: React.MouseEvent<HTMLAnchorElement>, id: string) {
       : "smooth",
     block: "center",
   });
-  // Sinkronkan URL tanpa memicu scroll kedua.
   window.history.replaceState(null, "", `/#${id}`);
 }
 
 export default function LandingPage() {
   const sistem = useSistem();
-  // Katalog publik: angka dan sampul di hero memakai koleksi sungguhan dari
-  // database, bukan data contoh — statistik yang tampil harus bisa dicek ke
-  // katalog. `muatKatalogPublik` di-dedupe oleh context, jadi aman dipanggil
-  // bersamaan dengan section "Koleksi Populer" di bawah.
   const { buku: bukuKatalog, dipinjam: dipinjamBuku, muatKatalogPublik } =
     useLibrary();
   useEffect(() => {
     void muatKatalogPublik();
   }, [muatKatalogPublik]);
-  // RBAC visual: izin akun.daftar mengatur apakah tombol & ajakan pendaftaran
-  // tampil; /register sendiri ikut menutup lewat guard rute AppShell.
   const bolehDaftar = useBoleh("akun.daftar");
 
-  // Navbar "melayang" + scroll-spy: state `turun` menguatkan latar setelah
-  // scroll; `aktifSection` menyorot link nav mengikuti section yang sedang
-  // terbaca (section terakhir yang melewati garis 40% viewport atas).
   const [turun, setTurun] = useState(false);
   const [aktifSection, setAktifSection] = useState<string | null>(null);
   const [menuTerbuka, setMenuTerbuka] = useState(false);
-  // Newsletter footer (demo tanpa backend) + tombol kembali ke atas
-  // yang muncul setelah digulir — lihat pratinjau footer di rancangan.
   const [emailLangganan, setEmailLangganan] = useState("");
   const [langgananTerkirim, setLanggananTerkirim] = useState(false);
   const [tampilKeAtas, setTampilKeAtas] = useState(false);
-
-  // Testimoni berganti berkala: tiap 6 detik pindah ke grup berikutnya.
-  // Hover pada deretan kartu menahan rotasi agar sempat dibaca;
-  // prefers-reduced-motion mematikan rotasi (dots manual tetap tersedia).
   const [halTestimoni, setHalTestimoni] = useState(0);
   const testimoniDijeda = useRef(false);
+
+  const totalJudul = bukuKatalog.length;
+  const totalEksemplar = bukuKatalog.reduce((s, b) => s + b.stok, 0);
+  const jumlahKategori = new Set(
+    bukuKatalog.map((b) => b.kategori).filter(Boolean),
+  ).size;
+
+  const bukuPilihan = useMemo<BukuPilihan[]>(() => {
+    return bukuKatalog
+      .slice()
+      .map((b) => ({ ...b, pinjam: dipinjamBuku[b.id] ?? 0 }))
+      .sort((a, b) => b.pinjam - a.pinjam || a.judul.localeCompare(b.judul))
+      .slice(0, 6);
+  }, [bukuKatalog, dipinjamBuku]);
+
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = window.setInterval(() => {
@@ -234,8 +208,8 @@ export default function LandingPage() {
     }, 6000);
     return () => window.clearInterval(id);
   }, []);
+
   useEffect(() => {
-    // Urutan section mengikuti urutan nav; id "tentang" = "Cara Kerja".
     const SECTIONS = [
       "beranda",
       "fitur",
@@ -261,75 +235,34 @@ export default function LandingPage() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Statistik & sampul hero dihitung dari katalog yang benar-benar termuat.
-  // Selama data belum tiba, angka ditampilkan sebagai "—" agar tidak ada
-  // angka contoh yang sempat tampil lalu berubah.
-  const totalJudul = bukuKatalog.length;
-  const totalEksemplar = bukuKatalog.reduce((s, b) => s + b.stok, 0);
-  const jumlahKategori = new Set(
-    bukuKatalog.map((b) => b.kategori).filter(Boolean),
-  ).size;
-
-  // Enam judul untuk komposisi sampul & chip kategori — urut berdasarkan
-  // jumlah peminjaman aktif (agregat dari API, tanpa identitas peminjam).
-  const bukuPilihan = useMemo<BukuPilihan[]>(() => {
-    return bukuKatalog
-      .slice()
-      .map((b) => ({ ...b, pinjam: dipinjamBuku[b.id] ?? 0 }))
-      .sort((a, b) => b.pinjam - a.pinjam || a.judul.localeCompare(b.judul))
-      .slice(0, 6);
-  }, [bukuKatalog, dipinjamBuku]);
-
-  // Kelas cupertino memberi lapisan gaya Apple (latar #f5f5f7, kartu blur,
-  // sudut besar, tombol pil) tanpa mengubah kelas tiap elemen di dalamnya.
   return (
     <div className="landing-page cupertino min-h-screen bg-[var(--background)]">
-      {/* Navbar publik */}
+      {/* Navbar */}
       <header
         className={`fixed top-3 inset-x-0 z-50 px-3 sm:px-5 transition-all duration-300 ${
           turun ? "translate-y-0" : "translate-y-1"
         }`}
       >
-        {/* Kaca navbar: latar/border/blur diatur .kaca-nav, status gulir ditandai
-            lewat data-turun agar CSS bisa memekatkan kaca tanpa dua kelas Tailwind. */}
         <div
           data-turun={turun ? "" : undefined}
           className="kaca-nav relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 rounded-full px-4 transition-all duration-300 sm:px-6"
         >
-          {/* Logo */}
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
-            <div className="grid h-9 w-9 place-items-center rounded-xl grad-brand text-white shadow-sm">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d={IKON_BUKU} />
-              </svg>
-            </div>
+            <span aria-hidden="true" className="lambang-merek">
+              <span className="lambang-merek-q">Q</span>
+            </span>
             <span className="text-[15px] font-bold tracking-tight">
               {sistem.nama}
             </span>
           </Link>
 
-          {/* Navigasi desktop: Pill Nav (react-bits) */}
-          <div className="hidden lg:flex">
+          <div className="nav-pil hidden lg:flex">
             <PillNav
               items={NAVLINK.map((n) => ({ label: n.label, href: n.href }))}
               activeHref={aktifSection ? `/#${aktifSection}` : undefined}
               defaultActiveIndex={0}
               theme="light"
               size="md"
-              /* Wadah di atasnya sudah hidden lg:flex, jadi PillNav tidak perlu
-                 menyusut sendiri. Tanpa collapse="never" komponen mengukur
-                 lebar induk saat masih display:none lalu mengunci diri dalam
-                 mode hamburger — hasilnya tombol menu ganda di header desktop. */
               collapse="never"
               surface="glass"
               layout="joined"
@@ -342,92 +275,55 @@ export default function LandingPage() {
               linkComponent={Link}
               onItemClick={(item) => {
                 const id = item.href?.split("#")[1];
-                if (id) {
-                  const el = document.getElementById(id);
-                  if (el) {
-                    el.scrollIntoView({
-                      behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-                        .matches
-                        ? "auto"
-                        : "smooth",
-                      block: "center",
-                    });
-                    window.history.replaceState(null, "", `/#${id}`);
-                  }
-                }
+                if (!id) return;
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.scrollIntoView({
+                  behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                    .matches
+                    ? "auto"
+                    : "smooth",
+                  block: "center",
+                });
+                window.history.replaceState(null, "", `/#${id}`);
               }}
               ariaLabel="Navigasi utama"
             />
           </div>
 
-          {/* Tombol kanan */}
           <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/katalog"
               aria-label="Cari di katalog"
-              className="hidden h-9 w-9 place-items-center rounded-full border border-[var(--border)] bg-white/80 text-slate-600 transition-all duration-200 hover:border-[var(--brand)]/40 hover:bg-teal-50 hover:text-[var(--brand-ink)] sm:grid"
+              className="hidden h-9 w-9 place-items-center rounded-full border border-[var(--border)] bg-[var(--glass-surface)] text-[var(--muted)] transition-all duration-200 hover:border-[var(--brand)]/40 hover:bg-[var(--fill)] hover:text-[var(--brand-ink)] sm:grid"
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8" />
                 <path d="M21 21l-4.3-4.3" />
               </svg>
             </Link>
 
-            <Link
-              href="/login"
-              className="btn btn-primary !rounded-full !px-4 sm:!px-5"
-            >
+            <Link href="/login" className="btn btn-primary !rounded-full !px-4 sm:!px-5">
               <span className="hidden sm:inline">
                 {bolehDaftar ? "Masuk / Daftar" : "Masuk"}
               </span>
               <span className="sm:hidden">Masuk</span>
             </Link>
 
-            {/* Tombol hamburger hanya untuk tablet dan mobile */}
             <button
               type="button"
-              onClick={() => setMenuTerbuka((terbuka) => !terbuka)}
-              aria-label={
-                menuTerbuka ? "Tutup menu navigasi" : "Buka menu navigasi"
-              }
+              onClick={() => setMenuTerbuka((t) => !t)}
+              aria-label={menuTerbuka ? "Tutup menu navigasi" : "Buka menu navigasi"}
               aria-expanded={menuTerbuka}
               aria-controls="menu-mobile-pustakaku"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-teal-900/10 bg-teal-50 text-teal-800 transition hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 lg:hidden"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--border)] bg-[var(--brand-soft)] text-[var(--brand-ink)] transition hover:bg-[var(--fill)] lg:hidden"
             >
               {menuTerbuka ? (
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
               ) : (
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
                   <path d="M4 7h16M4 12h16M4 17h16" />
                 </svg>
               )}
@@ -435,7 +331,6 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* Panel menu responsif — mengikuti referensi yang dikirim */}
         <div
           id="menu-mobile-pustakaku"
           className={`kaca absolute left-3 right-3 top-[calc(100%+0.65rem)] mx-auto max-w-6xl origin-top overflow-hidden rounded-3xl border p-4 transition-all duration-200 lg:hidden ${
@@ -445,41 +340,14 @@ export default function LandingPage() {
           }`}
           aria-hidden={!menuTerbuka}
         >
-          <form
-            action="/katalog"
-            method="get"
-            className="mb-3 flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="shrink-0 text-teal-800"
-              aria-hidden="true"
-            >
+          <form action="/katalog" method="get" className="mb-3 flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--fill)] px-4">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-[var(--brand-ink)]" aria-hidden="true">
               <circle cx="11" cy="11" r="8" />
-              <path d="M21 21l-4.3-4.3" />
+              <path d="m21 21-4.3-4.3" />
             </svg>
-            <label htmlFor="mobile-search" className="sr-only">
-              Cari buku
-            </label>
-            <input
-              id="mobile-search"
-              type="search"
-              name="q"
-              placeholder="Cari judul atau pengarang..."
-              className="min-w-0 flex-1 border-0 bg-transparent py-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0"
-            />
-            <button
-              type="submit"
-              aria-label="Cari buku"
-              className="shrink-0 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
-            >
+            <label htmlFor="mobile-search" className="sr-only">Cari buku</label>
+            <input id="mobile-search" type="search" name="q" placeholder="Cari judul atau pengarang..." className="min-w-0 flex-1 border-0 bg-transparent py-3 text-sm text-[var(--foreground)] outline-none placeholder:text-slate-400" />
+            <button type="submit" className="shrink-0 rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--muted)] transition hover:bg-[var(--fill)] hover:text-[var(--brand-ink)]">
               Cari
             </button>
           </form>
@@ -488,91 +356,52 @@ export default function LandingPage() {
             {NAVLINK.map((n) => {
               const id = n.href.split("#")[1] ?? null;
               const aktif = id !== null && id === aktifSection;
-
               return (
                 <Link
                   key={n.label}
                   href={n.href}
                   aria-current={aktif ? "location" : undefined}
                   onClick={(e) => {
-                    // Tutup panel lebih dulu supaya gulir ke section tidak
-                    // dibatalkan oleh animasi penutupan.
                     setMenuTerbuka(false);
                     if (id) keSection(e, id);
                   }}
                   className={`flex min-h-11 items-center rounded-xl px-3.5 py-3 text-sm font-medium transition-colors ${
                     aktif
-                      ? "bg-teal-50 text-teal-800"
-                      : "text-slate-700 hover:bg-slate-50 hover:text-teal-800"
+                      ? "bg-[var(--brand-soft)] text-[var(--brand-ink)]"
+                      : "text-[var(--foreground)] hover:bg-[var(--fill)] hover:text-[var(--brand-ink)]"
                   }`}
                 >
-                  {n.label === "Fitur"
-                    ? "Fitur Unggulan"
-                    : n.label === "Koleksi"
-                      ? "Koleksi Buku"
-                      : n.label}
+                  {n.label === "Fitur" ? "Fitur Unggulan" : n.label === "Koleksi" ? "Koleksi Buku" : n.label}
                 </Link>
               );
             })}
           </nav>
 
-          <div className="mt-4 grid grid-cols-1 gap-2 border-t border-slate-100 pt-4 sm:grid-cols-2">
-            <Link
-              href="/katalog"
-              onClick={() => setMenuTerbuka(false)}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z" />
-                <path d="M4 6h16M8 3v17" />
-              </svg>
+          <div className="mt-4 grid grid-cols-1 gap-2 border-t border-[var(--border)] pt-4 sm:grid-cols-2">
+            <Link href="/katalog" onClick={() => setMenuTerbuka(false)} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm font-semibold transition hover:bg-[var(--fill)] hover:text-[var(--brand-ink)]">
               Koleksi Buku
             </Link>
-            <Link
-              href="/login"
-              onClick={() => setMenuTerbuka(false)}
-              className="flex min-h-11 items-center justify-center rounded-xl bg-[var(--brand-solid)] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:brightness-110"
-            >
+            <Link href="/login" onClick={() => setMenuTerbuka(false)} className="flex min-h-11 items-center justify-center rounded-xl bg-[var(--brand-solid)] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:brightness-110">
               {bolehDaftar ? "Masuk / Daftar" : "Masuk"}
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero — latar putih dengan permukaan kaca */}
-      <section
-        id="beranda"
-        className="landing-hero relative isolate overflow-hidden"
-      >
+      {/* Hero */}
+      <section id="beranda" className="landing-hero relative isolate overflow-hidden">
         <div aria-hidden="true" className="landing-hero-glow" />
         <div aria-hidden="true" className="landing-hero-grid" />
 
-        <div className="landing-hero-inner relative z-10 mx-auto grid w-full max-w-7xl items-center gap-14 px-5 pb-20 pt-28 sm:px-8 lg:min-h-[720px] lg:grid-cols-[1.04fr_.96fr] lg:gap-12 lg:px-10 lg:pt-32">
-          {/* Kolom kiri */}
+        <div className="landing-hero-inner relative z-10 mx-auto grid w-full max-w-[1180px] items-center gap-10 px-5 pb-16 pt-24 sm:px-8 lg:min-h-[700px] lg:grid-cols-[1.05fr_.95fr] lg:gap-6 lg:px-10 lg:pt-28">
           <NaikBertahap className="landing-hero-copy min-w-0" jeda={0.08}>
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 py-1.5 pl-1.5 pr-4 text-xs font-semibold text-slate-600 shadow-[0_10px_30px_-18px_rgba(15,23,42,.35)] backdrop-blur-xl">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)]">
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
+            <span className="inline-flex items-center rounded-full bg-[#0b3a2d] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white">
+              {sistem.nama} · Digital
+            </span>
+
+            <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--brand-soft)] py-1.5 pl-2 pr-4 text-[13px] font-semibold text-[#0b3a2d]">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-white text-[#0b3a2d]">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M12 22c4.5-2 7-5.2 7-9a7 7 0 0 0-7-7c.5 3-1 4.5-3 6-1.5 1.2-2 2.7-2 4a5 5 0 0 0 5 6Z" />
                   <path d="M10 17c0-2 1.2-3.2 3-4" />
                 </svg>
@@ -580,335 +409,272 @@ export default function LandingPage() {
               <span>Perpustakaan Digital Modern</span>
             </div>
 
-            <h1 className="mt-8 max-w-2xl text-balance text-[2.65rem] font-bold leading-[1.02] tracking-[-0.045em] text-slate-950 sm:text-[3.4rem] lg:text-[4.1rem]">
-              Akses Pengetahuan{" "}
-              <span className="judul-editorial italic landing-hero-aksen">
-                Tanpa Batas
+            <h1 className="mt-5 max-w-2xl text-balance text-[2.9rem] font-extrabold leading-[0.98] tracking-[-0.05em] text-[var(--foreground)] sm:text-[3.7rem] lg:text-[4.15rem]">
+              Akses pengetahuan{" "}
+              <span className="bg-[linear-gradient(180deg,transparent_55%,#b7e7d1_55%,#b7e7d1_92%,transparent_92%)] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
+                tanpa batas
               </span>{" "}
-              di Era Digital.
+              di era digital.
             </h1>
 
-            <p className="mt-6 max-w-xl text-pretty text-[15px] leading-8 text-slate-600 sm:text-base">
+            <p className="mt-5 max-w-lg text-pretty text-[15px] leading-7 text-[var(--muted)] sm:text-base">
               Jelajahi koleksi buku {sistem.nama}, temukan bacaan yang sesuai
-              minatmu, dan kelola peminjaman dengan lebih mudah dari mana saja.
+              minatmu, dan kelola peminjaman dari mana saja.
             </p>
 
-            {/* Pencarian */}
-            <form
-              action="/katalog"
-              method="get"
-              className="landing-search mt-8 flex w-full max-w-xl items-center gap-2 rounded-full border border-white/70 bg-white/60 p-1.5 pl-4 shadow-[0_18px_50px_-28px_rgba(15,23,42,.35)] backdrop-blur-2xl transition-all focus-within:border-[var(--brand)]/35 focus-within:bg-white/85"
-            >
-              <svg
-                className="shrink-0 text-slate-400"
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
+            <form action="/katalog" method="get" className="mt-7 flex w-full max-w-xl items-center gap-2 rounded-full border border-[var(--border)] bg-white p-1.5 pl-4 shadow-[0_18px_40px_-30px_rgba(15,23,42,.4)] transition-all focus-within:border-[var(--brand)]/40">
+              <svg className="shrink-0 text-[var(--muted)]" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.3-4.3" />
               </svg>
-
-              <label htmlFor="hero-search" className="sr-only">
-                Cari buku
-              </label>
-              <input
-                id="hero-search"
-                type="search"
-                name="q"
-                placeholder="Cari judul buku atau nama pengarang..."
-                className="min-w-0 flex-1 border-0 bg-transparent px-1 py-2.5 text-sm text-slate-800 outline-none ring-0 placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0"
-              />
-
-              <button
-                type="submit"
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--brand-solid)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[var(--brand-solid-hover)] sm:px-5"
-              >
+              <label htmlFor="hero-search" className="sr-only">Cari buku</label>
+              <input id="hero-search" type="search" name="q" placeholder="Cari judul buku atau nama pengarang…" className="min-w-0 flex-1 border-0 bg-transparent px-1 py-3 text-[15px] text-[var(--foreground)] outline-none ring-0 placeholder:text-slate-400 focus:outline-none" />
+              <button type="submit" className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#bdebd6] px-4 py-3 text-[15px] font-semibold text-[#0b3a2d] transition-colors hover:bg-[#abe4cb] sm:px-5">
                 <span>Eksplorasi</span>
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M5 12h14M13 5l7 7-7 7" />
                 </svg>
               </button>
             </form>
 
-            {/* Topik populer */}
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-medium text-slate-500">
-                Jelajahi:
-              </span>
-              {Array.from(
-                new Set(bukuPilihan.map((b) => b.kategori).filter(Boolean)),
-              )
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-[13px] font-medium text-[var(--muted)]">Jelajahi:</span>
+              {Array.from(new Set(bukuPilihan.map((b) => b.kategori).filter(Boolean)))
                 .slice(0, 4)
-                .map((kategori) => (
+                .map((kategori, i) => (
                   <Link
                     key={kategori}
-                    href={`/katalog?kategori=${encodeURIComponent(kategori)}`}
-                    className="rounded-full border border-white/70 bg-white/55 px-3.5 py-1.5 text-xs font-medium text-slate-600 shadow-[0_8px_20px_-16px_rgba(15,23,42,.4)] backdrop-blur-md transition-colors hover:border-[var(--brand)]/30 hover:bg-white/85 hover:text-[var(--brand-ink)]"
+                    href={"/katalog?kategori=" + encodeURIComponent(kategori)}
+                    className={
+                      i === 0
+                        ? "rounded-full bg-[#0b3a2d] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#155743]"
+                        : "rounded-full border border-[var(--border)] bg-white px-4 py-2 text-[13px] font-medium text-[var(--muted)] transition-colors hover:border-[var(--brand)]/35 hover:text-[var(--brand-ink)]"
+                    }
                   >
                     {kategori}
                   </Link>
                 ))}
             </div>
-
-            {/* Statistik */}
-            <div className="mt-9 grid max-w-xl grid-cols-3 divide-x divide-slate-900/10 rounded-2xl border border-white/70 bg-white/55 py-4 shadow-[0_16px_40px_-30px_rgba(15,23,42,.45)] backdrop-blur-xl">
-              {[
-                { v: totalJudul, l: "Judul Buku" },
-                { v: totalEksemplar, l: "Eksemplar" },
-                { v: jumlahKategori, l: "Kategori" },
-              ].map((stat) => (
-                <div key={stat.l} className="min-w-0 px-5 first:pl-5">
-                  <div className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
-                    {stat.v > 0 ? (
-                      <Angka nilai={stat.v} />
-                    ) : (
-                      <span className="text-slate-300">—</span>
-                    )}
-                  </div>
-                  <div className="mt-0.5 truncate text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                    {stat.l}
-                  </div>
-                </div>
-              ))}
-            </div>
           </NaikBertahap>
 
-          {/* Kolom kanan — kartu kaca koleksi pilihan. */}
-          <Naik
-            className="relative mx-auto w-full max-w-[460px]"
-            delay={0.18}
-          >
+          <Naik className="relative mx-auto mt-4 w-full max-w-[540px] lg:mt-0" delay={0.18}>
+            <div aria-hidden="true" className="landing-art-ring" />
             <div aria-hidden="true" className="landing-art-halo" />
 
-            {/* Sampul pendukung */}
-            <div className="absolute -left-7 top-32 hidden w-28 rotate-[-9deg] overflow-hidden rounded-2xl border-4 border-white/80 shadow-[0_25px_50px_-20px_rgba(15,23,42,.45)] sm:block">
-              {bukuPilihan[1] ? (
-                <SampulBuku
-                  buku={bukuPilihan[1]}
-                  className="h-44 w-full"
-                  rounded=""
-                />
-              ) : (
-                <div className="landing-book-fallback h-44">
-                  <span>BACA</span>
-                  <strong>Jelajahi Pengetahuan</strong>
-                </div>
-              )}
-            </div>
-
-            <div className="absolute -right-7 bottom-32 hidden w-28 rotate-[9deg] overflow-hidden rounded-2xl border-4 border-white/80 shadow-[0_25px_50px_-20px_rgba(15,23,42,.45)] sm:block">
-              {bukuPilihan[2] ? (
-                <SampulBuku
-                  buku={bukuPilihan[2]}
-                  className="h-44 w-full"
-                  rounded=""
-                />
-              ) : (
-                <div className="landing-book-fallback landing-book-fallback-dark h-44">
-                  <span>ILMU</span>
-                  <strong>Ruang untuk Bertumbuh</strong>
-                </div>
-              )}
-            </div>
-
-            <div className="relative z-10 mx-auto w-full max-w-[350px]">
-              <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-white/70 bg-white/60 px-4 py-3 shadow-[0_12px_30px_-22px_rgba(15,23,42,.5)] backdrop-blur-xl">
-                <div>
-                  <span className="block text-xs font-bold text-slate-800">
-                    Koleksi Pilihan
-                  </span>
-                  <span className="mt-0.5 block text-[11px] text-slate-500">
-                    Temukan bacaan favoritmu
-                  </span>
-                </div>
-                <span className="flex items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-ink)]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  Baru
-                </span>
+            <div className="relative h-[450px] w-full sm:h-[520px]">
+              <div className="landing-cover absolute left-0 top-16 w-[44%] rotate-[-15deg] overflow-hidden rounded-2xl shadow-[0_28px_55px_-30px_rgba(15,23,42,.55)]">
+                {bukuPilihan[1] ? (
+                  <SampulBuku buku={bukuPilihan[1]} className="h-60 w-full sm:h-64" rounded="" />
+                ) : (
+                  <div className="landing-book-fallback h-60 sm:h-64">
+                    <span>SAINS</span>
+                    <strong>Jelajahi Pengetahuan</strong>
+                  </div>
+                )}
               </div>
 
-              <div className="overflow-hidden rounded-[30px] border border-white/70 bg-white/65 p-3 shadow-[0_35px_80px_-40px_rgba(15,23,42,.5)] backdrop-blur-2xl">
-                <div className="relative overflow-hidden rounded-[22px]">
+              <div className="landing-cover absolute right-0 top-2 w-[44%] rotate-[11deg] overflow-hidden rounded-2xl shadow-[0_28px_55px_-30px_rgba(15,23,42,.55)]">
+                {bukuPilihan[2] ? (
+                  <SampulBuku buku={bukuPilihan[2]} className="h-60 w-full sm:h-64" rounded="" />
+                ) : (
+                  <div className="landing-book-fallback landing-book-fallback-dark h-60 sm:h-64">
+                    <span>AGAMA</span>
+                    <strong>Ruang untuk Bertumbuh</strong>
+                  </div>
+                )}
+              </div>
+
+              <div className="landing-cover absolute bottom-12 right-0 w-[40%] rotate-[18deg] overflow-hidden rounded-2xl shadow-[0_28px_55px_-30px_rgba(15,23,42,.55)]">
+                {bukuPilihan[3] ? (
+                  <SampulBuku buku={bukuPilihan[3]} className="h-56 w-full sm:h-60" rounded="" />
+                ) : (
+                  <div className="landing-book-fallback h-56 sm:h-60">
+                    <span>FIKSI</span>
+                    <strong>Cerita Pilihan</strong>
+                  </div>
+                )}
+              </div>
+
+              <div className="landing-cover landing-cover-utama absolute left-1/2 top-[46%] z-10 w-[56%] -translate-x-1/2 -translate-y-1/2 rotate-[-3deg] overflow-hidden rounded-2xl border border-white/50 shadow-[0_40px_80px_-35px_rgba(15,23,42,.6)]">
+                <div className="relative">
                   {bukuPilihan[0] ? (
-                    <SampulBuku
-                      buku={bukuPilihan[0]}
-                      className="h-60 w-full sm:h-64"
-                      rounded=""
-                    />
+                    <SampulBuku buku={bukuPilihan[0]} className="h-72 w-full sm:h-80" rounded="" />
                   ) : (
-                    <div className="landing-book-fallback landing-book-featured h-60 sm:h-64">
+                    <div className="landing-book-fallback landing-book-featured h-72 sm:h-80">
                       <span>PUSTAKAKU</span>
                       <strong>Pengetahuan Dimulai dari Membaca</strong>
                     </div>
                   )}
 
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-slate-950/70 via-slate-950/10 to-transparent px-4 pb-3.5 pt-10">
-                    <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-800 backdrop-blur">
+                  <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center p-3">
+                    <span className="max-w-full truncate rounded-full bg-white/90 px-3 py-1 text-[9px] font-bold uppercase tracking-wide text-[#0b3a2d]">
                       {bukuPilihan[0]?.kategori || "Koleksi"}
                     </span>
-                    {bukuPilihan[0] && (
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-[10px] font-bold backdrop-blur ${
-                          bukuPilihan[0].stok > 0
-                            ? "bg-emerald-400/90 text-emerald-950"
-                            : "bg-white/85 text-slate-700"
-                        }`}
-                      >
-                        {bukuPilihan[0].stok > 0 ? "Tersedia" : "Stok habis"}
-                      </span>
-                    )}
+                  </div>
+
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#08251f]/85 via-[#08251f]/25 to-transparent px-4 pb-4 pt-12">
+                    <p className="line-clamp-2 text-base font-extrabold leading-tight tracking-tight text-white">
+                      {bukuPilihan[0]?.judul ?? "Koleksi PustakaKu"}
+                    </p>
+                    <p className="mt-1 truncate text-[10px] text-white/80">
+                      {bukuPilihan[0]?.penulis ?? sistem.nama}
+                    </p>
                   </div>
                 </div>
+              </div>
 
-                <div className="px-2 pb-1 pt-4">
-                  <h2 className="line-clamp-2 text-base font-bold leading-snug tracking-tight text-slate-950">
-                    {bukuPilihan[0]?.judul ?? "Temukan Buku Favoritmu"}
-                  </h2>
-                  <p className="mt-1 truncate text-xs text-slate-500">
-                    {bukuPilihan[0]?.penulis ?? sistem.nama}
-                  </p>
-
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-900/5 pt-3 text-[11px]">
-                    <span className="text-slate-500">Ketersediaan</span>
-                    <span className="font-bold text-[var(--brand-ink)]">
-                      {bukuPilihan[0]?.stok > 0
-                        ? `${bukuPilihan[0].stok} eksemplar`
-                        : "Cek katalog"}
-                    </span>
+              <div className="absolute bottom-1 left-0 z-20 flex items-center divide-x divide-slate-900/10 rounded-2xl border border-white/70 bg-white px-1.5 py-3 shadow-[0_24px_50px_-28px_rgba(15,23,42,.55)]">
+                {[
+                  { v: totalJudul, l: "Judul" },
+                  { v: totalEksemplar, l: "Eksemplar" },
+                  { v: jumlahKategori, l: "Kategori" },
+                ].map((stat) => (
+                  <div key={stat.l} className="px-3 text-center">
+                    <div className="text-xl font-extrabold tracking-tight text-[#0b3a2d]">
+                      {stat.v > 0 ? <Angka nilai={stat.v} /> : <span className="text-slate-300">—</span>}
+                    </div>
+                    <div className="mt-0.5 text-[8px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                      {stat.l}
+                    </div>
                   </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-900/5">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[var(--brand-solid)] to-emerald-400"
-                      style={{
-                        width: `${
-                          bukuPilihan[0]?.stok > 0
-                            ? Math.min(100, bukuPilihan[0].stok * 10)
-                            : 12
-                        }%`,
-                      }}
-                    />
-                  </div>
+                ))}
+              </div>
 
-                  <Link
-                    href={
-                      bukuPilihan[0]
-                        ? `/katalog/${bukuPilihan[0].id}`
-                        : "/katalog"
-                    }
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-slate-950 px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-solid)]"
-                  >
-                    Lihat detail buku
-                    <span aria-hidden="true">→</span>
-                  </Link>
-                </div>
+              <div className="absolute bottom-24 right-1 z-20 inline-flex items-center gap-1.5 rounded-full bg-[#0b3a2d] px-4 py-2 text-[11px] font-semibold text-white shadow-[0_14px_28px_-14px_rgba(8,37,31,.8)]">
+                <span className="grid h-3.5 w-3.5 place-items-center rounded-full bg-[#32b07f] text-[8px] font-bold text-[#08251f]">
+                  ✓
+                </span>
+                {bukuPilihan[0]
+                  ? bukuPilihan[0].stok + " eksemplar tersedia"
+                  : "Koleksi siap dipinjam"}
               </div>
             </div>
           </Naik>
         </div>
       </section>
 
-      {/* Fitur — setinggi layar laptop */}
-      <section
-        id="fitur"
-        className="relative max-w-6xl mx-auto px-5 py-20 min-h-[100svh] flex flex-col justify-center"
-      >
-        <Reveal className="relative z-10 max-w-2xl">
-          <span className="text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)]">
-            Fitur Unggulan
-          </span>
-          {/* Judul section fitur memakai efek yang sama dengan judul hero:
-              isi huruf putih, sisi kedalaman bertangga, dan nama sistem di
-              frasa bertanda gradien merek. */}
-          <h2 className="teks-kedalaman judul-editorial mt-2 text-balance text-3xl tracking-tight lg:text-4xl">
-            Kenapa memilih{" "}
-            <span className="landing-gradient-text italic">{sistem.nama}?</span>
+      {/* Fitur */}
+      <section id="fitur" className="relative mx-auto max-w-6xl px-5 py-20 sm:py-24">
+        <Reveal className="relative z-10 text-center">
+          <span className="label-bagian">Fitur Unggulan</span>
+          <h2 className="mx-auto mt-3 max-w-2xl text-balance text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl lg:text-[42px] lg:leading-[1.1]">
+            Satu pusat,{" "}
+            <span className="bg-[linear-gradient(180deg,transparent_58%,#b7e7d1_58%,#b7e7d1_92%,transparent_92%)] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
+              semua terhubung.
+            </span>
           </h2>
-          <p className="mt-3 text-slate-600">
-            Dari penataan koleksi sampai penagihan denda — {sistem.nama} menutup
-            seluruh alur kerja sirkulasi.
+          <p className="mx-auto mt-3 max-w-xl text-pretty text-sm leading-7 text-[var(--muted)] sm:text-base">
+            Enam modul yang saling terhubung — dari katalog sampai laporan —
+            dalam satu sistem yang rapi.
           </p>
         </Reveal>
-        <div className="relative z-10 mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {fiturRincian(sistem).map((f, i) => (
-            <Reveal key={f.judul} delay={(i % 3) * 0.08}>
-              {/* Flex kolom + tinggi teks yang dikunci: tanpa itu kartu dengan
-                  penjelasan dua baris menyisakan ruang bawah lebih lega
-                  daripada kartu tiga baris, sehingga barisannya terlihat
-                  pincang meski tinggi kartunya sama. */}
-              <div className="group card card-raised flex h-full flex-col p-6">
-                <div
-                  className="h-11 w-11 shrink-0 rounded-xl text-white grid place-items-center shadow-sm transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3"
-                  style={grad(i)}
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d={f.ikon} />
-                  </svg>
+
+        <div className="fitur-orbit relative mt-12 lg:mt-16">
+          <svg
+            aria-hidden="true"
+            className="fitur-orbit-garis pointer-events-none absolute inset-0 z-0 hidden h-full w-full lg:block"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+          >
+            {[
+              { x: 38, y: 16 },
+              { x: 38, y: 50 },
+              { x: 38, y: 84 },
+              { x: 62, y: 16 },
+              { x: 62, y: 50 },
+              { x: 62, y: 84 },
+            ].map((titik) => (
+              <g key={titik.y + "-" + titik.x}>
+                <line
+                  x1="50"
+                  y1="50"
+                  x2={titik.x}
+                  y2={titik.y}
+                  strokeLinecap="round"
+                />
+                <circle cx={titik.x} cy={titik.y} r="0.9" />
+              </g>
+            ))}
+          </svg>
+
+          <div className="relative z-10 mx-auto grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_auto_1fr] lg:gap-x-8 lg:gap-y-5">
+            <Reveal className="order-first flex justify-center py-4 sm:col-span-2 lg:order-none lg:col-span-1 lg:col-start-2 lg:row-start-2 lg:py-0">
+              <div className="fitur-orbit-inti relative">
+                <span
+                  aria-hidden="true"
+                  className="fitur-orbit-denyut absolute -inset-3 rounded-full border border-[#8bd4b7]/70"
+                />
+                <span
+                  aria-hidden="true"
+                  className="fitur-orbit-cincin absolute -inset-6 rounded-full border border-dashed border-[#8bd4b7]/70"
+                />
+                <div className="relative grid h-32 w-32 place-items-center rounded-full bg-[radial-gradient(circle_at_32%_26%,#61d0a5_0%,#2a9b6f_46%,#175c44_100%)] text-white shadow-[0_28px_55px_-28px_rgba(15,107,75,.65)] lg:h-36 lg:w-36">
+                  <div className="text-center">
+                    <span className="mx-auto grid h-9 w-9 place-items-center rounded-full bg-white text-base font-black text-[#175c44] shadow-sm">
+                      Q
+                    </span>
+                    <span className="mt-1 block text-[10px] font-bold tracking-wide">
+                      {sistem.nama}
+                    </span>
+                  </div>
                 </div>
-                <h3 className="mt-4 text-base font-bold leading-6">
-                  {f.judul}
-                </h3>
-                {/* min-h-15 = tiga baris teks 20 px; kartu yang teksnya hanya
-                    dua baris tetap memakai tinggi yang sama. */}
-                <p className="mt-1.5 line-clamp-3 min-h-15 text-pretty text-sm text-slate-600">
-                  {f.teks}
-                </p>
               </div>
             </Reveal>
-          ))}
+
+            {fiturRincian(sistem).map((f, i) => (
+              <Reveal
+                key={f.judul}
+                delay={(i % 3) * 0.08}
+                className={
+                  "h-full " +
+                  ([
+                    "lg:col-start-1 lg:row-start-1",
+                    "lg:col-start-1 lg:row-start-2",
+                    "lg:col-start-1 lg:row-start-3",
+                    "lg:col-start-3 lg:row-start-1",
+                    "lg:col-start-3 lg:row-start-2",
+                    "lg:col-start-3 lg:row-start-3",
+                  ][i] ?? "")
+                }
+              >
+                <div className="fitur-orbit-kartu group flex h-full flex-col rounded-2xl border border-[var(--border)] bg-white p-5 shadow-[0_14px_30px_-26px_rgba(15,23,42,.4)]">
+                <div className="flex items-center gap-3">
+                  <span className="fitur-orbit-ikon grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,#32b07f,#23825e)] text-white shadow-[0_8px_16px_-10px_rgba(21,125,92,.8)]">
+                    <svg
+                      width="16"
+                      height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d={f.ikon} />
+                      </svg>
+                    </span>
+                    <h3 className="text-sm font-bold leading-5">{f.judul}</h3>
+                  </div>
+                  <p className="mt-2.5 line-clamp-3 text-pretty text-[13px] leading-5 text-[var(--muted)]">
+                    {f.teks}
+                  </p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Koleksi populer — setinggi layar laptop, tint memudar ke latar */}
-
-      {/* Koleksi Buku Terpopuler */}
+      {/* Koleksi populer */}
       <KoleksiPopuler />
 
-      {/* Cara kerja — setinggi layar laptop */}
-      <section
-        id="tentang"
-        className="relative overflow-hidden bg-white px-5 py-16 sm:px-8 lg:px-10 lg:py-20"
-      >
+      {/* Cara kerja */}
+      <section id="tentang" className="relative overflow-hidden bg-[var(--card)] px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
         <div className="mx-auto max-w-6xl">
-          {/* Header */}
           <Reveal className="text-center">
-            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-teal-800">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
+            <span className="inline-flex items-center gap-2 rounded-full bg-[var(--nada-green-bg)] px-4 py-2 text-xs font-bold uppercase tracking-wide text-[var(--brand-ink)]">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 3v6" />
                 <path d="m8 5 4 4 4-4" />
                 <path d="M12 9 6 15" />
@@ -920,27 +686,18 @@ export default function LandingPage() {
               Alur Praktis 3 Menit
             </span>
 
-            {/* Judul section cara kerja: efek depth text yang sama dengan judul
-                hero/fitur/testimoni, dengan frasa penutup bergradien merek. */}
             <h2 className="teks-kedalaman judul-editorial mt-4 text-balance text-3xl leading-tight tracking-tight sm:text-4xl lg:text-[44px]">
               3 Langkah Mudah{" "}
               <span className="landing-gradient-text italic">Memulai Baca</span>
             </h2>
 
-            <p className="mx-auto mt-3 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">
+            <p className="mx-auto mt-3 max-w-3xl text-sm leading-7 text-[var(--muted)] sm:text-base">
               Seluruh proses registrasi dan peminjaman dilakukan secara digital
               tanpa berkas fisik.
             </p>
           </Reveal>
 
-          {/* Kartu langkah */}
           <div className="relative mt-12 grid grid-cols-1 gap-5 md:mt-16 md:grid-cols-3 md:gap-6">
-            {/* Garis penghubung nomor */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-[16%] right-[16%] top-14 hidden h-[3px] bg-gradient-to-r from-teal-800 via-teal-600 to-emerald-400 md:block"
-            />
-
             {[
               {
                 no: "01",
@@ -965,48 +722,19 @@ export default function LandingPage() {
               },
             ].map((langkah, i) => (
               <Reveal key={langkah.no} delay={i * 0.12} className="h-full">
-                <article className="group relative flex h-full min-h-[320px] flex-col items-center rounded-[28px] border border-slate-200/90 bg-[#f7f9f9] px-6 py-8 text-center transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:bg-white hover:shadow-[0_15px_35px_rgba(15,23,42,0.08)] sm:px-7 sm:py-9">
-                  {/* Nomor langkah */}
-                  <div
-                    className={`relative z-10 grid h-[78px] w-[78px] shrink-0 place-items-center rounded-[20px] text-2xl font-extrabold text-white shadow-[0_10px_18px_rgba(0,105,92,0.18)] transition-transform duration-300 group-hover:-translate-y-1 ${
-                      i === 0
-                        ? "bg-teal-800"
-                        : i === 1
-                          ? "bg-teal-700"
-                          : "bg-emerald-500"
-                    }`}
-                  >
+                <article className="landing-langkah group relative flex h-full min-h-[280px] flex-col items-center rounded-2xl border border-[var(--border)] bg-[var(--card)] px-6 py-8 text-center transition-all duration-300 hover:-translate-y-1 hover:border-[var(--brand)]/35 hover:shadow-[0_22px_44px_-28px_rgba(7,20,18,0.4)] sm:px-7 sm:py-9">
+                  <div className="landing-nomor relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--brand-solid)] text-base font-extrabold text-white transition-transform duration-300 group-hover:-translate-y-1">
                     {langkah.no}
                   </div>
-
-                  {/* Judul */}
-                  <h3 className="mt-7 text-lg font-bold leading-snug tracking-tight text-slate-950 sm:text-xl">
+                  <h3 className="mt-7 text-lg font-bold leading-snug tracking-tight text-[var(--foreground)] sm:text-xl">
                     {langkah.judul}
                   </h3>
-
-                  {/* Deskripsi */}
-                  <p className="mt-3 max-w-sm text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+                  <p className="mt-3 max-w-sm text-sm leading-6 text-[var(--muted)] sm:text-base sm:leading-7">
                     {langkah.teks}
                   </p>
-
-                  {/* Tombol */}
-                  <Link
-                    href={langkah.href}
-                    className="mt-auto inline-flex items-center gap-2 pt-5 text-sm font-bold text-teal-800 transition-colors hover:text-emerald-500"
-                  >
+                  <Link href={langkah.href} className="mt-auto inline-flex items-center gap-2 pt-5 text-sm font-bold text-[var(--brand-ink)] transition-colors hover:text-emerald-500">
                     {langkah.tombol}
-                    <svg
-                      width="17"
-                      height="17"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                      className="transition-transform duration-200 group-hover:translate-x-1"
-                    >
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">
                       <path d="M5 12h14" />
                       <path d="m12 5 7 7-7 7" />
                     </svg>
@@ -1018,430 +746,243 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* JAM LAYANAN & ATURAN PEMINJAMAN */}
-      <section
-        id="layanan"
-        className="relative overflow-hidden bg-white px-5 py-16 sm:px-8 lg:px-10 lg:py-20"
-      >
-        <div className="mx-auto max-w-6xl">
-          {/* Header section */}
-          <Reveal className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-teal-800">
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 6v6l4 2" />
-              </svg>
-              Informasi Perpustakaan
-            </span>
+      {/* Jam layanan & aturan */}
+      <section id="layanan" className="relative px-5 py-20 sm:px-8 lg:py-24">
+        <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-2">
+          <Reveal className="h-full">
+            <article className="flex h-full flex-col rounded-[28px] bg-[#dbf1e6] p-7 sm:p-9">
+              <span className="label-bagian">Jam Layanan</span>
+              <h2 className="mt-2 text-balance text-3xl font-extrabold tracking-[-0.035em] text-[var(--foreground)] sm:text-[34px]">
+                Kapan kami buka
+              </h2>
 
-            {/* Efek depth text yang sama; isi huruf putih diatur kelas
-                teks-kedalaman sehingga warna gelap lama tidak dipakai lagi. */}
-            <h2 className="teks-kedalaman judul-editorial mt-7 text-balance text-3xl leading-tight tracking-tight sm:text-4xl lg:text-[44px]">
-              <span className="landing-gradient-text italic">Jam Layanan</span>{" "}
-              &amp; Aturan Peminjaman
-            </h2>
+              <div className="mt-7 space-y-3">
+                {[
+                  { hari: "Senin – Jumat", waktu: "08.00 – 16.00 WIB" },
+                  { hari: "Sabtu", waktu: "08.00 – 12.00 WIB" },
+                  { hari: "Minggu", waktu: "Tutup" },
+                ].map((jadwal) => (
+                  <div
+                    key={jadwal.hari}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-5 py-4 shadow-[0_10px_24px_-22px_rgba(7,20,18,.35)]"
+                  >
+                    <span className="text-sm font-bold text-[var(--foreground)]">
+                      {jadwal.hari}
+                    </span>
+                    <span
+                      className={
+                        "rounded-full px-3 py-1.5 text-[11px] font-bold " +
+                        (jadwal.waktu === "Tutup"
+                          ? "bg-[var(--fill)] text-[var(--muted)]"
+                          : "bg-[#d5efe2] text-[#136b4e]")
+                      }
+                    >
+                      {jadwal.waktu}
+                    </span>
+                  </div>
+                ))}
+              </div>
 
-            <p className="mt-5 max-w-xl text-sm leading-7 text-slate-600 sm:text-base">
-              Ketahui jadwal operasional dan ketentuan peminjaman agar
-              pengalaman menggunakan layanan perpustakaan menjadi lebih mudah
-              dan nyaman.
-            </p>
+              <p className="mt-auto pt-6 text-xs leading-6 text-[#4c6b60]">
+                Jadwal dapat berubah mengikuti kebijakan dan kegiatan operasional
+                perpustakaan.
+              </p>
+            </article>
           </Reveal>
 
-          {/* Konten dua kolom */}
-          <div className="mt-10 grid gap-6 lg:grid-cols-2">
-            {/* Jam layanan */}
-            <Reveal delay={0.1} className="h-full">
-              <article className="h-full rounded-[28px] border border-slate-200/90 bg-[#f7faf9] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:bg-white hover:shadow-[0_15px_35px_rgba(15,23,42,0.07)] sm:p-8">
-                <div className="flex items-center gap-4">
-                  <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-teal-800 text-white shadow-[0_8px_18px_rgba(0,105,92,0.16)]">
-                    <svg
-                      width="26"
-                      height="26"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="M12 6v6l4 2" />
-                    </svg>
-                  </div>
+          <Reveal delay={0.1} className="h-full">
+            <article className="flex h-full flex-col rounded-[28px] border border-[#e3efe9] bg-white p-7 shadow-[0_22px_48px_-38px_rgba(7,20,18,.4)] sm:p-9">
+              <span className="label-bagian">Aturan Peminjaman</span>
+              <h2 className="mt-2 text-balance text-3xl font-extrabold tracking-[-0.035em] text-[var(--foreground)] sm:text-[34px]">
+                Singkat dan jelas
+              </h2>
 
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-950">
-                      Jam Operasional
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Jadwal layanan perpustakaan
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-8 space-y-3">
-                  {[
-                    { hari: "Senin – Jumat", waktu: "08.00 – 16.00 WIB" },
-                    { hari: "Sabtu", waktu: "08.00 – 12.00 WIB" },
-                    { hari: "Minggu", waktu: "Tutup" },
-                  ].map((jadwal) => (
-                    <div
-                      key={jadwal.hari}
-                      className="kaca flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4"
-                    >
-                      <span className="text-sm font-semibold text-slate-700">
-                        {jadwal.hari}
-                      </span>
-
-                      <span
-                        className={`rounded-full px-3 py-1.5 text-xs font-bold ${
-                          jadwal.waktu === "Tutup"
-                            ? "bg-slate-100 text-slate-500"
-                            : "bg-emerald-50 text-teal-800"
-                        }`}
-                      >
-                        {jadwal.waktu}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="kaca mt-6 flex items-start gap-3 rounded-2xl border p-4">
-                  <svg
-                    className="mt-0.5 shrink-0 text-teal-800"
-                    width="19"
-                    height="19"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+              <div className="mt-6">
+                {[
+                  {
+                    nomor: "01",
+                    judul: "Terdaftar sebagai anggota",
+                    deskripsi:
+                      "Wajib punya akun anggota aktif untuk mengajukan peminjaman.",
+                  },
+                  {
+                    nomor: "02",
+                    judul: "Durasi peminjaman",
+                    deskripsi: `Masa peminjaman berlaku ${sistem.lamaPinjam} hari.`,
+                  },
+                  {
+                    nomor: "03",
+                    judul: "Pengembalian buku",
+                    deskripsi:
+                      "Kembalikan sesuai tanggal jatuh tempo pada akun anggota.",
+                  },
+                  {
+                    nomor: "04",
+                    judul: "Denda keterlambatan",
+                    deskripsi: `${rupiahRb(sistem.dendaPerHari)} per hari untuk setiap keterlambatan.`,
+                  },
+                ].map((aturan) => (
+                  <div
+                    key={aturan.nomor}
+                    className="flex items-start gap-3.5 border-b border-[#eef4f0] py-3.5 last:border-b-0"
                   >
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M12 16v-4M12 8h.01" />
-                  </svg>
-
-                  <p className="text-xs leading-6 text-slate-600">
-                    Jadwal dapat berubah mengikuti kebijakan dan kegiatan
-                    operasional perpustakaan.
-                  </p>
-                </div>
-              </article>
-            </Reveal>
-
-            {/* Aturan peminjaman */}
-            <Reveal delay={0.2} className="h-full">
-              <article className="h-full rounded-[28px] border border-slate-200/90 bg-[#f7faf9] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:bg-white hover:shadow-[0_15px_35px_rgba(15,23,42,0.07)] sm:p-8">
-                <div className="flex items-center gap-4">
-                  <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-teal-800 text-white shadow-[0_8px_18px_rgba(0,105,92,0.16)]">
-                    <svg
-                      width="26"
-                      height="26"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
-                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
-                    </svg>
-                  </div>
-
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-950">
-                      Aturan Peminjaman
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Ketentuan penggunaan koleksi
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-8 space-y-5">
-                  {[
-                    {
-                      nomor: "01",
-                      judul: "Terdaftar sebagai anggota",
-                      deskripsi:
-                        "Pengguna harus memiliki akun anggota yang aktif untuk mengajukan peminjaman.",
-                    },
-                    {
-                      nomor: "02",
-                      judul: "Durasi peminjaman",
-                      deskripsi: `Masa peminjaman buku berlaku selama ${sistem.lamaPinjam} hari.`,
-                    },
-                    {
-                      nomor: "03",
-                      judul: "Pengembalian buku",
-                      deskripsi:
-                        "Buku harus dikembalikan sesuai tanggal jatuh tempo yang tercantum pada akun anggota.",
-                    },
-                    {
-                      nomor: "04",
-                      judul: "Denda keterlambatan",
-                      deskripsi: `${rupiahRb(sistem.dendaPerHari)} per hari untuk setiap keterlambatan pengembalian buku.`,
-                    },
-                  ].map((aturan) => (
-                    <div key={aturan.nomor} className="flex items-start gap-4">
-                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-xs font-extrabold text-teal-800">
-                        {aturan.nomor}
-                      </div>
-
-                      <div className="min-w-0 flex-1 border-b border-slate-200/80 pb-4">
-                        <h4 className="text-sm font-bold text-slate-900">
-                          {aturan.judul}
-                        </h4>
-                        <p className="mt-1.5 text-sm leading-6 text-slate-600">
-                          {aturan.deskripsi}
-                        </p>
-                      </div>
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#32b07f] text-[10px] font-extrabold text-white">
+                      {aturan.nomor}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-[13px] font-bold text-[var(--foreground)]">
+                        {aturan.judul}
+                      </h3>
+                      <p className="mt-0.5 text-xs leading-5 text-[var(--muted)]">
+                        {aturan.deskripsi}
+                      </p>
                     </div>
-                  ))}
-                </div>
-
-                <Link
-                  href="/login"
-                  className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-800 px-5 py-3.5 text-sm font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-teal-700 hover:shadow-lg"
-                >
-                  Mulai Peminjaman
-                  <svg
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M5 12h14" />
-                    <path d="m12 5 7 7-7 7" />
-                  </svg>
-                </Link>
-              </article>
-            </Reveal>
-          </div>
+                  </div>
+                ))}
+              </div>
+            </article>
+          </Reveal>
         </div>
       </section>
 
-      {/* Testimoni — setinggi layar laptop, tint memudar ke latar */}
-      <section id="testimoni" className="relative bg-white">
-        <div className="min-h-[100svh] w-full max-w-6xl mx-auto px-5 py-20 flex flex-col justify-center">
-          <Reveal className="relative z-10 max-w-2xl">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)]">
-              Testimoni
-            </span>
-            {/* Sama seperti judul hero dan fitur: isi huruf putih dengan sisi
-                kedalaman bertangga, frasa penutup memakai gradien merek. */}
-            <h2 className="teks-kedalaman judul-editorial mt-2 text-balance text-3xl tracking-tight lg:text-4xl">
-              Kata mereka yang{" "}
-              <span className="landing-gradient-text italic">sudah memakai</span>
-            </h2>
-          </Reveal>
-          {/* Deret ulasan; key + anim-naik membuat kartu fade-up ulang
-              setiap grup berganti (rotasi berkala — lihat state halTestimoni). */}
+      {/* Testimoni */}
+      <section id="testimoni" className="relative">
+        <div className="mx-auto w-full max-w-6xl px-5 pb-14 pt-4 sm:px-8 sm:pb-16 sm:pt-8">
           <div
-            key={halTestimoni}
-            className="mt-10 grid md:grid-cols-3 gap-5"
             onMouseEnter={() => (testimoniDijeda.current = true)}
             onMouseLeave={() => (testimoniDijeda.current = false)}
           >
-            {TESTIMONI.slice(halTestimoni * 3, halTestimoni * 3 + 3).map(
-              (t, i) => (
-                <Reveal key={t.nama} delay={i * 0.1}>
-                  <figure
-                    className={`card card-raised relative z-10 h-full p-6 pt-9 anim-naik anim-naik-${i + 1}`}
+            {TESTIMONI[halTestimoni] && (
+              <Reveal key={halTestimoni} className="relative z-10">
+                <figure className="landing-testimoni relative overflow-hidden rounded-[28px] border border-[#e6f0ea] bg-white p-7 shadow-[0_24px_55px_-45px_rgba(7,20,18,.4)] sm:p-10">
+                  <svg
+                    className="text-[#b8e9d4]"
+                    width="52"
+                    height="38"
+                    viewBox="0 0 52 38"
+                    fill="currentColor"
+                    aria-hidden="true"
                   >
-                    <svg
-                      aria-hidden
-                      className="absolute -top-3 left-6 h-10 w-10 rotate-6 text-[var(--brand-ink)]/15"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                    >
-                      <path d="M7.5 5C5 5 3 7 3 9.5S5 14 7.5 14c.4 0 .8 0 1.1-.1-.6 2-2.3 3.6-4.4 4.1l.7 1.5c3.9-1 6.6-4.6 6.6-9V9.5C11.5 7 9.5 5 7.5 5zm11 0C16 5 14 7 14 9.5s2 4.5 4.5 4.5c.4 0 .8 0 1.1-.1-.6 2-2.3 3.6-4.4 4.1l.7 1.5c3.9-1 6.6-4.6 6.6-9V9.5C22.5 7 20.5 5 18.5 5z" />
-                    </svg>
-                    <div className="flex gap-0.5 text-amber-400">
-                      {[0, 1, 2, 3, 4].map((s) => (
-                        <svg
-                          key={s}
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                        >
-                          <path d="M12 2l3 6.5 7 .9-5 4.8 1.3 7L12 17.8 5.4 21.2 6.7 14.2 1.7 9.4l7-.9L12 2z" />
-                        </svg>
-                      ))}
-                    </div>
-                    <blockquote className="mt-3 text-sm text-slate-600">
-                      “{t.isi}”
-                    </blockquote>
-                    <figcaption className="mt-4 flex items-center gap-3">
-                      <div
-                        className="h-10 w-10 rounded-full text-white grid place-items-center font-bold"
-                        style={grad(i)}
-                      >
-                        {t.nama.charAt(0)}
-                      </div>
-                      <div>
-                        <div className="text-sm font-semibold">{t.nama}</div>
-                        <div className="text-xs text-[var(--muted)]">
-                          {t.peran}
-                        </div>
-                      </div>
-                    </figcaption>
-                  </figure>
-                </Reveal>
-              ),
-            )}
-          </div>
+                    <path d="M0 38V21C0 9.4 6.2 2 18.6 0l2.4 6.2C13.7 8.5 10.2 12.4 10.4 17H20v21H0Zm29 0V21C29 9.4 35.2 2 47.6 0l2.4 6.2C42.7 8.5 39.2 12.4 39.4 17H49v21H29Z" />
+                  </svg>
 
-          {/* Titik penunjuk grup testimoni — klik untuk memilih langsung. */}
-          <div className="mt-7 flex items-center justify-center gap-2">
-            {Array.from({ length: JUMLAH_HAL_TESTIMONI }, (_, h) => (
-              <button
-                key={h}
-                type="button"
-                aria-current={h === halTestimoni ? "true" : undefined}
-                aria-label={`Tampilkan testimoni kelompok ${h + 1}`}
-                onClick={() => setHalTestimoni(h)}
-                className={`h-2 rounded-full transition-all duration-300 ${
-                  h === halTestimoni
-                    ? "w-6 bg-[var(--brand)]"
-                    : "w-2 bg-[var(--brand)]/30 hover:bg-[var(--brand)]/60"
-                }`}
-              />
-            ))}
+                  <div className="mt-3 flex gap-1 text-[#f2b544]">
+                    {[0, 1, 2, 3, 4].map((bintang) => (
+                      <svg key={bintang} width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 2l3 6.5 7 .9-5 4.8 1.3 7L12 17.8 5.4 21.2 6.7 14.2 1.7 9.4l7-.9L12 2z" />
+                      </svg>
+                    ))}
+                  </div>
+
+                  <blockquote className="mt-4 max-w-3xl text-pretty text-xl font-bold leading-[1.4] tracking-[-0.015em] text-[var(--foreground)] sm:text-2xl lg:text-[26px]">
+                    {TESTIMONI[halTestimoni].isi}
+                  </blockquote>
+
+                  <figcaption className="mt-7 flex items-center gap-3">
+                    <div className="grid h-11 w-11 place-items-center rounded-full bg-[#32b07f] text-sm font-bold text-white">
+                      {TESTIMONI[halTestimoni].nama.charAt(0)}
+                    </div>
+                    <div>
+                      <div className="text-[13px] font-bold leading-5 text-[var(--foreground)]">
+                        {TESTIMONI[halTestimoni].nama}
+                      </div>
+                      <div className="text-[11px] leading-5 text-[var(--muted)]">
+                        {TESTIMONI[halTestimoni].peran}
+                      </div>
+                    </div>
+                  </figcaption>
+
+                  <div className="mt-7 flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label="Testimoni sebelumnya"
+                      onClick={() =>
+                        setHalTestimoni(
+                          (h) => (h - 1 + JUMLAH_HAL_TESTIMONI) % JUMLAH_HAL_TESTIMONI,
+                        )
+                      }
+                      className="grid h-9 w-9 place-items-center rounded-full bg-[#dbf1e6] text-[#0b3a2d] transition-colors hover:bg-[#c9ead9]"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M19 12H5M11 6l-6 6 6 6" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Testimoni berikutnya"
+                      onClick={() =>
+                        setHalTestimoni((h) => (h + 1) % JUMLAH_HAL_TESTIMONI)
+                      }
+                      className="grid h-9 w-9 place-items-center rounded-full bg-[#0b3a2d] text-white transition-colors hover:bg-[#155743]"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                      </svg>
+                    </button>
+                    <span className="ml-1 text-[11px] font-medium text-[var(--muted)]">
+                      {halTestimoni + 1} / {JUMLAH_HAL_TESTIMONI}
+                    </span>
+                  </div>
+                </figure>
+              </Reveal>
+            )}
           </div>
         </div>
       </section>
 
-      {/* FAQ — Redesign dua kolom */}
-      <section
-        id="faq"
-        className="relative overflow-hidden landing-faq-section px-5 py-16 sm:px-8 lg:px-10 lg:py-20"
-      >
-        <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.25fr)] lg:gap-14">
-          {/* Kolom kiri: informasi FAQ */}
+      {/* FAQ */}
+      <section id="faq" className="relative px-5 pb-16 pt-4 sm:px-8 sm:pb-20 lg:px-10 lg:pt-8">
+        <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.15fr)] lg:gap-16">
           <Reveal>
-            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-teal-800">
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
-                <path d="M12 17h.01" />
-              </svg>
-              Tanya Jawab
-            </span>
+            <span className="label-bagian">Tanya Jawab</span>
 
-            {/* Efek depth text yang sama; warna teks gelap lama dilepas karena
-                isi huruf kini diatur putih oleh kelas teks-kedalaman. */}
-            <h2 className="teks-kedalaman judul-editorial mt-7 max-w-lg text-balance text-3xl leading-tight tracking-tight sm:text-4xl lg:text-[44px]">
-              Pertanyaan yang{" "}
-              <span className="landing-gradient-text italic">Sering Diajukan</span>
+            <h2 className="mt-3 max-w-sm text-balance text-4xl font-extrabold leading-[1.05] tracking-[-0.045em] sm:text-[44px]">
+              Masih{" "}
+              <span className="bg-[linear-gradient(180deg,transparent_60%,#b7e7d1_60%,#b7e7d1_94%,transparent_94%)] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
+                bingung?
+              </span>
             </h2>
 
-            <p className="mt-5 max-w-lg text-sm leading-7 text-slate-600 sm:text-base">
-              Temukan jawaban cepat seputar durasi pinjam, hak akses anggota,
-              serta petunjuk membaca buku secara offline tanpa koneksi internet.
+            <p className="mt-4 max-w-sm text-sm leading-7 text-[var(--muted)]">
+              Jawaban cepat seputar durasi pinjam, hak akses anggota, dan
+              keamanan data.
             </p>
 
-            {/* Kartu bantuan */}
-            <div className="mt-7 rounded-[28px] border border-teal-800/20 bg-[#f7faf9] p-5 sm:p-7">
-              <div className="flex items-center gap-3.5">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-teal-800 text-white shadow-sm">
-                  <svg
-                    width="25"
-                    height="25"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M3 13v-2a9 9 0 0 1 18 0v2" />
-                    <path d="M5 12H3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v-7H5z" />
-                    <path d="M19 12h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3v-7h1z" />
-                    <path d="M9 19h6" />
-                    <circle cx="12" cy="10" r="3" />
-                  </svg>
-                </div>
-
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    Butuh Bantuan Lain?
-                  </h3>
-                  <p className="mt-0.5 text-sm leading-6 text-slate-500">
-                    Tim pustakawan kami siap membantu Anda.
-                  </p>
-                </div>
-              </div>
-
-              <Link
-                href="/kontak"
-                className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm transition-all duration-200 hover:border-teal-700/30 hover:bg-emerald-50 hover:text-teal-800"
-              >
-                Hubungi Tim Layanan
-              </Link>
-            </div>
+            <Link
+              href="/kontak"
+              className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#32b07f] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2a9b6f]"
+            >
+              Hubungi tim layanan
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </Link>
           </Reveal>
 
-          {/* Kolom kanan: daftar pertanyaan */}
           <Reveal delay={0.1} className="w-full space-y-3">
             {faqRincian(sistem).map((f, i) => (
               <details
                 key={f.q}
                 open={i === 0}
-                className="group overflow-hidden rounded-[20px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-300 open:bg-[#fcfdfd] hover:border-slate-300 hover:shadow-md"
+                className="landing-faq-item group overflow-hidden rounded-[20px] border border-[#e6f0ea] bg-white shadow-[0_14px_30px_-30px_rgba(7,20,18,.35)] transition-colors [&[open]]:border-transparent [&[open]]:bg-[#dbf1e6] [&[open]]:shadow-none"
               >
-                <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-5 sm:px-6 [&::-webkit-details-marker]:hidden">
-                  <span className="flex-1 text-sm font-bold leading-6 text-slate-900 sm:text-base">
+                <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
+                  <span className="flex-1 text-[13px] font-bold leading-5 text-[var(--foreground)] sm:text-sm">
                     {f.q}
                   </span>
-
-                  <span className="grid h-7 w-7 shrink-0 place-items-center text-teal-800 transition-transform duration-300 group-open:rotate-180">
-                    <svg
-                      width="19"
-                      height="19"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="m7 10 5 5 5-5" />
+                  <span className="grid h-6 w-6 shrink-0 place-items-center text-[var(--foreground)]">
+                    <svg className="group-open:hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    <svg className="hidden group-open:block" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" />
                     </svg>
                   </span>
                 </summary>
-
-                <div className="border-t border-slate-100 px-5 py-4 sm:px-6">
-                  <p className="text-sm leading-7 text-slate-600">{f.a}</p>
+                <div className="px-5 pb-4">
+                  <p className="text-xs leading-6 text-[#3d6357] sm:text-[13px]">
+                    {f.a}
+                  </p>
                 </div>
               </details>
             ))}
@@ -1449,365 +990,199 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Footer — hijau tua (grad-footer, turunan cta-1/cta-2) sesuai rancangan:
-          brand, kolom Navigasi, Hubungi Kami, Newsletter + baris legal. */}
-
-      {/* FOOTER PUSTAKAKU */}
-      <footer className="relative overflow-hidden bg-emerald-950 text-white">
-        {/* Dekorasi latar */}
-        <div
-          aria-hidden="true"
-          className="pola-grid pointer-events-none absolute inset-0 opacity-20"
-        />
-
-        <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-0 h-72 w-72 rounded-full bg-teal-400/10 blur-3xl" />
-
-        <div className="relative mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-14">
-          {/* Konten utama */}
-          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-            {/* Brand */}
-            <div>
-              <Link
-                href="/"
-                className="inline-flex items-center gap-3"
-                aria-label="PustakaKu - Beranda"
-              >
-                <div className="grid h-12 w-12 place-items-center rounded-2xl border border-white/15 bg-white/10 text-emerald-100 shadow-lg backdrop-blur">
-                  <svg
-                    width="25"
-                    height="25"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d={IKON_BUKU} />
-                  </svg>
-                </div>
-
-                <div>
-                  <div className="text-xl font-bold tracking-tight">
-                    {sistem.nama}
-                  </div>
-                  <div className="mt-0.5 text-xs text-emerald-100/70">
-                    {sistem.tagline}
-                  </div>
-                </div>
-              </Link>
-
-              <p className="mt-5 max-w-xs text-sm leading-7 text-emerald-50/70">
-                Temukan, jelajahi, dan nikmati berbagai koleksi bacaan dalam
-                satu tempat. Mulai perjalanan literasi kamu bersama PustakaKu.
-              </p>
-
-              <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-300/15 bg-white/5 px-3 py-2 text-xs text-emerald-100/80">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                Teman membaca setiap hari
-              </div>
-            </div>
-
-            {/* Navigasi */}
-            <div>
-              <h3 className="text-sm font-bold uppercase tracking-widest text-emerald-200">
-                Navigasi
-              </h3>
-
-              <ul className="mt-5 space-y-3">
-                {NAVLINK.map((n) => {
-                  const id = n.href.split("#")[1] ?? null;
-
-                  return (
-                    <li key={n.label}>
-                      <Link
-                        href={n.href}
-                        onClick={id ? (e) => keSection(e, id) : undefined}
-                        className="group inline-flex items-center gap-2 text-sm text-white/70 transition-colors hover:text-white"
-                      >
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/50 transition-colors group-hover:bg-emerald-300" />
-                        {n.label}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            {/* Hubungi Kami */}
-            <div>
-              <h3 className="text-sm font-bold uppercase tracking-widest text-emerald-200">
-                Hubungi Kami
-              </h3>
-
-              <ul className="mt-5 space-y-4 text-sm text-white/70">
-                <li className="flex items-start gap-3">
-                  <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/5 text-emerald-200">
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-                      <circle cx="12" cy="10" r="2.5" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className="font-medium text-white">Alamat</p>
-                    <p className="mt-1 leading-6">
-                      Jl. Cihampelas No. 15, Bandung
-                    </p>
-                  </div>
-                </li>
-
-                <li className="flex items-start gap-3">
-                  <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/5 text-emerald-200">
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 8.9a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.8 2.1Z" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className="font-medium text-white">Telepon</p>
-                    <a
-                      href="tel:+62221234567"
-                      className="mt-1 block transition-colors hover:text-emerald-300"
-                    >
-                      (022) 123-4567
-                    </a>
-                  </div>
-                </li>
-
-                <li className="flex items-start gap-3">
-                  <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/5 text-emerald-200">
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect x="3" y="5" width="18" height="14" rx="2" />
-                      <path d="m3 7 9 6 9-6" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className="font-medium text-white">Email</p>
-                    <a
-                      href="mailto:info@pustakaku.id"
-                      className="mt-1 block break-all transition-colors hover:text-emerald-300"
-                    >
-                      info@pustakaku.id
-                    </a>
-                  </div>
-                </li>
-              </ul>
-            </div>
-
-            {/* Newsletter dan media sosial */}
-            <div>
-              <h3 className="text-sm font-bold uppercase tracking-widest text-emerald-200">
-                Newsletter
-              </h3>
-
-              <p className="mt-5 text-sm leading-6 text-white/70">
-                Dapatkan informasi terbaru seputar koleksi buku dan aktivitas
-                literasi PustakaKu.
-              </p>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-
-                  if (!emailLangganan.includes("@")) return;
-
-                  setLanggananTerkirim(true);
-                  setEmailLangganan("");
-                }}
-                className="mt-4 flex items-center gap-2 rounded-xl border border-white/10 bg-white p-1.5 shadow-lg"
-              >
-                <label htmlFor="email-langganan" className="sr-only">
-                  Alamat email
-                </label>
-
-                <input
-                  id="email-langganan"
-                  type="email"
-                  required
-                  placeholder="Alamat email Anda"
-                  value={emailLangganan}
-                  onChange={(e) => {
-                    setEmailLangganan(e.target.value);
-                    setLanggananTerkirim(false);
-                  }}
-                  className="min-w-0 flex-1 border-0 bg-transparent px-2 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400"
-                />
-
-                <button
-                  type="submit"
-                  aria-label="Daftar newsletter"
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-emerald-700 text-white transition-colors hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m22 2-7 20-4-9-9-4Z" />
-                    <path d="M22 2 11 13" />
-                  </svg>
-                </button>
-              </form>
-
-              {langgananTerkirim && (
-                <p
-                  role="status"
-                  className="mt-3 text-xs leading-5 text-emerald-200"
-                >
-                  Terima kasih! Formulir newsletter berhasil dikirim.
-                </p>
-              )}
-
-              <h4 className="mt-6 text-xs font-semibold uppercase tracking-wider text-white/60">
-                Ikuti Kami
-              </h4>
-
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {SOSIAL.filter((s) => s.href).map((s) => {
-                  // Tautan eksternal dibuka di tab baru; mailto/tel tetap di tab yang sama.
-                  const eksternal = s.href!.startsWith("http");
-                  return (
-                    <a
-                      key={s.label}
-                      href={s.href!}
-                      {...(eksternal
-                        ? { target: "_blank", rel: "noreferrer noopener" }
-                        : {})}
-                      aria-label={s.label}
-                      title={s.label}
-                      className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/75 transition-all hover:-translate-y-0.5 hover:border-emerald-300/40 hover:bg-emerald-500/15 hover:text-white"
-                    >
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        aria-hidden="true"
-                      >
-                        <path d={s.d} />
-                      </svg>
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
+      {/* Footer */}
+      <footer className="relative px-3 pb-8 pt-8 sm:px-6 lg:px-8">
+        <div className="landing-footer-kartu relative mx-auto max-w-[1240px] overflow-hidden rounded-[1.75rem] bg-[linear-gradient(135deg,#58cd9d_0%,#4bc591_45%,#3fbe8a_100%)] text-[#0d4634] shadow-[0_32px_70px_-42px_rgba(9,70,51,0.6)] ring-1 ring-white/40 sm:rounded-[2.25rem]">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 select-none text-center">
+            <span className="block translate-y-[0.24em] whitespace-nowrap text-[clamp(5rem,15vw,11.5rem)] font-black leading-[0.78] tracking-[-0.055em] text-white/25">
+              {sistem.nama}
+            </span>
           </div>
 
-          {/* Copyright */}
-          <div className="mt-12 border-t border-white/10 pt-6">
-            <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
-              <p className="text-xs leading-5 text-white/55">
-                © {new Date().getFullYear()} {sistem.nama}. Seluruh hak cipta
-                dilindungi.
+          <div className="relative z-10 mx-auto max-w-6xl px-6 pt-10 sm:px-8 lg:px-10 lg:pt-12">
+            <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.75fr_1.05fr_1.1fr] lg:gap-8">
+              <div>
+                <Link href="/" className="inline-flex items-center gap-3" aria-label="PustakaKu - Beranda">
+                  <span aria-hidden="true" className="lambang-merek lambang-merek--besar lambang-merek--gelap">
+                    <span className="lambang-merek-q">Q</span>
+                  </span>
+                  <div>
+                    <div className="text-xl font-bold tracking-tight text-[#0b3a2d]">{sistem.nama}</div>
+                    <div className="mt-0.5 text-xs font-medium text-[#0d4634]/70">{sistem.tagline}</div>
+                  </div>
+                </Link>
+
+                <p className="mt-5 max-w-xs text-sm leading-7 text-[#0d4634]/80">
+                  Temukan, jelajahi, dan nikmati berbagai koleksi bacaan dalam
+                  satu tempat. Mulai perjalanan literasi kamu bersama PustakaKu.
+                </p>
+
+                <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/45 bg-white/35 px-3 py-2 text-xs font-medium text-[#0b3a2d]">
+                  <span className="h-2 w-2 rounded-full bg-[#0b3a2d]" />
+                  Teman membaca setiap hari
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#0b3a2d]/75">Navigasi</h3>
+                <ul className="mt-5 space-y-3">
+                  {NAVLINK.map((n) => {
+                    const id = n.href.split("#")[1] ?? null;
+                    return (
+                      <li key={n.label}>
+                        <Link href={n.href} onClick={id ? (e) => keSection(e, id) : undefined} className="text-sm font-medium text-[#0d4634]/85 transition-colors hover:text-[#0b3a2d]">
+                          {n.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#0b3a2d]/75">Hubungi Kami</h3>
+                <ul className="mt-5 space-y-4 text-sm">
+                  <li className="flex items-start gap-3">
+                    <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/85 text-[#16724f] shadow-sm">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                        <circle cx="12" cy="10" r="2.5" />
+                      </svg>
+                    </span>
+                    <div>
+                      <p className="font-semibold text-[#0b3a2d]">Alamat</p>
+                      <p className="mt-0.5 leading-6 text-[#0d4634]/80">Jl. Cihampelas No. 15, Bandung</p>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/85 text-[#16724f] shadow-sm">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 8.9a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.8 2.1Z" />
+                      </svg>
+                    </span>
+                    <div>
+                      <p className="font-semibold text-[#0b3a2d]">Telepon</p>
+                      <a href="tel:+62221234567" className="mt-0.5 block text-[#0d4634]/85 transition-colors hover:text-[#0b3a2d]">(022) 123-4567</a>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/85 text-[#16724f] shadow-sm">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="14" rx="2" />
+                        <path d="m3 7 9 6 9-6" />
+                      </svg>
+                    </span>
+                    <div>
+                      <p className="font-semibold text-[#0b3a2d]">Email</p>
+                      <a href="mailto:info@pustakaku.id" className="mt-0.5 block break-all text-[#0d4634]/85 transition-colors hover:text-[#0b3a2d]">info@pustakaku.id</a>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#0b3a2d]/75">Newsletter</h3>
+                <p className="mt-5 text-sm leading-6 text-[#0d4634]/80">
+                  Dapatkan informasi terbaru seputar koleksi buku dan aktivitas
+                  literasi PustakaKu.
+                </p>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!emailLangganan.includes("@")) return;
+                    setLanggananTerkirim(true);
+                    setEmailLangganan("");
+                  }}
+                  className="landing-newsletter mt-4 flex items-center gap-2 rounded-full bg-white p-1.5"
+                >
+                  <label htmlFor="email-langganan" className="sr-only">Alamat email</label>
+                  <input
+                    id="email-langganan"
+                    type="email"
+                    required
+                    placeholder="Alamat email Anda"
+                    value={emailLangganan}
+                    onChange={(e) => {
+                      setEmailLangganan(e.target.value);
+                      setLanggananTerkirim(false);
+                    }}
+                    className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-sm text-[#0b3a2d] outline-none placeholder:text-[#0d4634]/45"
+                  />
+                  <button type="submit" aria-label="Daftar newsletter" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#0b3a2d] text-white transition-colors hover:bg-[#123f31]">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="m22 2-7 20-4-9-9-4Z" />
+                      <path d="M22 2 11 13" />
+                    </svg>
+                  </button>
+                </form>
+
+                {langgananTerkirim && (
+                  <p role="status" className="mt-3 text-xs leading-5 text-[#0b3a2d]">
+                    Terima kasih! Formulir newsletter berhasil dikirim.
+                  </p>
+                )}
+
+                <h4 className="mt-6 text-[11px] font-bold uppercase tracking-[0.18em] text-[#0b3a2d]/75">Ikuti Kami</h4>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {SOSIAL.filter((s) => s.href).map((s) => {
+                    const eksternal = s.href!.startsWith("http");
+                    return (
+                      <a
+                        key={s.label}
+                        href={s.href!}
+                        {...(eksternal ? { target: "_blank", rel: "noreferrer noopener" } : {})}
+                        aria-label={s.label}
+                        title={s.label}
+                        className="grid h-10 w-10 place-items-center rounded-full bg-white/55 text-[#12604a] ring-1 ring-white/60 transition-all hover:-translate-y-0.5 hover:bg-white hover:text-[#0b3a2d]"
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d={s.d} />
+                        </svg>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-[#0b3a2d]/15 pb-32 pt-5 text-center sm:flex-row sm:text-left lg:pb-36">
+              <p className="text-xs leading-5 text-[#0d4634]/75">
+                © {new Date().getFullYear()} {sistem.nama}. Seluruh hak cipta dilindungi.
               </p>
-
-              <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-white/60">
-                <Link
-                  href="/kebijakan-privasi"
-                  className="transition-colors hover:text-emerald-200"
-                >
-                  Kebijakan Privasi
-                </Link>
-
-                <span aria-hidden="true" className="text-white/25">
-                  •
-                </span>
-
-                <Link
-                  href="/syarat-ketentuan"
-                  className="transition-colors hover:text-emerald-200"
-                >
-                  Syarat &amp; Ketentuan
-                </Link>
+              <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[#0d4634]/75">
+                <Link href="/kebijakan-privasi" className="transition-colors hover:text-[#0b3a2d]">Kebijakan Privasi</Link>
+                <span aria-hidden="true" className="text-[#0b3a2d]/30">•</span>
+                <Link href="/syarat-ketentuan" className="transition-colors hover:text-[#0b3a2d]">Syarat &amp; Ketentuan</Link>
               </div>
             </div>
           </div>
         </div>
       </footer>
 
-      {/* Tombol kembali ke atas — muncul setelah digulir (lihat rancangan). */}
       {tampilKeAtas && (
         <button
           type="button"
           onClick={() => {
-            // Animasi gulir manual (rAF): behavior:"smooth" bawaan browser
-            // tidak selalu andal di semua webview — ini bekerja di mana pun
-            // dan tetap melompat langsung bila pengguna meminta kurang gerak.
             const total = document.documentElement.scrollTop;
-            if (
-              total <= 0 ||
-              window.matchMedia("(prefers-reduced-motion: reduce)").matches
-            ) {
-              document.documentElement.scrollTo({
-                top: 0,
-                behavior: "instant",
-              });
+            if (total <= 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              document.documentElement.scrollTo({ top: 0, behavior: "instant" });
               return;
             }
             const mulai = performance.now();
             const durasi = 600;
             const gerak = (kini: number) => {
               const t = Math.min(1, (kini - mulai) / durasi);
-              const easing = 1 - Math.pow(1 - t, 3); // easeOutCubic
-              document.documentElement.scrollTo({
-                top: Math.round(total * (1 - easing)),
-                behavior: "instant",
-              });
+              const easing = 1 - Math.pow(1 - t, 3);
+              document.documentElement.scrollTo({ top: Math.round(total * (1 - easing)), behavior: "instant" });
               if (t < 1) requestAnimationFrame(gerak);
             };
             requestAnimationFrame(gerak);
           }}
           aria-label="Kembali ke atas"
-          className="fixed bottom-6 right-6 z-40 grid h-12 w-12 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_10px_30px_rgba(2,6,23,0.35)] ring-4 ring-white/60 transition-transform hover:scale-105"
+          className="fixed bottom-6 right-6 z-40 grid h-12 w-12 place-items-center rounded-full bg-[var(--brand-solid)] text-white shadow-[0_10px_30px_rgba(2,6,23,0.35)] ring-4 ring-[var(--glass-border)] transition-transform hover:scale-105"
         >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-          >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M18 15l-6-6-6 6" />
           </svg>
         </button>

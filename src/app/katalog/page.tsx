@@ -17,9 +17,9 @@ import {
   SampulBuku,
   tanggalPanjang,
 } from "@/components/ui";
-import { KepalaHalaman } from "@/components/kepala-halaman";
 import { Pagination } from "@/components/pagination";
 import { InventarisBuku } from "@/components/inventaris-buku";
+import { AngkaHitung, NaikBertahap } from "@/components/gerak";
 
 import { useToast } from "@/components/toast";
 
@@ -81,6 +81,9 @@ const IKON = {
   bukuTerbuka:
     "M12 7v14 M3 18V5a2 2 0 0 1 2-2h3a4 4 0 0 1 4 4 4 4 0 0 1 4-4h3a2 2 0 0 1 2 2v13 M3 18h5a4 4 0 0 1 4 3 4 4 0 0 1 4-3h5",
   arsip: "M3 7h18v3H3z M5 10v10h14V10 M9 14h6",
+  kategori: "M4 5h7v7H4z M13 5h7v7h-7z M4 14h7v7H4z M13 14h7v7h-7z",
+  peringatan:
+    "M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
 };
 
 function Ikon({ d, size = 18 }: { d: string; size?: number }) {
@@ -446,7 +449,7 @@ function KatalogKonten() {
     return (
       <div className="grid min-h-64 place-items-center">
         <div className="text-center">
-          <div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-700" />
+          <div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-4 border-[var(--fill-strong)] border-t-[var(--brand-solid)]" />
           <p className="text-sm text-[var(--muted)]">Memuat katalog buku...</p>
         </div>
       </div>
@@ -454,48 +457,49 @@ function KatalogKonten() {
   }
 
   return (
-    <div className="min-w-0 space-y-6 pb-8">
-      {/* HEADER KONTEN — judul sudah tampil di header AppShell. */}
-      <KepalaHalaman
-        remah={
-          <span className="inline-flex items-center gap-1.5 text-[var(--brand-ink)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand)]" />
+    <div className="min-w-0 space-y-5 pb-8">
+      {/* KEPALA HALAMAN — label, judul, dan aksi pil seperti referensi. */}
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <span className="inline-flex rounded-[6px] bg-[var(--nada-teal-bg)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--brand-ink)]">
             Koleksi perpustakaan
           </span>
-        }
-        deskripsi="Kelola dan jelajahi koleksi buku fisik maupun e-book yang terdaftar dalam inventaris perpustakaan."
-        aksi={
-          bolehKelolaBuku &&
-          sedangMasuk && (
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setBukaArsip(true);
-                  void muatArsip();
-                }}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-teal-300 hover:text-[var(--brand-ink)] focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
-              >
-                <Ikon d={IKON.arsip} size={18} />
-                Buku Diarsipkan
-              </button>
-              <button
-                type="button"
-                onClick={bukaTambah}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--brand-solid)] px-5 py-3 text-sm font-semibold text-white shadow-md shadow-teal-900/10 transition hover:-translate-y-0.5 hover:bg-[var(--brand-solid-hover)] focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
-              >
-                <Ikon d={IKON.tambah} size={18} />
-                Tambah Judul Baru
-              </button>
-            </div>
-          )
-        }
-      />
+          <h1 className="pk-h1 mt-3">Katalog &amp; Inventaris</h1>
+          <p className="pk-lead">
+            Kelola dan jelajahi koleksi buku fisik maupun e-book yang terdaftar
+            dalam inventaris perpustakaan.
+          </p>
+        </div>
+
+        {bolehKelolaBuku && sedangMasuk && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setBukaArsip(true);
+                void muatArsip();
+              }}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-4 py-2.5 text-[13px] font-bold text-[var(--foreground)] transition hover:-translate-y-0.5 hover:text-[var(--brand-ink)] focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
+            >
+              <Ikon d={IKON.arsip} size={17} />
+              Buku Diarsipkan
+            </button>
+            <button
+              type="button"
+              onClick={bukaTambah}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--brand-solid)] px-5 py-2.5 text-[13px] font-bold text-white shadow-[0_12px_22px_-14px_rgba(31,154,100,0.75)] transition hover:-translate-y-0.5 hover:bg-[var(--brand-solid-hover)] focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
+            >
+              <Ikon d={IKON.tambah} size={17} />
+              Tambah Judul Baru
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* Tab gabungan Katalog & Inventaris — hanya untuk staf yang berhak
           mengelola katalog. Anggota tetap memakai halaman katalog biasa. */}
       {bolehKelolaBuku && (
-        <div className="inline-flex items-center gap-1 rounded-full border border-white/70 bg-white/60 p-1 shadow-sm backdrop-blur-xl">
+        <div className="inline-flex items-center gap-1 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-1">
           {[
             { id: "katalog" as const, label: "Katalog Buku" },
             { id: "inventaris" as const, label: "Inventaris" },
@@ -505,10 +509,10 @@ function KatalogKonten() {
               type="button"
               onClick={() => pilihTab(t.id)}
               aria-current={tab === t.id ? "page" : undefined}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`rounded-full px-4 py-[7px] text-[13px] font-semibold transition ${
                 tab === t.id
-                  ? "bg-[var(--brand-solid)] text-white shadow-sm"
-                  : "text-slate-600 hover:bg-white/70 hover:text-[var(--brand-ink)]"
+                  ? "bg-[var(--surface)] text-[var(--foreground)] shadow-[0_2px_8px_rgba(14,42,32,0.12)] ring-1 ring-[var(--kaca-garis)]"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
               }`}
             >
               {t.label}
@@ -520,10 +524,10 @@ function KatalogKonten() {
       {tab === "katalog" || !bolehKelolaBuku ? (
         <>
           {/* PENCARIAN DAN FILTER */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-sm sm:p-4">
+      <section className="rounded-[18px] border border-[var(--kaca-garis)] bg-[var(--surface)] p-3 shadow-[0_18px_40px_-34px_rgba(14,42,32,0.55)] sm:p-4">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-          <label className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 transition focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/10">
-            <span className="shrink-0 text-slate-400">
+          <label className="flex min-h-[46px] min-w-0 flex-1 items-center gap-3 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 transition focus-within:border-[var(--brand-solid)] focus-within:ring-4 focus-within:ring-[var(--brand-soft)]">
+            <span className="shrink-0 text-[var(--muted)]">
               <Ikon d={IKON.cari} size={19} />
             </span>
 
@@ -536,7 +540,7 @@ function KatalogKonten() {
               }}
               placeholder="Cari judul buku, penulis, ISBN, atau penerbit..."
               aria-label="Cari buku"
-              className="min-w-0 flex-1 bg-transparent py-2 text-sm text-[var(--foreground)] outline-none placeholder:text-slate-400"
+              className="min-w-0 flex-1 bg-transparent py-2 text-[14px] text-[var(--foreground)] outline-none placeholder:text-[var(--text-muted)]"
             />
 
             {q && (
@@ -544,7 +548,7 @@ function KatalogKonten() {
                 type="button"
                 onClick={() => setQ("")}
                 aria-label="Hapus pencarian"
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-lg text-[var(--muted)] transition hover:bg-[var(--fill)] hover:text-[var(--foreground)]"
               >
                 ×
               </button>
@@ -561,19 +565,19 @@ function KatalogKonten() {
                   e.target.value as "Semua" | "Tersedia" | "Habis",
                 );
               }}
-              className="min-h-12 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 pr-10 text-sm outline-none transition focus:border-teal-600 sm:w-40"
+              className="min-h-[46px] w-full appearance-none rounded-full border border-[var(--brand-light)] bg-[var(--surface)] px-5 pr-10 text-[13px] font-semibold outline-none transition focus:border-[var(--brand-solid)] focus:ring-4 focus:ring-[var(--brand-soft)] sm:w-[190px]"
             >
               <option value="Semua">Semua stok</option>
               <option value="Tersedia">Tersedia</option>
               <option value="Habis">Stok habis</option>
             </select>
-            <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+            <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-xs text-[var(--muted)]">
               ▼
             </span>
           </label>
         </div>
 
-        <div className="mt-3 flex flex-col gap-3 border-t border-[var(--border)] pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-3 flex flex-col gap-3 border-t border-[var(--kaca-garis)] pt-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-1 text-xs font-semibold text-[var(--muted)]">
               Kategori
@@ -590,10 +594,10 @@ function KatalogKonten() {
                     setFilterKategori(kategori);
                     setHalaman(1);
                   }}
-                  className={`rounded-full px-3.5 py-2 text-xs font-semibold transition ${
+                  className={`rounded-full px-4 py-2 text-[12px] font-semibold transition ${
                     aktif
-                      ? "bg-teal-800 text-white shadow-sm"
-                      : "border border-transparent bg-slate-100 text-slate-600 hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
+                      ? "bg-[var(--brand-solid)] text-white shadow-sm"
+                      : "border border-[var(--kaca-garis)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--brand-light)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-ink)]"
                   }`}
                 >
                   {kategori}
@@ -605,7 +609,7 @@ function KatalogKonten() {
           <button
             type="button"
             onClick={resetFilter}
-            className="shrink-0 self-start text-xs font-semibold text-teal-800 transition hover:text-teal-950 hover:underline sm:self-center"
+            className="shrink-0 self-start text-xs font-semibold text-[var(--brand-ink)] transition hover:opacity-75 hover:underline sm:self-center"
           >
             Reset filter
           </button>
@@ -616,28 +620,33 @@ function KatalogKonten() {
       <section>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-[var(--foreground)]">
+            <h2 className="text-[19px] font-extrabold tracking-tight text-[var(--foreground)]">
               Koleksi Perpustakaan
             </h2>
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              Menampilkan{" "}
+            <p className="mt-1 text-[13px] text-[var(--muted)]">
               <span className="font-semibold text-[var(--foreground)]">
-                {angka(hasil.length)}
+                <AngkaHitung nilai={hasil.length} />
               </span>{" "}
-              dari {angka(buku.length)} judul buku
+              {hasil.length === buku.length ? (
+                "judul buku"
+              ) : (
+                <>
+                  dari <AngkaHitung nilai={buku.length} /> judul buku
+                </>
+              )}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 rounded-full bg-slate-100 px-3 py-2 text-xs font-medium text-slate-600">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <div className="flex items-center gap-1.5 rounded-full bg-[var(--nada-green-bg)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--nada-green-ink)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
             Katalog aktif
           </div>
         </div>
 
         {/* KARTU KOLEKSI */}
         {hasil.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)] px-5 py-12 text-center">
-            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-teal-50 text-teal-800">
+          <div className="pk-kaca-kartu rounded-[22px] border border-dashed px-5 py-12 text-center">
+            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand-ink)]">
               <Ikon d={IKON.cari} size={26} />
             </div>
 
@@ -651,13 +660,13 @@ function KatalogKonten() {
             <button
               type="button"
               onClick={resetFilter}
-              className="mt-4 rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-900"
+              className="mt-4 rounded-full bg-[var(--brand-solid)] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_12px_22px_-14px_rgba(31,154,100,0.75)] transition hover:bg-[var(--brand-solid-hover)]"
             >
               Tampilkan Semua Buku
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <NaikBertahap className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {hasilHalaman.map((item) => {
               const stok = Math.max(0, Number(stokTersedia(item.id)) || 0);
               const tersedia = stok > 0;
@@ -665,106 +674,93 @@ function KatalogKonten() {
               return (
                 <article
                   key={item.id}
-                  className="group flex min-w-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[0_2px_5px_rgba(15,23,42,0.025)] transition duration-200 hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-[0_12px_28px_rgba(15,23,42,0.07)] sm:p-5"
+                  className="group flex h-full min-w-0 flex-col rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] p-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)] transition duration-[var(--durasi-cepat)] hover:-translate-y-0.5 hover:border-[var(--brand-light)] hover:shadow-[0_18px_32px_-26px_rgba(14,42,32,0.6)]"
                 >
-                  {/* INFORMASI UTAMA BUKU */}
-                  <div className="flex min-w-0 gap-4">
-                    <div className="relative w-[70px] shrink-0 self-start sm:w-[78px]">
-                      <div className="aspect-[3/4] overflow-hidden rounded-xl bg-emerald-50 shadow-sm ring-1 ring-black/5">
+                  {/* SAMPUL + INFORMASI — mini cover di kiri seperti referensi. */}
+                  <div className="flex min-w-0 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setDetailTarget(item)}
+                      aria-label={`Lihat detail buku ${item.judul}`}
+                      className="w-[62px] shrink-0 self-start overflow-hidden rounded-[7px] bg-[var(--surface-soft)] shadow-[0_10px_16px_-12px_rgba(14,42,32,0.6)] ring-1 ring-[var(--kaca-garis)] transition focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
+                    >
+                      <span className="block aspect-[3/4] w-full transition duration-300 group-hover:scale-[1.03]">
                         <SampulBuku
                           buku={item}
                           className="h-full w-full"
                           rounded=""
                         />
-                      </div>
-
-                      <div className="absolute bottom-1.5 left-1.5 grid h-6 w-6 place-items-center rounded-md bg-black/30 text-white backdrop-blur-sm">
-                        <Ikon d={IKON.bukuTerbuka} size={14} />
-                      </div>
-                    </div>
+                      </span>
+                    </button>
 
                     <div className="flex min-w-0 flex-1 flex-col">
-                      <div className="mb-2 flex min-w-0">
-                        <span className="max-w-full truncate rounded-md bg-teal-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-teal-800 sm:text-[11px]">
-                          {item.kategori || "Umum"}
-                        </span>
-                      </div>
+                      <span className="w-fit max-w-full truncate rounded-[5px] bg-[var(--nada-teal-bg)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-[var(--brand-ink)]">
+                        {item.kategori || "Umum"}
+                      </span>
 
                       <h3
-                        className="line-clamp-2 text-base font-bold leading-snug tracking-tight text-[var(--foreground)] transition group-hover:text-teal-800"
+                        className="mt-1.5 line-clamp-2 text-[14px] font-bold leading-[1.3] tracking-tight text-[var(--foreground)] transition group-hover:text-[var(--brand-ink)]"
                         title={item.judul}
                       >
                         {item.judul}
                       </h3>
 
                       <p
-                        className="mt-1.5 truncate text-sm text-[var(--muted)]"
+                        className="mt-1 truncate text-[11.5px] text-[var(--muted)]"
                         title={item.penulis}
                       >
                         {item.penulis || "Penulis tidak diketahui"}
                       </p>
 
-                      <p className="mt-1 text-xs text-[var(--muted)]">
+                      <p className="mt-0.5 line-clamp-2 text-[11px] leading-[1.4] text-[var(--text-muted)]">
                         {item.penerbit
                           ? `${item.penerbit}${item.tahun ? ` · ${item.tahun}` : ""}`
-                          : item.tahun || "Informasi penerbit belum tersedia"}
+                          : item.tahun || "Penerbit belum tersedia"}
                       </p>
-
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <span
-                          className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-                            tersedia ? "text-emerald-700" : "text-rose-600"
-                          }`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              tersedia ? "bg-emerald-500" : "bg-rose-500"
-                            }`}
-                          />
-                          {tersedia ? "Tersedia langsung" : "Stok habis"}
-                        </span>
-
-                        <span className="text-xs text-[var(--muted)]">
-                          · {angka(stok)} tersedia
-                        </span>
-                      </div>
                     </div>
                   </div>
 
-                  {/* GARIS PEMISAH DAN AKSI */}
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
-                    <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          tersedia ? "bg-emerald-500" : "bg-rose-500"
-                        }`}
-                      />
+                  {/* STOK */}
+                  <div className="mt-3 border-t border-[var(--kaca-garis)] pt-2.5">
+                    <span
+                      className={`inline-flex rounded-[6px] px-2 py-0.5 text-[10.5px] font-semibold ${
+                        tersedia
+                          ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+                          : "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]"
+                      }`}
+                    >
+                      {tersedia ? `${angka(stok)} tersedia` : "Stok habis"}
+                    </span>
+
+                    <p className="mt-1.5 text-[11px] text-[var(--muted)]">
                       {tersedia
                         ? `Total ${angka(item.stok)} eksemplar`
                         : "Tidak ada stok tersedia"}
-                    </div>
+                    </p>
+                  </div>
 
-                    <div className="flex flex-wrap items-center justify-end gap-2">
+                  {/* AKSI */}
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setDetailTarget(item)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-teal-800 transition hover:text-teal-950"
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--kaca-garis)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--foreground)] transition hover:border-[var(--brand-light)] hover:text-[var(--brand-ink)]"
                         aria-label={`Lihat detail buku ${item.judul}`}
                       >
                         Detail
-                        <Ikon d={IKON.panah} size={14} />
+                        <Ikon d={IKON.panah} size={12} />
                       </button>
 
                       {sedangMasuk && bolehKelolaBuku && (
-                        <>
+                        <div className="ml-auto flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => bukaEdit(item)}
                             title="Edit buku"
                             aria-label={`Edit ${item.judul}`}
-                            className="grid h-8 w-8 place-items-center rounded-lg border border-[var(--border)] text-slate-500 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
+                            className="grid h-7 w-7 place-items-center rounded-full bg-[var(--surface-soft)] text-[var(--muted)] transition hover:bg-[var(--brand-soft)] hover:text-[var(--brand-ink)]"
                           >
-                            <Ikon d={IKON.edit} size={15} />
+                            <Ikon d={IKON.edit} size={13} />
                           </button>
 
                           <button
@@ -772,11 +768,11 @@ function KatalogKonten() {
                             onClick={() => setHapusTarget(item)}
                             title="Hapus buku"
                             aria-label={`Hapus ${item.judul}`}
-                            className="grid h-8 w-8 place-items-center rounded-lg border border-[var(--border)] text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                            className="grid h-7 w-7 place-items-center rounded-full bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)] transition hover:brightness-95"
                           >
-                            <Ikon d={IKON.hapus} size={15} />
+                            <Ikon d={IKON.hapus} size={13} />
                           </button>
-                        </>
+                        </div>
                       )}
 
                       {sedangMasuk &&
@@ -792,17 +788,16 @@ function KatalogKonten() {
                                 new Date().toISOString().slice(0, 10),
                               );
                             }}
-                            className="rounded-lg bg-teal-800 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                            className="ml-auto rounded-full bg-[var(--brand-solid)] px-3.5 py-1.5 text-[11.5px] font-bold text-white transition hover:bg-[var(--brand-solid-hover)] disabled:cursor-not-allowed disabled:bg-[var(--fill)] disabled:text-[var(--muted)]"
                           >
-                            {tersedia ? "Pinjam Buku" : "Stok Habis"}
+                            {tersedia ? "Pinjam" : "Stok habis"}
                           </button>
                         )}
-                    </div>
                   </div>
                 </article>
               );
             })}
-          </div>
+          </NaikBertahap>
         )}
 
         <Pagination
@@ -824,15 +819,15 @@ function KatalogKonten() {
 
       {/* AJAKAN MASUK UNTUK PENGUNJUNG */}
       {!sedangMasuk && (
-        <section className="flex flex-col gap-4 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50 to-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <section className="flex flex-col gap-4 rounded-[22px] border border-[var(--kaca-garis)] bg-[linear-gradient(100deg,var(--brand-soft),var(--surface)_140%)] p-5 shadow-[var(--kaca-sorot)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="flex items-start gap-3">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-teal-800 text-white">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--brand-solid)] text-white">
               <Ikon d={IKON.bukuTerbuka} size={22} />
             </div>
 
             <div>
-              <h2 className="font-bold text-slate-900">Ingin meminjam buku?</h2>
-              <p className="mt-1 text-sm leading-6 text-slate-600">
+              <h2 className="font-bold text-[var(--foreground)]">Ingin meminjam buku?</h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
                 Masuk ke akun atau daftar sebagai anggota untuk mengajukan
                 peminjaman koleksi perpustakaan.
               </p>
@@ -842,7 +837,7 @@ function KatalogKonten() {
           <div className="flex shrink-0 gap-2">
             <Link
               href="/login"
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-teal-300 hover:text-teal-800"
+              className="inline-flex items-center justify-center rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-2.5 text-sm font-semibold text-[var(--foreground)] transition hover:-translate-y-0.5 hover:text-[var(--brand-ink)]"
             >
               Masuk
             </Link>
@@ -850,7 +845,7 @@ function KatalogKonten() {
             {bolehDaftar && (
               <Link
                 href="/register"
-                className="inline-flex items-center justify-center rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-900"
+                className="inline-flex items-center justify-center rounded-full bg-[var(--brand-solid)] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_12px_22px_-14px_rgba(31,154,100,0.75)] transition hover:-translate-y-0.5 hover:bg-[var(--brand-solid-hover)]"
               >
                 Daftar
               </Link>
@@ -860,7 +855,7 @@ function KatalogKonten() {
       )}
 
       {/* FOOTER KATALOG */}
-      <footer className="flex flex-col justify-between gap-2 border-t border-[var(--border)] pt-4 text-xs text-[var(--muted)] sm:flex-row sm:items-center">
+      <footer className="flex flex-col justify-between gap-2 border-t border-[var(--kaca-garis)] pt-4 text-xs text-[var(--muted)] sm:flex-row sm:items-center">
         <p>Katalog PustakaKu · Data mengikuti koleksi perpustakaan.</p>
 
         <p className="flex items-center gap-2">
@@ -884,7 +879,7 @@ function KatalogKonten() {
       <div className="flex items-start gap-4">
         {/* SAMPUL */}
         <div className="w-24 shrink-0 sm:w-28">
-          <div className="aspect-[3/4] overflow-hidden rounded-xl border border-[var(--border)] bg-white">
+          <div className="aspect-[3/4] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
             <SampulBuku
               buku={detailTarget}
               className="h-full w-full"
@@ -895,7 +890,7 @@ function KatalogKonten() {
 
         {/* JUDUL DAN STATUS */}
         <div className="min-w-0 flex-1">
-          <span className="inline-flex rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
+          <span className="inline-flex rounded-full bg-[var(--nada-teal-bg)] px-3 py-1 text-xs font-semibold text-[var(--nada-teal-ink)]">
             {detailTarget.kategori || "Umum"}
           </span>
 
@@ -909,11 +904,11 @@ function KatalogKonten() {
 
           <div className="mt-3">
             {stokTersedia(detailTarget.id) > 0 ? (
-              <span className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+              <span className="inline-flex rounded-full bg-[var(--nada-green-bg)] px-3 py-1 text-xs font-semibold text-[var(--nada-green-ink)]">
                 Tersedia
               </span>
             ) : (
-              <span className="inline-flex rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
+              <span className="inline-flex rounded-full bg-[var(--nada-rose-bg)] px-3 py-1 text-xs font-semibold text-[var(--nada-rose-ink)]">
                 Stok Habis
               </span>
             )}
@@ -927,7 +922,7 @@ function KatalogKonten() {
       </div>
 
       {/* INFORMASI BUKU */}
-      <div className="rounded-xl border border-[var(--border)] bg-white p-3">
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
         <h3 className="mb-2 text-sm font-bold text-[var(--foreground)]">
           Informasi Buku
         </h3>
@@ -970,7 +965,7 @@ function KatalogKonten() {
 
           <div>
             <p className="text-xs text-[var(--muted)]">Stok Tersedia</p>
-            <p className="mt-1 text-sm font-semibold text-emerald-700">
+            <p className="mt-1 text-sm font-semibold text-[var(--nada-green-ink)]">
               {angka(
                 Math.max(0, Number(stokTersedia(detailTarget.id)) || 0)
               )} eksemplar
@@ -1015,7 +1010,7 @@ function KatalogKonten() {
                 );
                 setDetailTarget(null);
               }}
-              className="btn btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-primary disabled:cursor-not-allowed"
             >
               {stokTersedia(detailTarget.id) > 0
                 ? "Pinjam Buku"
@@ -1040,29 +1035,29 @@ function KatalogKonten() {
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
         >
           {!editId && (
-            <details className="group rounded-xl border border-teal-100 bg-teal-50/60 p-3 sm:col-span-2 lg:col-span-3">
+            <details className="group rounded-xl border border-[var(--border)] bg-[var(--brand-soft)] p-3 sm:col-span-2 lg:col-span-3">
               <summary className="flex cursor-pointer list-none items-start justify-between gap-3 [&::-webkit-details-marker]:hidden">
                 <div>
-                  <h3 className="text-sm font-bold text-teal-950">
+                  <h3 className="text-sm font-bold text-[var(--foreground)]">
                     Cari Data Buku Otomatis
                   </h3>
-                  <p className="mt-1 text-xs leading-5 text-teal-800/80">
+                  <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
                     Cari berdasarkan judul atau ISBN. Data yang ditemukan dapat
                     digunakan untuk mengisi formulir, termasuk URL sampul.
                   </p>
                 </div>
 
-                <span className="shrink-0 rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs font-semibold text-teal-900 group-open:hidden">
+                <span className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-ink)] group-open:hidden">
                   Buka
                 </span>
-                <span className="hidden shrink-0 rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs font-semibold text-teal-900 group-open:inline">
+                <span className="hidden shrink-0 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-ink)] group-open:inline">
                   Tutup
                 </span>
               </summary>
 
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <input
-                  className="input min-w-0 flex-1 bg-white"
+                  className="input min-w-0 flex-1"
                   value={kataKunciBuku}
                   onChange={(e) => setKataKunciBuku(e.target.value)}
                   placeholder="Contoh: Hujan Tere Liye atau ISBN"
@@ -1072,7 +1067,7 @@ function KatalogKonten() {
                   type="button"
                   onClick={() => void cariDataBuku()}
                   disabled={sedangMencariBuku || !kataKunciBuku.trim()}
-                  className="btn btn-primary shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn btn-primary shrink-0 disabled:cursor-not-allowed"
                 >
                   {sedangMencariBuku ? "Mencari..." : "Cari Buku"}
                 </button>
@@ -1080,7 +1075,7 @@ function KatalogKonten() {
 
               {pesanPencarianBuku && (
                 <p
-                  className="mt-3 text-xs leading-5 text-teal-900"
+                  className="mt-3 text-xs leading-5 text-[var(--brand-ink)]"
                   role="status"
                 >
                   {pesanPencarianBuku}
@@ -1092,9 +1087,9 @@ function KatalogKonten() {
                   {hasilPencarianBuku.map((item, index) => (
                     <article
                       key={`${item.googleBooksId || item.isbn || item.judul}-${index}`}
-                      className="flex gap-3 rounded-xl border border-teal-100 bg-white p-3"
+                      className="flex gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3"
                     >
-                      <div className="h-24 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+                      <div className="h-24 w-16 shrink-0 overflow-hidden rounded-lg bg-[var(--fill)]">
                         {item.sampul ? (
                           // URL sampul berasal dari API pencarian eksternal.
                           // eslint-disable-next-line @next/next/no-img-element
@@ -1104,37 +1099,37 @@ function KatalogKonten() {
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <div className="grid h-full place-items-center text-[10px] text-slate-400">
+                          <div className="grid h-full place-items-center text-[10px] text-[var(--muted)]">
                             Tanpa sampul
                           </div>
                         )}
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <h4 className="line-clamp-2 text-sm font-bold text-slate-900">
+                        <h4 className="line-clamp-2 text-sm font-bold text-[var(--foreground)]">
                           {item.judul || "Judul tidak tersedia"}
                         </h4>
-                        <p className="mt-1 text-xs text-slate-600">
+                        <p className="mt-1 text-xs text-[var(--muted)]">
                           {item.penulis || "Penulis tidak diketahui"}
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-[var(--muted)]">
                           {[item.penerbit, item.tahun]
                             .filter(Boolean)
                             .join(" · ") || "Penerbit/tahun tidak tersedia"}
                         </p>
                         {item.isbn && (
-                          <p className="mt-1 break-all text-[11px] text-slate-500">
+                          <p className="mt-1 break-all text-[11px] text-[var(--muted)]">
                             ISBN: {item.isbn}
                           </p>
                         )}
                         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                          <span className="rounded-full bg-teal-50 px-2 py-1 text-[10px] font-semibold text-teal-800">
+                          <span className="rounded-full bg-[var(--nada-teal-bg)] px-2 py-1 text-[10px] font-semibold text-[var(--nada-teal-ink)]">
                             {item.sumber || "Sumber eksternal"}
                           </span>
                           <button
                             type="button"
                             onClick={() => gunakanDataBuku(item)}
-                            className="rounded-lg bg-teal-800 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-900"
+                            className="rounded-lg bg-[var(--brand-solid)] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[var(--brand-solid-hover)]"
                           >
                             Gunakan Buku Ini
                           </button>
@@ -1251,7 +1246,7 @@ function KatalogKonten() {
               onChange={(e) => setForm({ ...form, harga: e.target.value })}
               placeholder="Kosongkan bila belum diketahui"
             />
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
               Dipakai sebagai denda penggantian bila salinan dinyatakan hilang
               saat pengembalian.
             </p>
@@ -1323,14 +1318,14 @@ function KatalogKonten() {
         width="max-w-md"
       >
         <div className="space-y-4 text-sm">
-          <div className="rounded-xl border border-teal-100 bg-teal-50 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-teal-800">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--brand-soft)] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--brand-ink)]">
               Buku yang dipilih
             </p>
-            <p className="mt-1 font-bold text-slate-900">
+            <p className="mt-1 font-bold text-[var(--foreground)]">
               {pinjamTarget?.judul}
             </p>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-[var(--muted)]">
               {pinjamTarget?.penulis || "Penulis tidak diketahui"}
             </p>
           </div>
@@ -1354,7 +1349,7 @@ function KatalogKonten() {
           </div>
 
           {jatuhTempo && (
-            <div className="rounded-xl bg-slate-50 p-3">
+            <div className="rounded-xl bg-[var(--fill)] p-3">
               <p className="text-xs text-[var(--muted)]">Tanggal jatuh tempo</p>
               <p className="mt-1 font-semibold text-[var(--foreground)]">
                 {tanggalPanjang(jatuhTempo)}
@@ -1390,7 +1385,7 @@ function KatalogKonten() {
         title="Buku Diarsipkan"
         width="max-w-2xl"
       >
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-[var(--muted)]">
           Buku di sini sudah tidak tampil di katalog tetapi riwayat
           peminjamannya masih tersimpan, sehingga barisnya tidak dibuang
           permanen. Pulihkan bila buku ingin dipinjamkan lagi.
@@ -1433,7 +1428,7 @@ function KatalogKonten() {
                   type="button"
                   onClick={() => pulihkanBuku(item)}
                   disabled={memulihkan === item.id}
-                  className="btn btn-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn btn-primary disabled:cursor-not-allowed"
                 >
                   {memulihkan === item.id ? "Memulihkan..." : "Pulihkan"}
                 </button>

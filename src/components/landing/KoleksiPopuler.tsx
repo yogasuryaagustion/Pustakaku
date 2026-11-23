@@ -8,16 +8,16 @@ import { useLibrary, useHelper } from "@/lib/library-context";
 import { useAuth, useBoleh } from "@/lib/auth";
 import type { Buku } from "@/lib/types";
 
-const BATAS_BUKU = 8;
+const BATAS_BUKU = 6;
 
-// Penanda di sudut sampul hanya untuk baris pertama (4 kartu). Karena tiap
-// kartu butuh label berbeda, label sengaja berhenti di empat: kartu baris
-// kedua tanpa penanda lebih rapi daripada penanda yang berulang.
-const LABEL_KARTU = [
-  "TRENDING",
-  "KOLEKSI PILIHAN",
-  "FAVORIT PEMBACA",
-  "REKOMENDASI",
+// Palet sampul rak buku: warna solid pekat seperti referensi.
+const WARNA_SAMPUL = [
+  "bg-[#d1519b]",
+  "bg-[#3f86c9]",
+  "bg-[#6652c4]",
+  "bg-[#d75a45]",
+  "bg-[#cf4a9b]",
+  "bg-[#4388cb]",
 ];
 
 const KATEGORI_UTAMA = [
@@ -37,61 +37,45 @@ function tanggalHariIni() {
   return `${tahun}-${bulan}-${tanggal}`;
 }
 
-function CoverBuku({ buku }: { buku: Buku }) {
+function CoverBuku({ buku, warna }: { buku: Buku; warna: string }) {
   const [gambarGagal, setGambarGagal] = useState(false);
-
-  // Sampul pengganti memakai keluarga hijau gelap saja; variasi didapat dari
-  // tingkat gelap dan paduan teal–emerald, bukan warna asing di luar palet.
-  const warna = [
-    "from-teal-600 to-emerald-800",
-    "from-slate-800 to-teal-950",
-    "from-teal-700 to-slate-900",
-    "from-emerald-700 to-slate-900",
-    "from-slate-700 to-emerald-950",
-    "from-teal-800 to-slate-900",
-  ];
-
-  const indeksWarna =
-    buku.judul
-      .split("")
-      .reduce((total, huruf) => total + huruf.charCodeAt(0), 0) % warna.length;
+  const adaGambar = Boolean(buku.gambar) && !gambarGagal;
 
   return (
     <div
-      className={`relative flex aspect-[3/3.3] w-full flex-col justify-end overflow-hidden rounded-lg bg-gradient-to-br ${warna[indeksWarna]} p-3 shadow-inner`}
+      className={`relative aspect-[3/3.55] w-full overflow-hidden rounded-2xl p-3.5 text-white shadow-[0_18px_34px_-26px_rgba(7,20,18,.65)] ring-1 ring-black/5 ${warna}`}
     >
-      {/* Host sampul (Open Library dan Internet Archive) terdaftar di
-          remotePatterns next.config.ts, jadi next/image boleh mengoptimasi
-          ukuran dan formatnya lewat optimizer bawaan. */}
-      {buku.gambar && !gambarGagal ? (
-        <Image
-          src={buku.gambar}
-          alt={`Sampul ${buku.judul}`}
-          fill
-          sizes="(max-width: 640px) 46vw, 22vw"
-          className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
-          onError={() => setGambarGagal(true)}
-        />
-      ) : (
+      {adaGambar && (
         <>
-          <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full border border-white/10" />
-          <div className="absolute -right-4 -top-4 h-20 w-20 rounded-full border border-white/10" />
-
-          <span className="absolute right-3 top-3 text-lg text-white/80">
-            ✦
-          </span>
-
-          <div className="relative z-10">
-            <p className="line-clamp-3 text-sm font-extrabold uppercase leading-tight tracking-tight text-white sm:text-base">
-              {buku.judul}
-            </p>
-
-            <p className="mt-1.5 line-clamp-1 text-[10px] font-medium text-white/80">
-              {buku.penulis}
-            </p>
-          </div>
+          <Image
+            src={buku.gambar!}
+            alt={`Sampul ${buku.judul}`}
+            fill
+            sizes="(max-width: 640px) 46vw, 22vw"
+            className="object-cover"
+            onError={() => setGambarGagal(true)}
+          />
+          {/* Lapisan gelap tipis agar judul/penulis tetap terbaca di atas gambar. */}
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/10 to-slate-950/60"
+          />
         </>
       )}
+
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-7 -top-7 h-24 w-24 rounded-full border border-white/20"
+      />
+
+      <div className="relative flex h-full flex-col justify-between">
+        <p className="line-clamp-4 text-xs font-extrabold uppercase leading-tight tracking-tight drop-shadow-sm sm:text-[13px]">
+          {buku.judul}
+        </p>
+        <p className="line-clamp-2 text-[9px] font-medium text-white/85 drop-shadow-sm sm:text-[10px]">
+          {buku.penulis}
+        </p>
+      </div>
     </div>
   );
 }
@@ -145,15 +129,12 @@ export default function KoleksiPopuler() {
     "info",
   );
 
-  // Muat data buku dari API.
   useEffect(() => {
     void muatKatalogPublik();
   }, [muatKatalogPublik]);
 
-  // Hanya tampilkan buku aktif.
   const daftarBuku = useMemo(() => buku, [buku]);
 
-  // Ambil kategori yang benar-benar tersedia.
   const kategoriTersedia = useMemo(() => {
     const kategoriData = daftarBuku
       .map((item) => labelKategori(item.kategori))
@@ -164,7 +145,6 @@ export default function KoleksiPopuler() {
     );
   }, [daftarBuku]);
 
-  // Filter buku berdasarkan kategori.
   const bukuTampil = useMemo(() => {
     const hasil = daftarBuku.filter((item) => {
       if (kategoriAktif === "Semua") return true;
@@ -175,7 +155,6 @@ export default function KoleksiPopuler() {
     return hasil.slice(0, BATAS_BUKU);
   }, [daftarBuku, kategoriAktif]);
 
-  // Proses peminjaman menggunakan fungsi yang sudah tersedia.
   async function handlePinjam(item: Buku) {
     setPesan("");
 
@@ -228,32 +207,25 @@ export default function KoleksiPopuler() {
   }
 
   return (
-    <section id="koleksi" className="py-14 sm:py-16">
+    <section id="koleksi" className="py-16 sm:py-20">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-5">
-        {/* Header */}
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-teal-700 sm:text-xs">
-              <span>♧</span>
-              Katalog Terlengkap
-            </span>
+            <span className="label-bagian">Katalog Terlengkap</span>
 
-            {/* Efek depth text yang sama dengan judul section lain di landing:
-                isi putih, sisi bertangga, frasa penutup bergradien merek. */}
-            <h2 className="teks-kedalaman judul-editorial mt-3 text-balance text-2xl tracking-tight sm:text-3xl">
+            <h2 className="teks-kedalaman judul-editorial mt-3 text-balance text-3xl tracking-tight sm:text-4xl">
               Koleksi{" "}
               <span className="landing-gradient-text italic">
                 Buku Terpopuler
               </span>
             </h2>
 
-            <p className="mt-2 text-xs leading-6 text-slate-500 sm:text-sm">
+            <p className="mt-2 text-xs leading-6 text-[var(--muted)] sm:text-sm">
               Pilihan judul terbaik dari pengarang nasional dan internasional,
               siap dibaca langsung tanpa antrean fisik.
             </p>
           </div>
 
-          {/* Filter kategori */}
           <div className="flex flex-wrap gap-2">
             {kategoriTersedia.map((kategori) => (
               <button
@@ -262,8 +234,8 @@ export default function KoleksiPopuler() {
                 onClick={() => setKategoriAktif(kategori)}
                 className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold transition sm:px-4 sm:py-2 sm:text-xs ${
                   kategoriAktif === kategori
-                    ? "border-teal-800 bg-teal-800 text-white"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-teal-600 hover:text-teal-700"
+                    ? "border-[var(--brand-solid)] bg-[var(--brand-solid)] text-white"
+                    : "border-[var(--border)] bg-[var(--card)] text-[var(--muted)] hover:border-[var(--brand)]/45 hover:text-[var(--brand-ink)]"
                 }`}
               >
                 {kategori}
@@ -272,128 +244,88 @@ export default function KoleksiPopuler() {
           </div>
         </div>
 
-        {/* Notifikasi */}
         {pesan && (
           <div
             role="status"
             className={`mt-5 rounded-lg border px-3 py-2.5 text-xs sm:text-sm ${
               jenisPesan === "sukses"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                ? "border-[var(--border)] bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
                 : jenisPesan === "gagal"
-                  ? "border-red-200 bg-red-50 text-red-700"
-                  : "border-teal-200 bg-teal-50 text-teal-700"
+                  ? "border-red-200 bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]"
+                  : "border-[var(--border)] bg-[var(--brand-soft)] text-[var(--brand-ink)]"
             }`}
           >
             {pesan}
           </div>
         )}
 
-        {/* Daftar buku */}
-        {/* Empat kartu per baris sejak lg: delapan judul terbagi rata menjadi
-            4 + 4 (dan 2 + 2 + 2 + 2 di layar kecil), tanpa baris yang pincang. */}
         {bukuTampil.length > 0 ? (
-          <div className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
             {bukuTampil.map((item, index) => {
               const stok = stokTersedia(item.id);
               const tersedia = stok > 0;
               const sedangDiproses = sedangPinjam === item.id;
 
-              const label = LABEL_KARTU[index];
-
               return (
-                <article
-                  key={item.id}
-                  className="group flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-2 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md"
-                >
-                  {/* Cover */}
+                <article key={item.id} className="group flex min-w-0 flex-col">
                   <Link
                     href={`/katalog/${item.id}`}
-                    className="relative block overflow-hidden rounded-lg"
+                    className="block transition duration-300 group-hover:-translate-y-1.5 group-hover:scale-[1.015]"
                   >
-                    <CoverBuku buku={item} />
-
-                    {label && (
-                      <span className="absolute left-2 top-2 rounded-full bg-slate-950/65 px-2 py-1 text-[8px] font-bold uppercase tracking-wide text-white backdrop-blur sm:text-[9px]">
-                        {label}
-                      </span>
-                    )}
+                    <CoverBuku
+                      buku={item}
+                      warna={WARNA_SAMPUL[index % WARNA_SAMPUL.length]}
+                    />
                   </Link>
 
-                  {/* Informasi buku */}
-                  <div className="flex flex-1 flex-col pt-2">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="min-w-0 truncate text-[9px] font-medium text-teal-700 sm:text-[10px]">
-                        {item.kategori}
-                      </span>
+                  <div className="flex flex-1 flex-col pt-3">
+                    <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--brand-ink)] sm:text-[10px]">
+                      {labelKategori(item.kategori) || "Koleksi"}
+                    </span>
 
-                      <span
-                        className={`shrink-0 rounded-full px-1.5 py-1 text-[8px] font-semibold sm:text-[9px] ${
-                          tersedia
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-slate-100 text-slate-500"
-                        }`}
-                      >
-                        {tersedia ? "Tersedia" : "Dipinjam"}
-                      </span>
-                    </div>
-
-                    {/* Tinggi judul dikunci dua baris: tanpa itu kartu berjudul
-                        satu baris menarik baris stok dan tombolnya naik ±20 px,
-                        sehingga tombol antar kartu tidak sejajar. */}
                     <Link
                       href={`/katalog/${item.id}`}
-                      className="mt-1.5 line-clamp-2 min-h-8 text-xs font-bold leading-4 text-slate-900 transition hover:text-teal-700 sm:min-h-10 sm:text-sm sm:leading-5"
+                      className="mt-1 line-clamp-2 min-h-9 text-[13px] font-semibold leading-[1.15] text-[var(--foreground)] hover:text-[var(--brand-ink)] sm:text-sm"
                     >
                       {item.judul}
                     </Link>
 
-                    <p className="mt-1 line-clamp-1 text-[10px] text-slate-500 sm:text-xs">
-                      {item.penulis}
-                    </p>
-
-                    <p className="mt-1.5 line-clamp-2 min-h-8 text-[10px] leading-4 text-slate-400">
-                      {item.deskripsi ||
-                        "Lihat detail buku untuk informasi lebih lanjut."}
-                    </p>
-
-                    {/* Stok */}
-                    <div className="mt-2 flex items-center justify-between gap-1 border-t border-slate-100 pt-2">
-                      <span className="text-[9px] text-slate-500 sm:text-[10px]">
-                        Stok tersedia
-                      </span>
-
-                      <span className="text-[10px] font-bold text-slate-700 sm:text-xs">
-                        {stok} buku
-                      </span>
+                    <div className="mt-2.5 flex items-center justify-between gap-2 text-[10px] text-[var(--muted)]">
+                      <span>{stok} tersedia</span>
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                          tersedia ? "bg-[#32b07f]" : "bg-[#c25656]"
+                        }`}
+                      />
                     </div>
 
-                    {/* Tombol aksi — mt-auto menahan baris ini di dasar kartu
-                        agar semua tombol sejajar meski isi teks berbeda. */}
-                    <div className="mt-auto flex gap-1.5 pt-2">
+                    <div className="mt-2 flex items-center gap-1.5">
+                      <span
+                        className={`flex-1 rounded-full px-2 py-2 text-center text-[10px] font-semibold ${
+                          tersedia
+                            ? "bg-[#dbf1e6] text-[#0b3a2d]"
+                            : "bg-[var(--fill)] text-[var(--muted)]"
+                        }`}
+                      >
+                        {tersedia ? "Tersedia" : "Dipinjam"}
+                      </span>
                       <button
                         type="button"
                         disabled={!tersedia || sedangDiproses}
                         onClick={() => void handlePinjam(item)}
-                        className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[9px] font-bold transition sm:text-[10px] ${
+                        className={`flex-1 rounded-full px-2 py-2 text-[10px] font-semibold transition ${
                           tersedia
-                            ? "bg-teal-800 text-white hover:bg-teal-900 disabled:cursor-wait disabled:opacity-60"
-                            : "cursor-not-allowed bg-slate-200 text-slate-400"
+                            ? "bg-[#0b3a2d] text-white hover:bg-[#155743] disabled:cursor-wait disabled:opacity-60"
+                            : "cursor-not-allowed bg-[var(--fill)] text-[var(--muted)]"
                         }`}
                       >
                         {sedangDiproses
-                          ? "Memproses..."
+                          ? "..."
                           : tersedia
-                            ? "▣ Pinjam"
+                            ? "Pinjam"
                             : "Penuh"}
                       </button>
-
-                      <Link
-                        href={`/katalog/${item.id}`}
-                        aria-label={`Lihat detail ${item.judul}`}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-sm text-slate-500 transition hover:border-teal-600 hover:text-teal-700"
-                      >
-                        ↗
-                      </Link>
                     </div>
                   </div>
                 </article>
@@ -401,24 +333,23 @@ export default function KoleksiPopuler() {
             })}
           </div>
         ) : (
-          <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+          <div className="mt-8 rounded-xl border border-dashed border-[var(--border)] bg-[var(--card)] px-6 py-12 text-center">
             <div className="text-3xl">📚</div>
 
-            <h3 className="mt-3 text-sm font-bold text-slate-800">
+            <h3 className="mt-3 text-sm font-bold text-[var(--foreground)]">
               Belum ada koleksi buku
             </h3>
 
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-[var(--muted)]">
               Buku yang tersedia akan ditampilkan di bagian ini.
             </p>
           </div>
         )}
 
-        {/* Footer katalog */}
         <div className="mt-8 flex justify-center">
           <Link
             href="/katalog"
-            className="inline-flex items-center gap-2 rounded-lg border border-teal-800 px-5 py-2.5 text-xs font-bold text-teal-800 transition hover:bg-teal-800 hover:text-white sm:text-sm"
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--brand)]/45 px-5 py-2.5 text-xs font-bold text-[var(--brand-ink)] shadow-[0_10px_24px_-22px_rgba(7,20,18,.5)] transition hover:-translate-y-0.5 hover:border-transparent hover:bg-[var(--brand-solid)] hover:text-white sm:text-sm"
           >
             Lihat Semua Buku
             <span aria-hidden="true">→</span>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { rupiah } from "@/components/ui";
 import { useToast } from "@/components/toast";
+import { Naik, NaikBertahap } from "@/components/gerak";
 import { catatJejak } from "@/lib/audit";
 import { aktorSesi } from "@/lib/auth";
 import {
@@ -57,17 +58,33 @@ function FieldAngka({
   };
 
   return (
-    <div className="space-y-2">
-      <label className="block text-sm font-semibold text-slate-800">
-        {label}
-      </label>
+    <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+      <div className="min-w-0">
+        <p className="text-[14px] font-bold text-[var(--foreground)]">
+          {label}
+        </p>
+        <p className="mt-0.5 text-[11.5px] text-[var(--muted)]">
+          {min.toLocaleString("id-ID")}–{max.toLocaleString("id-ID")} {satuan}
+        </p>
+      </div>
 
-      <div className="relative">
+      <div className="flex shrink-0 items-center gap-2">
+        <button
+          type="button"
+          aria-label={`Kurangi ${label}`}
+          disabled={nilai <= min}
+          onClick={() => onUbah(Math.max(min, nilai - 1))}
+          className="grid h-8 w-8 place-items-center rounded-full bg-[var(--surface-soft)] text-[16px] font-bold leading-none text-[var(--muted)] transition hover:bg-[var(--brand-soft)] hover:text-[var(--brand-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          −
+        </button>
+
         <input
           type="number"
           value={draft}
           min={min}
           max={max}
+          aria-label={label}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={commit}
           onKeyDown={(event) => {
@@ -75,17 +92,23 @@ function FieldAngka({
               event.currentTarget.blur();
             }
           }}
-          className="h-12 w-full rounded-xl border border-white/70 bg-white/85 px-4 pr-24 text-base font-semibold text-slate-900 outline-none backdrop-blur-sm transition hover:bg-white focus:border-[var(--brand-solid)] focus:bg-white focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand)_14%,transparent)]"
+          className="h-10 w-[96px] rounded-[10px] border border-[var(--kaca-garis)] bg-[var(--surface-soft)] px-2 text-center text-[14px] font-bold tabular-nums text-[var(--foreground)] outline-none transition focus:border-[var(--brand-solid)] focus:bg-[var(--surface)] focus:ring-4 focus:ring-[var(--brand-soft)]"
         />
 
-        <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <button
+          type="button"
+          aria-label={`Tambah ${label}`}
+          disabled={nilai >= max}
+          onClick={() => onUbah(Math.min(max, nilai + 1))}
+          className="grid h-8 w-8 place-items-center rounded-full bg-[var(--surface-soft)] text-[16px] font-bold leading-none text-[var(--muted)] transition hover:bg-[var(--brand-soft)] hover:text-[var(--brand-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          +
+        </button>
+
+        <span className="w-[52px] text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
           {satuan}
         </span>
       </div>
-
-      <p className="text-xs text-slate-400">
-        {min.toLocaleString("id-ID")}–{max.toLocaleString("id-ID")} {satuan}
-      </p>
     </div>
   );
 }
@@ -115,13 +138,31 @@ function FieldFormatInventaris({
   };
 
   return (
-    <div className="space-y-2">
-      <label
-        className="block text-sm font-semibold text-slate-800"
-        htmlFor="format-inventaris"
-      >
-        Format Nomor Inventaris Otomatis
-      </label>
+    <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+      <div className="min-w-0 max-w-[360px]">
+        <label
+          className="block text-[14px] font-bold text-[var(--foreground)]"
+          htmlFor="format-inventaris"
+        >
+          Format Nomor Inventaris Otomatis
+        </label>
+
+        <p
+          className={`mt-0.5 text-[11.5px] leading-5 ${
+            sah ? "text-[var(--muted)]" : "text-[var(--nada-rose-ink)]"
+          }`}
+        >
+          {sah ? (
+            <>
+              Token <code>{"{tahun}"}</code>, <code>{"{bulan}"}</code>,{" "}
+              <code>{"{urut}"}</code>, <code>{"{urut:3}"}</code> · contoh{" "}
+              <strong className="font-mono text-[var(--muted)]">{contoh}</strong>
+            </>
+          ) : (
+            "Pola wajib memuat {urut} dan hanya boleh berisi huruf, angka, - _ . / { } :"
+          )}
+        </p>
+      </div>
 
       <input
         id="format-inventaris"
@@ -134,20 +175,8 @@ function FieldFormatInventaris({
           if (event.key === "Enter") event.currentTarget.blur();
         }}
         placeholder="INV-{tahun}-{urut}"
-        className="h-12 w-full rounded-xl border border-white/70 bg-white/85 px-4 font-mono text-sm text-slate-900 outline-none backdrop-blur-sm transition hover:bg-white focus:border-[var(--brand-solid)] focus:bg-white focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand)_14%,transparent)]"
+        className="h-10 w-full max-w-[300px] rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-4 font-mono text-[12.5px] text-[var(--foreground)] outline-none transition focus:border-[var(--brand-solid)] focus:ring-4 focus:ring-[var(--brand-soft)]"
       />
-
-      <p className={`text-xs ${sah ? "text-slate-400" : "text-rose-600"}`}>
-        {sah ? (
-          <>
-            Token <code>{"{tahun}"}</code>, <code>{"{bulan}"}</code>,{" "}
-            <code>{"{urut}"}</code>, <code>{"{urut:3}"}</code> · contoh{" "}
-            <strong className="font-mono text-slate-600">{contoh}</strong>
-          </>
-        ) : (
-          "Pola wajib memuat {urut} dan hanya boleh berisi huruf, angka, - _ . / { } :"
-        )}
-      </p>
     </div>
   );
 }
@@ -212,78 +241,46 @@ export default function PengaturanTemaPage() {
   ];
 
   return (
-    // Latar dibiarkan transparan: pendar kaca berasal dari .app-kaca di
-    // cangkang. Blob lokal + overflow-hidden sempat membuat tepi kotak terlihat.
-    <main className="min-h-full px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      {/* Latar halaman itu sendiri berupa permukaan kaca: pendar cangkang di
-          belakangnya diburamkan, bukan sekadar dibiarkan tembus tanpa efek. */}
-      <div className="mx-auto max-w-6xl rounded-[28px] border border-white/60 bg-gradient-to-br from-white/60 via-white/35 to-white/20 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_24px_60px_-30px_rgba(15,23,42,0.35)] backdrop-blur-2xl sm:p-5">
-        {/* Kepala halaman */}
-        <div className="card mb-4 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-                Pengaturan
-              </h2>
-              <span
-                className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
-                  kotor
-                    ? "bg-amber-100/80 text-amber-700"
-                    : "bg-emerald-100/80 text-emerald-700"
-                }`}
+    <main className="min-h-full space-y-5 pb-8">
+      {/* Kepala halaman — label status, judul, dan deskripsi seperti referensi. */}
+      <div>
+        <span
+          className={`inline-flex rounded-[6px] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] ${
+            kotor
+              ? "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]"
+              : "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+          }`}
+        >
+          {kotor ? "Belum disimpan" : "Tersimpan"}
+        </span>
+        <h1 className="pk-h1 mt-3">Pengaturan</h1>
+        <p className="pk-lead">
+          Semua aturan operasional dalam satu halaman. Gulir atau lompat lewat
+          daftar di samping.
+        </p>
+      </div>
+
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        {/* Semua bagian tampil berurutan: tidak ada pengaturan tersembunyi
+            di balik tab, petugas cukup menggulir. */}
+        <NaikBertahap className="space-y-5">
+          <section
+            id="sirkulasi"
+            className="scroll-mt-24"
+            aria-labelledby="judul-sirkulasi"
+          >
+            <header className="mb-2 px-1">
+              <h3
+                id="judul-sirkulasi"
+                className="text-[12px] font-semibold text-[var(--muted)]"
               >
-                {kotor ? "Belum disimpan" : "Tersimpan"}
-              </span>
-            </div>
-            <p className="mt-1 text-sm text-slate-500">
-              Semua aturan operasional dalam satu halaman — gulir atau lompat
-              lewat daftar di samping.
-            </p>
-          </div>
+                <span className="font-bold text-[var(--brand-ink)]">1</span>{" "}
+                · Aturan Sirkulasi
+              </h3>
+            </header>
 
-          <div className="flex flex-wrap gap-2 sm:justify-end">
-            {[
-              `${sistem.lamaPinjam} hari`,
-              `${sistem.maksPinjaman} buku`,
-              `${rupiah(sistem.dendaPerHari)}/hari`,
-            ].map((teks) => (
-              <span
-                key={teks}
-                className="rounded-full bg-white/50 px-3 py-1.5 text-[11px] font-semibold text-slate-600 backdrop-blur-sm ring-1 ring-inset ring-white/60"
-              >
-                {teks}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-          {/* Semua bagian tampil berurutan: tidak ada pengaturan tersembunyi
-              di balik tab, petugas cukup menggulir. */}
-          <div className="space-y-4">
-            <section
-              id="sirkulasi"
-              className="card scroll-mt-24 p-5 sm:p-6"
-              aria-labelledby="judul-sirkulasi"
-            >
-              <header className="mb-5 flex items-start gap-3">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--brand-soft)]/70 text-xs font-bold text-[var(--brand-ink)]">
-                  01
-                </span>
-                <div>
-                  <h3
-                    id="judul-sirkulasi"
-                    className="text-base font-bold text-slate-900"
-                  >
-                    Aturan Sirkulasi
-                  </h3>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Berlaku untuk setiap peminjaman baru.
-                  </p>
-                </div>
-              </header>
-
-              <div className="grid gap-5 sm:grid-cols-2">
+            <div className="rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+              <div className="divide-y divide-[var(--kaca-garis)]">
                 <FieldAngka
                   label="Durasi Peminjaman Standar"
                   nilai={sistem.lamaPinjam}
@@ -302,31 +299,26 @@ export default function PengaturanTemaPage() {
                   onUbah={(nilai) => ubahSistem({ maksPinjaman: nilai })}
                 />
               </div>
-            </section>
+            </div>
+          </section>
 
-            <section
-              id="denda"
-              className="card scroll-mt-24 p-5 sm:p-6"
-              aria-labelledby="judul-denda"
-            >
-              <header className="mb-5 flex items-start gap-3">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-100/70 text-xs font-bold text-amber-700">
-                  02
-                </span>
-                <div>
-                  <h3
-                    id="judul-denda"
-                    className="text-base font-bold text-slate-900"
-                  >
-                    Denda
-                  </h3>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Nilai 0 berarti tidak ada denda untuk aturan tersebut.
-                  </p>
-                </div>
-              </header>
+          <section
+            id="denda"
+            className="scroll-mt-24"
+            aria-labelledby="judul-denda"
+          >
+            <header className="mb-2 px-1">
+              <h3
+                id="judul-denda"
+                className="text-[12px] font-semibold text-[var(--muted)]"
+              >
+                <span className="font-bold text-[var(--brand-ink)]">2</span> ·
+                Denda
+              </h3>
+            </header>
 
-              <div className="grid gap-5 sm:grid-cols-2">
+            <div className="rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+              <div className="divide-y divide-[var(--kaca-garis)]">
                 <FieldAngka
                   label="Denda Keterlambatan per Hari"
                   nilai={sistem.dendaPerHari}
@@ -345,31 +337,26 @@ export default function PengaturanTemaPage() {
                   onUbah={(nilai) => ubahSistem({ dendaHilang: nilai })}
                 />
               </div>
-            </section>
+            </div>
+          </section>
 
-            <section
-              id="penomoran"
-              className="card scroll-mt-24 p-5 sm:p-6"
-              aria-labelledby="judul-penomoran"
-            >
-              <header className="mb-5 flex items-start gap-3">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-100/70 text-xs font-bold text-sky-700">
-                  03
-                </span>
-                <div>
-                  <h3
-                    id="judul-penomoran"
-                    className="text-base font-bold text-slate-900"
-                  >
-                    Penomoran &amp; Label
-                  </h3>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Dipakai saat menambah eksemplar dan mencetak label.
-                  </p>
-                </div>
-              </header>
+          <section
+            id="penomoran"
+            className="scroll-mt-24"
+            aria-labelledby="judul-penomoran"
+          >
+            <header className="mb-2 px-1">
+              <h3
+                id="judul-penomoran"
+                className="text-[12px] font-semibold text-[var(--muted)]"
+              >
+                <span className="font-bold text-[var(--brand-ink)]">3</span> ·
+                Penomoran &amp; Label
+              </h3>
+            </header>
 
-              <div className="space-y-6">
+            <div className="rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+              <div className="divide-y divide-[var(--kaca-garis)]">
                 <FieldFormatInventaris
                   nilai={sistem.formatInventaris}
                   onUbah={(nilai) => ubahSistem({ formatInventaris: nilai })}
@@ -377,13 +364,19 @@ export default function PengaturanTemaPage() {
 
                 {/* Bentuk label dipakai sebagai pilihan awal di halaman cetak
                     label, sehingga petugas tidak memilih ulang tiap mencetak. */}
-                <div className="space-y-2">
-                  <span className="block text-sm font-semibold text-slate-800">
-                    Bentuk Label Eksemplar Bawaan
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <div className="min-w-0 max-w-[360px]">
+                    <span className="block text-[14px] font-bold text-[var(--foreground)]">
+                      Bentuk Label Eksemplar Bawaan
+                    </span>
+                    <p className="mt-0.5 text-[11.5px] leading-5 text-[var(--muted)]">
+                      Halaman cetak label tetap bisa mengganti pilihan ini untuk
+                      satu kali cetak.
+                    </p>
+                  </div>
 
                   <div
-                    className="grid gap-3 sm:grid-cols-2"
+                    className="grid gap-2 sm:grid-cols-2"
                     role="radiogroup"
                     aria-label="Bentuk label eksemplar bawaan"
                   >
@@ -399,85 +392,69 @@ export default function PengaturanTemaPage() {
                           onClick={() =>
                             ubahSistem({ formatLabel: pilihan.nilai })
                           }
-                          className={`rounded-xl border-2 px-4 py-3 text-left backdrop-blur-sm transition ${
+                          className={`min-w-[150px] rounded-[10px] border px-4 py-2.5 text-left transition ${
                             dipilih
-                              ? "border-[var(--brand-solid)] bg-[var(--brand-soft)]/45"
-                              : "border-white/60 bg-white/45 hover:border-white hover:bg-white/65"
+                              ? "border-[var(--brand-solid)] bg-[var(--brand-soft)]"
+                              : "border-[var(--kaca-garis)] bg-[var(--surface)] hover:border-[var(--brand-light)]"
                           }`}
                         >
-                          <span className="block text-sm font-semibold text-slate-800">
+                          <span className="block text-[12.5px] font-bold text-[var(--foreground)]">
                             {pilihan.judul}
                           </span>
-                          <span className="mt-0.5 block text-xs leading-5 text-slate-500">
+                          <span className="mt-0.5 block text-[10.5px] leading-4 text-[var(--muted)]">
                             {pilihan.ket}
                           </span>
                         </button>
                       );
                     })}
                   </div>
-
-                  <p className="text-xs text-slate-400">
-                    Halaman cetak label tetap bisa mengganti pilihan ini untuk
-                    satu kali cetak.
-                  </p>
                 </div>
               </div>
-            </section>
-          </div>
+            </div>
+          </section>
+        </NaikBertahap>
 
-          {/* Daftar lompat + ringkasan nilai yang sedang berlaku. */}
-          <aside className="space-y-4 lg:sticky lg:top-4">
-            <nav className="card p-2" aria-label="Lompat ke bagian">
-              <p className="px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Langsung ke
-              </p>
+        {/* Daftar lompat + ringkasan nilai yang sedang berlaku. */}
+        <Naik className="space-y-3 lg:sticky lg:top-4">
+          <nav
+            className="flex flex-wrap gap-1.5 px-1"
+            aria-label="Lompat ke bagian"
+          >
+            {[
+              ["sirkulasi", "Sirkulasi"],
+              ["denda", "Denda"],
+              ["penomoran", "Penomoran"],
+            ].map(([id, label]) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                className="rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-3 py-1 text-[11px] font-semibold text-[var(--muted)] transition hover:border-[var(--brand-light)] hover:text-[var(--brand-ink)]"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
 
-              {[
-                ["sirkulasi", "Aturan Sirkulasi"],
-                ["denda", "Denda"],
-                ["penomoran", "Penomoran & Label"],
-              ].map(([id, label]) => (
-                <a
-                  key={id}
-                  href={`#${id}`}
-                  className="block rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-white/45 hover:text-[var(--brand-ink)]"
+          <section className="rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+              Nilai saat ini
+            </p>
+
+            <dl className="mt-3 space-y-2.5">
+              {ringkasan.map(([label, nilai]) => (
+                <div
+                  key={label}
+                  className="flex items-baseline justify-between gap-3"
                 >
-                  {label}
-                </a>
+                  <dt className="text-[12px] text-[var(--muted)]">{label}</dt>
+                  <dd className="truncate text-right text-[12.5px] font-bold text-[var(--foreground)]">
+                    {nilai}
+                  </dd>
+                </div>
               ))}
-            </nav>
+            </dl>
 
-            <section className="card p-5">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Nilai saat ini
-              </p>
-
-              <dl className="mt-3 space-y-2.5">
-                {ringkasan.map(([label, nilai]) => (
-                  <div
-                    key={label}
-                    className="flex items-baseline justify-between gap-3"
-                  >
-                    <dt className="text-xs text-slate-500">{label}</dt>
-                    <dd className="truncate text-right text-sm font-semibold text-slate-800">
-                      {nilai}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-
-              <p className="mt-4 border-t border-white/50 pt-3 text-xs leading-5 text-slate-500">
-                Ringkasan mengikuti draf, termasuk perubahan yang belum
-                disimpan.
-              </p>
-            </section>
-          </aside>
-        </div>
-
-        {/* Aksi melekat di bawah layar agar tombol simpan selalu terjangkau. */}
-        <div className="sticky bottom-4 z-10 mt-4">
-          <div className="card flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <p className="text-xs leading-5 text-slate-500">
+            <p className="mt-4 border-t border-[var(--kaca-garis)] pt-3 text-[11px] leading-5 text-[var(--muted)]">
               {kotor
                 ? "Ada perubahan belum disimpan — tekan Simpan agar berlaku."
                 : "Semua perubahan sudah tersimpan."}
@@ -487,7 +464,7 @@ export default function PengaturanTemaPage() {
               type="button"
               onClick={simpan}
               disabled={!kotor || menyimpan}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--brand-solid)] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-solid-hover)] focus:outline-none focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand)_22%,transparent)] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--brand-solid)] px-5 py-3 text-[13px] font-bold text-white shadow-[0_12px_22px_-14px_rgba(31,154,100,0.75)] transition hover:bg-[var(--brand-solid-hover)] focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {menyimpan ? (
                 <>
@@ -514,34 +491,16 @@ export default function PengaturanTemaPage() {
                   Menyimpan...
                 </>
               ) : (
-                <>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" />
-                    <path d="M17 21v-8H7v8" />
-                    <path d="M7 3v5h8" />
-                  </svg>
-                  Simpan Perubahan
-                </>
+                "Simpan Perubahan"
               )}
             </button>
-          </div>
-        </div>
-
-        <p className="mt-4 pb-2 text-center text-xs text-slate-400">
-          PustakaKu · Pengaturan operasional perpustakaan
-        </p>
+          </section>
+        </Naik>
       </div>
+
+      <p className="pb-2 text-center text-[11.5px] text-[var(--muted)]">
+        PustakaKu · Pengaturan operasional perpustakaan
+      </p>
     </main>
   );
 }

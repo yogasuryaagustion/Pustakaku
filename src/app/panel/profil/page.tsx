@@ -147,7 +147,7 @@ function TabButton({
       className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
         aktif
           ? "bg-[var(--brand-solid)] text-white shadow-sm"
-          : "text-slate-600 hover:bg-teal-50 hover:text-teal-800"
+          : "text-[var(--muted)] hover:bg-[var(--fill)] hover:text-[var(--brand)]"
       }`}
     >
       <Ikon nama={ikon} ukuran={15} />
@@ -171,7 +171,7 @@ function InputProfil({
 }) {
   return (
     <div className="min-w-0">
-      <label className="mb-2 block text-xs font-semibold text-slate-700">
+      <label className="mb-2 block text-xs font-semibold text-[var(--foreground)]">
         {label}
       </label>
       <input
@@ -179,7 +179,7 @@ function InputProfil({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-50"
+        className="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm text-[var(--foreground)] outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-50"
       />
     </div>
   );
@@ -195,11 +195,11 @@ function Informasi({
   ikon?: string;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-4">
-      <p className="text-xs text-slate-400">{label}</p>
+    <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--fill)] p-4">
+      <p className="text-xs text-[var(--muted)]">{label}</p>
       <div className="mt-1 flex items-center gap-2">
-        {ikon && <span className="text-slate-400"><Ikon nama={ikon} ukuran={14} /></span>}
-        <p className="break-words text-sm font-semibold text-slate-900">
+        {ikon && <span className="text-[var(--muted)]"><Ikon nama={ikon} ukuran={14} /></span>}
+        <p className="break-words text-sm font-semibold text-[var(--foreground)]">
           {nilai}
         </p>
       </div>
@@ -221,11 +221,11 @@ function Toggle({
       aria-checked={aktif}
       onClick={() => onChange(!aktif)}
       className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-        aktif ? "bg-[var(--brand-solid)]" : "bg-slate-300"
+        aktif ? "bg-[var(--brand-solid)]" : "bg-[var(--fill-strong)]"
       }`}
     >
       <span
-        className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition ${
+        className={`absolute top-1 h-4 w-4 rounded-full bg-[var(--card)] shadow-sm transition ${
           aktif ? "left-6" : "left-1"
         }`}
       />
@@ -511,7 +511,7 @@ function KontenProfil({
           <img
             src={previewFoto}
             alt={`Foto ${sedangMasuk.nama}`}
-            className="h-24 w-24 rounded-[22px] border-2 border-emerald-200/50 object-cover shadow-xl sm:h-[120px] sm:w-[120px]"
+            className="h-24 w-24 rounded-[22px] border-2 border-[var(--border)] object-cover shadow-xl sm:h-[120px] sm:w-[120px]"
           />
         ) : (
           <div className="grid h-24 w-24 place-items-center rounded-[22px] border-2 border-white/30 grad-brand text-3xl font-extrabold text-white shadow-xl sm:h-[120px] sm:w-[120px] sm:text-4xl">
@@ -529,7 +529,7 @@ function KontenProfil({
           }}
           title="Ganti foto profil"
           aria-label="Ganti foto profil"
-          className="absolute -bottom-2 -right-2 grid h-10 w-10 place-items-center rounded-xl border-2 border-white bg-white text-emerald-800 shadow-lg transition hover:bg-emerald-50"
+          className="absolute -bottom-2 -right-2 grid h-10 w-10 place-items-center rounded-xl border-2 border-white bg-[var(--card)] text-[var(--nada-green-ink)] shadow-lg transition hover:bg-[var(--nada-green-bg)]"
         >
           <Ikon nama="camera" ukuran={18} />
         </button>
@@ -546,7 +546,7 @@ function KontenProfil({
             {kartu.nomorAnggota}
           </span>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/40 bg-emerald-300/20 px-3 py-1.5 text-[10px] font-semibold text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-emerald-300/20 px-3 py-1.5 text-[10px] font-semibold text-white">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -613,7 +613,7 @@ function KontenProfil({
       <button
         type="button"
         onClick={() => toast.info("Fitur kartu digital belum tersedia.")}
-        className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-emerald-900 shadow-md transition hover:-translate-y-0.5 hover:bg-emerald-50 hover:shadow-lg"
+        className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[var(--card)] px-5 py-3 text-sm font-bold text-[var(--nada-green-ink)] shadow-md transition hover:-translate-y-0.5 hover:bg-[var(--nada-green-bg)] hover:shadow-lg"
       >
         <Ikon nama="card" ukuran={18} />
         Buka Kartu Anggota Digital
@@ -677,12 +677,12 @@ function KontenProfil({
         <div className="space-y-6">
           {!modeEdit ? (
             <section className="card p-6 sm:p-7">
-              <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center">
+              <div className="flex flex-col justify-between gap-3 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-center">
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">
+                  <h2 className="text-base font-bold text-[var(--foreground)]">
                     Informasi Lengkap Keanggotaan
                   </h2>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-[var(--muted)]">
                     Rincian data identitas resmi anggota yang terdaftar pada sistem PustakaKu.
                   </p>
                 </div>
@@ -690,7 +690,7 @@ function KontenProfil({
                 <button
                   type="button"
                   onClick={() => setModeEdit(true)}
-                  className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-teal-800 transition hover:bg-emerald-100"
+                  className="rounded-xl border border-[var(--border)] bg-[var(--nada-green-bg)] px-4 py-2.5 text-xs font-semibold text-[var(--brand-ink)] transition hover:bg-[var(--nada-green-bg)]"
                 >
                   Ubah Data Profil
                 </button>
@@ -709,11 +709,11 @@ function KontenProfil({
                 </div>
               </div>
 
-              <div className="mt-5 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
-                <p className="text-xs font-bold text-teal-800">
+              <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--nada-green-bg)] p-4">
+                <p className="text-xs font-bold text-[var(--brand-ink)]">
                   INFORMASI AKUN
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
                   Data identitas ini digunakan untuk keperluan administrasi dan layanan keanggotaan perpustakaan digital PustakaKu.
                 </p>
               </div>
@@ -723,31 +723,31 @@ function KontenProfil({
               onSubmit={simpanProfil}
               className="card p-6 sm:p-7"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-5">
+              <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] pb-5">
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">
+                  <h2 className="text-base font-bold text-[var(--foreground)]">
                     Edit Data Diri Anggota
                   </h2>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-[var(--muted)]">
                     Perbarui data diri Anda. Perubahan akan tersinkronisasi pada kartu anggota digital.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={batalkanEdit}
-                  className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-200"
+                  className="rounded-lg bg-[var(--fill)] px-3 py-2 text-xs font-semibold text-[var(--muted)] transition hover:bg-slate-200"
                 >
                   Batal Edit
                 </button>
               </div>
 
-              <div className="flex flex-col gap-4 border-b border-slate-100 py-5 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-4 border-b border-[var(--border)] py-5 sm:flex-row sm:items-center">
                 {previewFoto ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={previewFoto}
                     alt="Pratinjau foto profil"
-                    className="h-16 w-16 rounded-2xl border border-slate-100 object-cover"
+                    className="h-16 w-16 rounded-2xl border border-[var(--border)] object-cover"
                   />
                 ) : (
                   <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--brand-solid)] text-xl font-bold text-white">
@@ -756,17 +756,17 @@ function KontenProfil({
                 )}
 
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-800">
+                  <h3 className="text-sm font-semibold text-[var(--foreground)]">
                     Foto Profil
                   </h3>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-[var(--muted)]">
                     JPG/PNG/WebP maksimal 5 MB.
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => inputFotoRef.current?.click()}
-                      className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                      className="rounded-lg bg-[var(--fill)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-slate-200"
                     >
                       {previewFoto ? "Ganti Foto" : "Pilih Foto"}
                     </button>
@@ -775,7 +775,7 @@ function KontenProfil({
                       <button
                         type="button"
                         onClick={() => setFotoBaru(null)}
-                        className="rounded-lg px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                        className="rounded-lg px-3 py-2 text-xs font-semibold text-[var(--nada-rose-ink)] hover:bg-[var(--nada-rose-bg)]"
                       >
                         Hapus Foto
                       </button>
@@ -785,7 +785,7 @@ function KontenProfil({
                       <button
                         type="button"
                         onClick={() => setFotoBaru(undefined)}
-                        className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100"
+                        className="rounded-lg px-3 py-2 text-xs font-semibold text-[var(--muted)] hover:bg-[var(--fill)]"
                       >
                         Batalkan Foto
                       </button>
@@ -823,7 +823,7 @@ function KontenProfil({
                   placeholder="Masukkan nomor telepon"
                 />
                 <div className="md:col-span-2">
-                  <label className="mb-2 block text-xs font-semibold text-slate-700">
+                  <label className="mb-2 block text-xs font-semibold text-[var(--foreground)]">
                     Alamat Domisili
                   </label>
                   <textarea
@@ -831,16 +831,16 @@ function KontenProfil({
                     value={form.alamat}
                     onChange={(e) => ubahForm("alamat", e.target.value)}
                     placeholder="Masukkan alamat lengkap"
-                    className="w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-50"
+                    className="w-full resize-y rounded-xl border border-[var(--border)] px-4 py-3 text-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-50"
                   />
                 </div>
               </div>
 
-              <div className="mt-6 flex flex-col-reverse justify-end gap-3 border-t border-slate-100 pt-5 sm:flex-row">
+              <div className="mt-6 flex flex-col-reverse justify-end gap-3 border-t border-[var(--border)] pt-5 sm:flex-row">
                 <button
                   type="button"
                   onClick={batalkanEdit}
-                  className="rounded-xl bg-slate-100 px-5 py-3 text-xs font-semibold text-slate-600 hover:bg-slate-200"
+                  className="rounded-xl bg-[var(--fill)] px-5 py-3 text-xs font-semibold text-[var(--muted)] hover:bg-slate-200"
                 >
                   Batal
                 </button>
@@ -860,16 +860,16 @@ function KontenProfil({
       {tab === "preferensi" && (
         <div className="space-y-6">
           <section className="card p-6 sm:p-7">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-5">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
+                <h2 className="text-base font-bold text-[var(--foreground)]">
                   Kategori Buku Favorit
                 </h2>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-[var(--muted)]">
                   Pilih topik yang Anda minati untuk personalisasi rekomendasi katalog.
                 </p>
               </div>
-              <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-semibold text-emerald-700">
+              <span className="rounded-full bg-[var(--nada-green-bg)] px-3 py-1.5 text-[10px] font-semibold text-[var(--nada-green-ink)]">
                 {minat.length}/4 dipilih
               </span>
             </div>
@@ -885,7 +885,7 @@ function KontenProfil({
                     className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${
                       dipilih
                         ? "border-teal-800 bg-teal-800 text-white"
-                        : "border-slate-200 bg-slate-50 text-slate-600 hover:border-teal-300 hover:bg-teal-50"
+                        : "border-[var(--border)] bg-[var(--fill)] text-[var(--muted)] hover:border-[var(--brand)] hover:bg-[var(--fill)]"
                     }`}
                   >
                     {dipilih ? "✓ " : ""}
@@ -897,40 +897,40 @@ function KontenProfil({
           </section>
 
           <section className="card p-6 sm:p-7">
-            <div className="border-b border-slate-100 pb-5">
-              <h2 className="text-base font-bold text-slate-900">
+            <div className="border-b border-[var(--border)] pb-5">
+              <h2 className="text-base font-bold text-[var(--foreground)]">
                 Target & Tantangan Membaca
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[var(--muted)]">
                 Atur target membaca dan pantau perkembangan literasi Anda.
               </p>
             </div>
 
             <div className="grid gap-4 pt-5 md:grid-cols-2">
-              <div className="rounded-xl border border-slate-100 bg-slate-50 p-5">
-                <p className="text-sm font-semibold text-slate-800">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--fill)] p-5">
+                <p className="text-sm font-semibold text-[var(--foreground)]">
                   Target Tahunan
                 </p>
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-[var(--muted)]">
                   Pengaturan target membaca belum terhubung dengan data aktivitas.
                 </p>
-                <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-200">
+                <div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--fill-strong)]">
                   <div className="h-full w-0 rounded-full bg-teal-600" />
                 </div>
-                <p className="mt-2 text-[10px] text-slate-400">
+                <p className="mt-2 text-[10px] text-[var(--muted)]">
                   Progress belum tersedia
                 </p>
               </div>
 
-              <div className="flex items-center gap-4 rounded-xl border border-amber-200 bg-amber-50/60 p-5">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-600">
+              <div className="flex items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--nada-amber-bg)] p-5">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]">
                   <Ikon nama="flame" ukuran={23} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-slate-800">
+                  <p className="text-sm font-semibold text-[var(--foreground)]">
                     Tantangan Membaca
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-[var(--muted)]">
                     Fitur tantangan membaca akan tersedia setelah data aktivitas membaca terhubung.
                   </p>
                 </div>
@@ -939,16 +939,16 @@ function KontenProfil({
           </section>
 
           <section className="card p-6 sm:p-7">
-            <div className="border-b border-slate-100 pb-5">
-              <h2 className="text-base font-bold text-slate-900">
+            <div className="border-b border-[var(--border)] pb-5">
+              <h2 className="text-base font-bold text-[var(--foreground)]">
                 Pengaturan Notifikasi & Pengingat Otomatis
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[var(--muted)]">
                 Atur preferensi pemberitahuan dari sistem PustakaKu.
               </p>
             </div>
 
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[var(--border)]">
               {[
                 {
                   key: "email" as const,
@@ -976,10 +976,10 @@ function KontenProfil({
                   className="flex items-center justify-between gap-4 py-4"
                 >
                   <div>
-                    <p className="text-xs font-semibold text-slate-800">
+                    <p className="text-xs font-semibold text-[var(--foreground)]">
                       {item.judul}
                     </p>
-                    <p className="mt-1 text-[11px] text-slate-400">
+                    <p className="mt-1 text-[11px] text-[var(--muted)]">
                       {item.deskripsi}
                     </p>
                   </div>
@@ -991,7 +991,7 @@ function KontenProfil({
               ))}
             </div>
 
-            <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[11px] text-amber-700">
+            <p className="mt-3 rounded-lg bg-[var(--nada-amber-bg)] p-3 text-[11px] text-[var(--nada-amber-ink)]">
               Pengaturan preferensi pada halaman ini masih bersifat lokal dan belum disimpan ke database.
             </p>
           </section>
@@ -1005,11 +1005,11 @@ function KontenProfil({
             onSubmit={simpanSandi}
             className="card p-6 sm:p-7"
           >
-            <div className="border-b border-slate-100 pb-5">
-              <h2 className="text-base font-bold text-slate-900">
+            <div className="border-b border-[var(--border)] pb-5">
+              <h2 className="text-base font-bold text-[var(--foreground)]">
                 Ganti Kata Sandi Akun
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[var(--muted)]">
                 Gunakan kombinasi minimal 8 karakter dengan huruf besar, angka, dan simbol.
               </p>
             </div>
@@ -1038,7 +1038,7 @@ function KontenProfil({
               />
             </div>
 
-            <div className="mt-6 flex justify-end border-t border-slate-100 pt-5">
+            <div className="mt-6 flex justify-end border-t border-[var(--border)] pt-5">
               <button
                 type="submit"
                 disabled={prosesSandi}
@@ -1050,33 +1050,33 @@ function KontenProfil({
           </form>
 
           <section className="card p-6 sm:p-7">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-5">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
+                <h2 className="text-base font-bold text-[var(--foreground)]">
                   Sesi Perangkat Masuk
                 </h2>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-[var(--muted)]">
                   Informasi sesi perangkat yang sedang menggunakan akun Anda.
                 </p>
               </div>
-              <span className="text-[11px] font-semibold text-emerald-600">
+              <span className="text-[11px] font-semibold text-[var(--nada-green-ink)]">
                 Sesi saat ini
               </span>
             </div>
 
-            <div className="mt-5 flex items-center gap-4 rounded-xl border border-slate-100 bg-slate-50 p-4">
-              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500">
+            <div className="mt-5 flex items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--fill)] p-4">
+              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--muted)]">
                 <Ikon nama="user" ukuran={20} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-800">
+                <p className="text-xs font-semibold text-[var(--foreground)]">
                   Perangkat yang sedang digunakan
                 </p>
-                <p className="mt-1 text-[11px] text-slate-400">
+                <p className="mt-1 text-[11px] text-[var(--muted)]">
                   Sesi aktif untuk akun {sedangMasuk.email}
                 </p>
               </div>
-              <span className="ml-auto shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
+              <span className="ml-auto shrink-0 rounded-full bg-[var(--nada-green-bg)] px-2.5 py-1 text-[10px] font-semibold text-[var(--nada-green-ink)]">
                 Aktif
               </span>
             </div>
@@ -1084,19 +1084,19 @@ function KontenProfil({
 
           <section className="flex flex-col justify-between gap-4 card p-6 sm:flex-row sm:items-center sm:p-7">
             <div className="flex items-center gap-4">
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]">
                 <Ikon nama="shield" ukuran={22} />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-slate-900">
+                <h2 className="text-sm font-bold text-[var(--foreground)]">
                   Autentikasi Dua Langkah (2FA)
                 </h2>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-[var(--muted)]">
                   Perlindungan tambahan untuk keamanan akun Anda.
                 </p>
               </div>
             </div>
-            <span className="w-fit rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-700">
+            <span className="w-fit rounded-lg border border-[var(--border)] bg-[var(--nada-green-bg)] px-3 py-2 text-[11px] font-semibold text-[var(--nada-green-ink)]">
               Status belum tersedia
             </span>
           </section>
@@ -1107,11 +1107,11 @@ function KontenProfil({
       {tab === "aktivitas" && (
         <div className="space-y-6">
           <section className="card p-6 sm:p-7">
-            <div className="border-b border-slate-100 pb-5">
-              <h2 className="text-base font-bold text-slate-900">
+            <div className="border-b border-[var(--border)] pb-5">
+              <h2 className="text-base font-bold text-[var(--foreground)]">
                 Lencana Kehormatan Anggota
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[var(--muted)]">
                 Penghargaan yang dapat diperoleh melalui aktivitas dan kedisiplinan membaca.
               </p>
             </div>
@@ -1145,18 +1145,18 @@ function KontenProfil({
               ].map((item) => (
                 <div
                   key={item.judul}
-                  className="rounded-xl border border-slate-100 bg-slate-50 p-5 text-center"
+                  className="rounded-xl border border-[var(--border)] bg-[var(--fill)] p-5 text-center"
                 >
-                  <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-white text-slate-500 shadow-sm">
+                  <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-[var(--card)] text-[var(--muted)] shadow-sm">
                     <Ikon nama={item.ikon} ukuran={22} />
                   </div>
-                  <h3 className="mt-3 text-sm font-bold text-slate-800">
+                  <h3 className="mt-3 text-sm font-bold text-[var(--foreground)]">
                     {item.judul}
                   </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
                     {item.deskripsi}
                   </p>
-                  <span className="mt-3 inline-flex rounded-full bg-slate-200 px-3 py-1 text-[10px] font-semibold text-slate-500">
+                  <span className="mt-3 inline-flex rounded-full bg-[var(--fill-strong)] px-3 py-1 text-[10px] font-semibold text-[var(--muted)]">
                     Belum tersedia
                   </span>
                 </div>
@@ -1165,11 +1165,11 @@ function KontenProfil({
           </section>
 
           <section className="card p-6 sm:p-7">
-            <div className="border-b border-slate-100 pb-5">
-              <h2 className="text-base font-bold text-slate-900">
+            <div className="border-b border-[var(--border)] pb-5">
+              <h2 className="text-base font-bold text-[var(--foreground)]">
                 Statistik Baca Akumulatif
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[var(--muted)]">
                 Ringkasan aktivitas membaca selama menjadi anggota PustakaKu.
               </p>
             </div>
@@ -1183,13 +1183,13 @@ function KontenProfil({
               ].map((judul) => (
                 <div
                   key={judul}
-                  className="rounded-xl border border-slate-100 bg-slate-50 p-5 text-center"
+                  className="rounded-xl border border-[var(--border)] bg-[var(--fill)] p-5 text-center"
                 >
-                  <p className="text-xs text-slate-400">{judul}</p>
-                  <p className="mt-3 text-2xl font-bold text-slate-800">
+                  <p className="text-xs text-[var(--muted)]">{judul}</p>
+                  <p className="mt-3 text-2xl font-bold text-[var(--foreground)]">
                     —
                   </p>
-                  <p className="mt-1 text-[10px] text-slate-400">
+                  <p className="mt-1 text-[10px] text-[var(--muted)]">
                     Data belum tersedia
                   </p>
                 </div>

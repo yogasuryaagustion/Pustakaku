@@ -42,7 +42,7 @@ export function NavigasiInventaris({
             className={
               aktif
                 ? "rounded-full bg-[var(--brand-solid)] px-4 py-2 text-sm font-semibold text-white"
-                : "rounded-full border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-[var(--brand)] hover:text-[var(--brand-ink)]"
+                : "rounded-full border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm font-semibold text-[var(--muted)] transition hover:border-[var(--brand)] hover:text-[var(--brand-ink)]"
             }
           >
             {t.label}

@@ -7,6 +7,7 @@ import { useBoleh } from "@/lib/auth";
 import { useSistem } from "@/lib/sistem";
 import { EmptyState, rupiah, tanggalPanjang } from "@/components/ui";
 import { GrafikTren } from "@/components/grafik-tren";
+import { AngkaHitung, NaikBertahap } from "@/components/gerak";
 import { unduhXlsx, type LembarXlsx, type SelXlsx } from "@/lib/xlsx";
 import { cetakHTML, eskapHTML } from "@/lib/cetak";
 // Menu Analitik digabung: Kunjungan & Presensi menjadi tab pertama halaman ini.
@@ -634,12 +635,20 @@ export default function LaporanPage() {
   });
 
   return (
-    <div className="cupertino min-h-full space-y-5 p-1 sm:p-2">
+    <div className="min-h-full space-y-5 pb-8">
+      {/* Kepala halaman — label, judul, dan tab seperti referensi. */}
+      <div>
+        <span className="inline-flex rounded-[6px] bg-[var(--nada-teal-bg)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--brand-ink)]">
+          Analitik
+        </span>
+        <h1 className="pk-h1 mt-3">Laporan</h1>
+      </div>
+
       {/* Navigasi tab laporan — selebar isinya supaya tidak menyisakan
           pil kosong panjang di sisi kanan. */}
       <nav
         aria-label="Navigasi laporan"
-        className="tanpa-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/70 bg-white/60 p-1 shadow-sm backdrop-blur-xl"
+        className="tanpa-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-1"
       >
         {TAB_LAPORAN.map((item) => {
           // Kunjungan punya sumber data sendiri (API), jadi tanpa angka di tab.
@@ -658,19 +667,19 @@ export default function LaporanPage() {
                 setCariTabel("");
               }}
               aria-current={tab === item.id ? "page" : undefined}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-[7px] text-[12.5px] font-semibold transition ${
                 tab === item.id
-                  ? "bg-[var(--brand-solid)] text-white shadow-sm"
-                  : "text-slate-600 hover:bg-white/70 hover:text-[var(--brand-ink)]"
+                  ? "bg-[var(--surface)] text-[var(--foreground)] shadow-[0_2px_8px_rgba(14,42,32,0.12)] ring-1 ring-[var(--kaca-garis)]"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
               }`}
             >
               {item.label}
               {jumlah !== null && (
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                  className={`text-[11px] font-bold tabular-nums ${
                     tab === item.id
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-100 text-slate-500"
+                      ? "text-[var(--brand-ink)]"
+                      : "text-[var(--text-muted)]"
                   }`}
                 >
                   {jumlah}
@@ -686,7 +695,7 @@ export default function LaporanPage() {
         ) : (
         <>
           {/* KPI laporan umum */}
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <NaikBertahap className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
               {
                 label:
@@ -699,7 +708,7 @@ export default function LaporanPage() {
                   tab === "buku"
                     ? "Koleksi terdaftar"
                     : "Seluruh transaksi tercatat",
-                icon: "▤",
+                icon: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z M4 5.5V21 M8 7h8 M8 11h8",
                 tone: "teal",
                 utama: true,
               },
@@ -714,7 +723,7 @@ export default function LaporanPage() {
                   tab === "buku"
                     ? "Jumlah stok buku"
                     : "Sedang di tangan anggota",
-                icon: "◷",
+                icon: "M12 7v5l3 2 M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9z",
                 tone: "amber",
                 utama: false,
               },
@@ -729,7 +738,7 @@ export default function LaporanPage() {
                   tab === "buku"
                     ? "Klasifikasi buku"
                     : "Transaksi selesai",
-                icon: "✓",
+                icon: "m5 12 4 4L19 6",
                 tone: "green",
                 utama: false,
               },
@@ -747,64 +756,75 @@ export default function LaporanPage() {
                   tab === "buku"
                     ? "Eksemplar dalam sirkulasi"
                     : "Melewati batas kembali",
-                icon: "△",
+                icon: "M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
                 tone: "rose",
                 utama: false,
               },
             ].map((item) => (
               <article
                 key={item.label}
-                className={`cpt-angkat flex items-center justify-between p-4 ${
-                  item.utama ? "cpt-panel cpt-kpi-utama" : "cpt-panel"
-                }`}
+                className="flex min-h-[104px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]"
               >
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
                     {item.label}
                   </p>
-                  <p
-                    className={`mt-1 font-mono font-black tracking-tight tabular-nums ${
-                      item.utama
-                        ? "text-3xl text-[var(--brand-ink)]"
-                        : "text-2xl text-slate-950"
+
+                  <span
+                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] ${
+                      item.tone === "amber"
+                        ? "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]"
+                        : item.tone === "green"
+                          ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+                          : item.tone === "rose"
+                            ? "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]"
+                            : "bg-[var(--nada-teal-bg)] text-[var(--brand-ink)]"
                     }`}
                   >
-                    {item.value}
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d={item.icon} />
+                    </svg>
+                  </span>
+                </div>
+
+                <div>
+                  <p className="text-[28px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+                    {typeof item.value === "number" ? (
+                      <AngkaHitung nilai={item.value} />
+                    ) : (
+                      item.value
+                    )}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-2 text-[11.5px] text-[var(--muted)]">
                     {item.sub}
                   </p>
                 </div>
-
-                <span
-                  className={`ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl font-bold shadow-sm ring-1 ring-inset ring-white/70 ${
-                    item.tone === "amber"
-                      ? "bg-amber-50 text-amber-600"
-                      : item.tone === "green"
-                        ? "bg-emerald-50 text-emerald-600"
-                        : item.tone === "rose"
-                          ? "bg-rose-50 text-rose-600"
-                          : "bg-teal-50 text-[var(--brand-ink)]"
-                  }`}
-                >
-                  {item.icon}
-                </span>
               </article>
             ))}
-          </section>
+          </NaikBertahap>
 
           {/* Analitik visual */}
-          <section className="cpt-panel cpt-panel-utama p-5">
-            <div className="flex flex-col gap-3 border-b border-white/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <section className="pk-kaca-kartu rounded-[18px] border p-5">
+            <div className="flex flex-col gap-3 border-b border-[var(--glass-border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-teal-50 text-lg text-[var(--brand-ink)] shadow-sm ring-1 ring-inset ring-white/70">
+                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[var(--brand-soft)] text-lg text-[var(--brand-ink)] shadow-sm ring-1 ring-inset ring-[var(--border)]">
                   ▥
                 </span>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">
+                  <h2 className="text-sm font-bold text-[var(--foreground)]">
                     Analitik Visual & Tren Operasional
                   </h2>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[var(--muted)]">
                     {tab === "buku"
                       ? "Distribusi koleksi buku berdasarkan kategori"
                       : "Tren peminjaman dan pengembalian enam bulan terakhir"}
@@ -812,7 +832,7 @@ export default function LaporanPage() {
                 </div>
               </div>
 
-              <span className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-[var(--nada-green-bg)] px-2.5 py-1 text-[10px] font-bold text-[var(--nada-green-ink)]">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Data dari basis data
               </span>
@@ -821,7 +841,7 @@ export default function LaporanPage() {
             {tab === "buku" ? (
               <div className="grid gap-6 pt-5 lg:grid-cols-[1.7fr_1fr]">
                 <div className="space-y-4">
-                  <p className="text-xs font-semibold text-slate-600">
+                  <p className="text-xs font-semibold text-[var(--muted)]">
                     Distribusi koleksi berdasarkan kategori
                   </p>
 
@@ -831,17 +851,17 @@ export default function LaporanPage() {
                     perKategori.slice(0, 6).map((k) => (
                       <div key={k.kategori}>
                         <div className="mb-1.5 flex justify-between gap-3 text-xs">
-                          <span className="font-medium text-slate-700">
+                          <span className="font-medium text-[var(--foreground)]">
                             {k.kategori}
                           </span>
-                          <span className="font-mono text-slate-500">
+                          <span className="font-mono text-[var(--muted)]">
                             {k.eksemplar} eks.
                           </span>
                         </div>
 
-                        <div className="h-2 overflow-hidden rounded-full bg-white/60">
+                        <div className="h-2 overflow-hidden rounded-full bg-[var(--glass-surface)]">
                           <div
-                            className="h-full rounded-full bg-teal-900"
+                            className="h-full rounded-full bg-[var(--brand)]"
                             style={{
                               width: `${(k.eksemplar / maxEksemplar) * 100}%`,
                             }}
@@ -852,22 +872,22 @@ export default function LaporanPage() {
                   )}
                 </div>
 
-                <div className="space-y-3 cpt-soft p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                <div className="space-y-3 rounded-[14px] border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">
                     Ringkasan inventaris
                   </p>
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-600">Total judul</span>
+                    <span className="text-[var(--muted)]">Total judul</span>
                     <strong>{buku.length}</strong>
                   </div>
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-600">Total eksemplar</span>
+                    <span className="text-[var(--muted)]">Total eksemplar</span>
                     <strong>
                       {buku.reduce((s, b) => s + b.stok, 0)}
                     </strong>
                   </div>
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-600">Sedang dipinjam</span>
+                    <span className="text-[var(--muted)]">Sedang dipinjam</span>
                     <strong>
                       {buku.reduce(
                         (s, b) => s + jumlahDipinjam(b.id),
@@ -876,8 +896,8 @@ export default function LaporanPage() {
                     </strong>
                   </div>
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-600">Tersedia</span>
-                    <strong className="text-emerald-700">
+                    <span className="text-[var(--muted)]">Tersedia</span>
+                    <strong className="text-[var(--nada-green-ink)]">
                       {buku.reduce(
                         (s, b) => s + stokTersedia(b.id),
                         0
@@ -889,7 +909,7 @@ export default function LaporanPage() {
             ) : (
               <div className="grid gap-5 pt-5 lg:grid-cols-[1.8fr_1fr]">
                 <div>
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--muted)]">
                     <div className="flex gap-4">
                       <span className="inline-flex items-center gap-1.5">
                         <i className="h-2.5 w-2.5 rounded-full tren-pinjam-titik" />
@@ -900,43 +920,43 @@ export default function LaporanPage() {
                         Pengembalian Selesai
                       </span>
                     </div>
-                    <span className="font-mono text-[10px] text-slate-400">
+                    <span className="font-mono text-[10px] text-[var(--muted)]">
                       6 bulan terakhir
                     </span>
                   </div>
 
-                  <div className="rounded-2xl bg-white/45 px-4 pb-4 pt-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]">
+                  <div className="rounded-2xl bg-[var(--glass-surface)] px-4 pb-4 pt-4 shadow-[inset_0_1px_0_var(--glass-border)]">
                     <GrafikTren data={trenBulanan} />
                   </div>
                 </div>
 
-                <div className="space-y-3 cpt-soft p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                <div className="space-y-3 rounded-[14px] border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">
                     Indikator kinerja sirkulasi
                   </p>
                   <div className="flex justify-between gap-3 text-xs">
-                    <span className="text-slate-600">
+                    <span className="text-[var(--muted)]">
                       Peminjaman periode ini
                     </span>
                     <strong>{ringkasanPeriode.dipinjam}</strong>
                   </div>
                   <div className="flex justify-between gap-3 text-xs">
-                    <span className="text-slate-600">
+                    <span className="text-[var(--muted)]">
                       Pengembalian periode ini
                     </span>
                     <strong>{ringkasanPeriode.dikembalikan}</strong>
                   </div>
                   <div className="flex justify-between gap-3 text-xs">
-                    <span className="text-slate-600">
+                    <span className="text-[var(--muted)]">
                       Rata-rata durasi pinjam
                     </span>
                     <strong>{ringkasan.rataRata} hari</strong>
                   </div>
                   <div className="flex justify-between gap-3 text-xs">
-                    <span className="text-slate-600">
+                    <span className="text-[var(--muted)]">
                       Total denda tercatat
                     </span>
-                    <strong className="text-rose-600">
+                    <strong className="text-[var(--nada-rose-ink)]">
                       {rupiah(ringkasan.dendaTerkumpul)}
                     </strong>
                   </div>
@@ -946,19 +966,19 @@ export default function LaporanPage() {
           </section>
 
           {/* Generator dan tabel laporan */}
-          <section className="cpt-panel space-y-3 p-4 sm:p-5">
+          <section className="pk-kaca-kartu space-y-3 rounded-[18px] border p-4 sm:p-5">
             <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center rounded-full border border-[var(--cpt-edge)] bg-white/55 p-1 text-xs font-semibold shadow-sm">
+                <div className="flex items-center rounded-full border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-1 text-xs font-semibold">
                   <button
                     onClick={() =>
                       setTanggalAcuan(new Date().toISOString().slice(0, 10))
                     }
-                    className="rounded-full bg-white/95 px-3.5 py-2 text-slate-900 shadow-sm"
+                    className="rounded-full bg-[var(--surface)] px-3.5 py-2 text-[var(--foreground)] shadow-[0_2px_8px_rgba(14,42,32,0.12)] ring-1 ring-[var(--kaca-garis)]"
                   >
                     Bulan Ini
                   </button>
-                  <span className="px-3 py-2 text-slate-500">
+                  <span className="px-3 py-2 text-[var(--muted)]">
                     Bulanan
                   </span>
                 </div>
@@ -969,7 +989,7 @@ export default function LaporanPage() {
                   value={tanggalAcuan}
                   onChange={(e) => setTanggalAcuan(e.target.value)}
                   disabled={jenisLaporan === "inventaris"}
-                  className="cpt-kendali min-h-9 rounded-full px-3.5 text-xs text-slate-700"
+                  className="min-h-9 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-3.5 text-xs text-[var(--foreground)] outline-none focus:border-[var(--brand-solid)]"
                 />
 
                 <select
@@ -978,7 +998,7 @@ export default function LaporanPage() {
                     setJenisLaporan(e.target.value as JenisLaporan)
                   }
                   disabled={tab === "buku"}
-                  className="cpt-kendali min-h-9 rounded-full px-3.5 text-xs font-semibold text-slate-700"
+                  className="min-h-9 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--foreground)] outline-none focus:border-[var(--brand-solid)]"
                 >
                   {tab !== "buku" && (
                     <>
@@ -996,7 +1016,7 @@ export default function LaporanPage() {
                 <button
                   onClick={unduhExcel}
                   disabled={!bolehEkspor || !generatorSiap}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-full bg-slate-900 px-4 text-xs font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--fill)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   ▦ Ekspor Excel
                 </button>
@@ -1004,16 +1024,16 @@ export default function LaporanPage() {
                 <button
                   onClick={cetakPdf}
                   disabled={!bolehEkspor || !generatorSiap}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-full bg-teal-900 px-4 text-xs font-bold text-white transition hover:bg-[var(--brand-solid-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-full bg-[var(--brand-solid)] px-4 text-xs font-bold text-white transition hover:bg-[var(--brand-solid-hover)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   ▣ Cetak PDF
                 </button>
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 border-t border-white/60 pt-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-slate-500">
-                <strong className="font-mono text-slate-800">
+            <div className="flex flex-col gap-2 border-t border-[var(--glass-border)] pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-[var(--muted)]">
+                <strong className="font-mono text-[var(--foreground)]">
                   {jenisLaporan === "inventaris"
                     ? buku.length
                     : jenisLaporan === "denda"
@@ -1022,7 +1042,7 @@ export default function LaporanPage() {
                       : dataTabel.length}{" "}
                   baris data
                 </strong>
-                <span className="mx-2 text-slate-300">·</span>
+                <span className="mx-2 text-[var(--text-muted)]">·</span>
                 Periode{" "}
                 {rentang
                   ? `${rentang.mulai} s.d. ${rentang.akhir}`
@@ -1033,14 +1053,14 @@ export default function LaporanPage() {
                 value={cariTabel}
                 onChange={(e) => setCariTabel(e.target.value)}
                 placeholder="Cari dalam tabel..."
-                className="cpt-kendali min-h-9 w-full rounded-full px-3.5 text-xs placeholder:text-slate-400 sm:max-w-64"
+                className="min-h-9 w-full rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-3.5 text-xs placeholder:text-slate-400 focus:border-[var(--brand-solid)] focus:outline-none sm:max-w-64"
               />
             </div>
 
             {jenisLaporan === "inventaris" ? (
-              <div className="overflow-x-auto rounded-2xl border border-white/70 bg-white/55">
+              <div className="overflow-x-auto rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)]">
                 <table className="w-full min-w-[760px] text-left text-xs">
-                  <thead className="bg-white/60 text-[10px] font-bold uppercase text-slate-500">
+                  <thead className="bg-[var(--glass-surface)] text-[10px] font-bold uppercase text-[var(--muted)]">
                     <tr>
                       {[
                         "Judul Buku",
@@ -1057,7 +1077,7 @@ export default function LaporanPage() {
                     </tr>
                   </thead>
 
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[var(--border)]">
                     {buku
                       .filter(
                         (b) =>
@@ -1069,14 +1089,14 @@ export default function LaporanPage() {
                           )
                       )
                       .map((b) => (
-                        <tr key={b.id} className="hover:bg-slate-50">
-                          <td className="px-4 py-3 font-bold text-slate-800">
+                        <tr key={b.id} className="hover:bg-[var(--fill)]">
+                          <td className="px-4 py-3 font-bold text-[var(--foreground)]">
                             {b.judul}
                           </td>
-                          <td className="px-4 py-3 text-slate-600">
+                          <td className="px-4 py-3 text-[var(--muted)]">
                             {b.penulis || "—"}
                           </td>
-                          <td className="px-4 py-3 text-slate-600">
+                          <td className="px-4 py-3 text-[var(--muted)]">
                             {b.kategori}
                           </td>
                           <td className="px-4 py-3 font-mono">
@@ -1085,7 +1105,7 @@ export default function LaporanPage() {
                           <td className="px-4 py-3 font-mono">
                             {jumlahDipinjam(b.id)}
                           </td>
-                          <td className="px-4 py-3 font-mono font-bold text-emerald-700">
+                          <td className="px-4 py-3 font-mono font-bold text-[var(--nada-green-ink)]">
                             {stokTersedia(b.id)}
                           </td>
                         </tr>
@@ -1094,9 +1114,9 @@ export default function LaporanPage() {
                 </table>
               </div>
             ) : jenisLaporan === "denda" ? (
-              <div className="overflow-x-auto rounded-2xl border border-white/70 bg-white/55">
+              <div className="overflow-x-auto rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)]">
                 <table className="w-full min-w-[760px] text-left text-xs">
-                  <thead className="bg-white/60 text-[10px] font-bold uppercase text-slate-500">
+                  <thead className="bg-[var(--glass-surface)] text-[10px] font-bold uppercase text-[var(--muted)]">
                     <tr>
                       {[
                         "Kode",
@@ -1113,9 +1133,9 @@ export default function LaporanPage() {
                     </tr>
                   </thead>
 
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[var(--border)]">
                     {ringkasan.terlambat.map((p) => (
-                      <tr key={p.id} className="hover:bg-slate-50">
+                      <tr key={p.id} className="hover:bg-[var(--fill)]">
                         <td className="px-4 py-3 font-mono">
                           {p.kodePinjam}
                         </td>
@@ -1128,10 +1148,10 @@ export default function LaporanPage() {
                         <td className="px-4 py-3">
                           {tanggalPanjang(p.tanggalKembali)}
                         </td>
-                        <td className="px-4 py-3 text-rose-600">
+                        <td className="px-4 py-3 text-[var(--nada-rose-ink)]">
                           {hariTerlambat(p.tanggalKembali)} hari
                         </td>
-                        <td className="px-4 py-3 font-bold text-rose-600">
+                        <td className="px-4 py-3 font-bold text-[var(--nada-rose-ink)]">
                           {rupiah(
                             hariTerlambat(p.tanggalKembali) *
                               sistem.dendaPerHari
@@ -1143,9 +1163,9 @@ export default function LaporanPage() {
                 </table>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-white/70 bg-white/55">
+              <div className="overflow-x-auto rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)]">
                 <table className="w-full min-w-[850px] text-left text-xs">
-                  <thead className="bg-white/60 text-[10px] font-bold uppercase text-slate-500">
+                  <thead className="bg-[var(--glass-surface)] text-[10px] font-bold uppercase text-[var(--muted)]">
                     <tr>
                       {[
                         "ID Pinjam",
@@ -1163,12 +1183,12 @@ export default function LaporanPage() {
                     </tr>
                   </thead>
 
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[var(--border)]">
                     {dataTabel.length === 0 ? (
                       <tr>
                         <td
                           colSpan={7}
-                          className="px-4 py-12 text-center text-slate-400"
+                          className="px-4 py-12 text-center text-[var(--muted)]"
                         >
                           Tidak ada data ditemukan pada periode ini.
                         </td>
@@ -1184,28 +1204,28 @@ export default function LaporanPage() {
                         return (
                           <tr
                             key={p.id}
-                            className="transition hover:bg-slate-50/70"
+                            className="transition hover:bg-[var(--fill)]/70"
                           >
-                            <td className="px-4 py-3 font-mono font-semibold text-slate-700">
+                            <td className="px-4 py-3 font-mono font-semibold text-[var(--foreground)]">
                               {p.kodePinjam}
                             </td>
-                            <td className="max-w-xs truncate px-4 py-3 font-bold text-slate-900">
+                            <td className="max-w-xs truncate px-4 py-3 font-bold text-[var(--foreground)]">
                               {b?.judul ?? "—"}
                             </td>
-                            <td className="px-4 py-3 text-slate-600">
+                            <td className="px-4 py-3 text-[var(--muted)]">
                               {a?.nama ?? "—"}
                             </td>
-                            <td className="px-4 py-3 text-slate-500">
+                            <td className="px-4 py-3 text-[var(--muted)]">
                               {a?.jenis ?? "—"}
                             </td>
-                            <td className="px-4 py-3 font-mono text-slate-600">
+                            <td className="px-4 py-3 font-mono text-[var(--muted)]">
                               {fmtID(p.tanggalPinjam, {
                                 day: "2-digit",
                                 month: "short",
                                 year: "numeric",
                               })}
                             </td>
-                            <td className="px-4 py-3 font-mono font-semibold text-slate-700">
+                            <td className="px-4 py-3 font-mono font-semibold text-[var(--foreground)]">
                               {fmtID(p.tanggalKembali, {
                                 day: "2-digit",
                                 month: "short",
@@ -1216,10 +1236,10 @@ export default function LaporanPage() {
                               <span
                                 className={`rounded-md px-2 py-1 text-[10px] font-bold ${
                                   telat
-                                    ? "bg-rose-50 text-rose-700"
+                                    ? "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]"
                                     : p.status === "Dipinjam"
-                                      ? "bg-amber-50 text-amber-700"
-                                      : "bg-emerald-50 text-emerald-700"
+                                      ? "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]"
+                                      : "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
                                 }`}
                               >
                                 {telat
@@ -1240,11 +1260,11 @@ export default function LaporanPage() {
           {/* Statistik koleksi dan buku populer */}
           {tab === "buku" && (
             <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-              <div className="cpt-panel-tipis p-5">
-                <h2 className="text-sm font-bold text-slate-900">
+              <div className="pk-kaca-kartu rounded-[18px] border p-5">
+                <h2 className="text-sm font-bold text-[var(--foreground)]">
                   Koleksi per Kategori
                 </h2>
-                <p className="mb-4 mt-1 text-xs text-slate-400">
+                <p className="mb-4 mt-1 text-xs text-[var(--muted)]">
                   Distribusi judul dan jumlah eksemplar
                 </p>
 
@@ -1254,17 +1274,17 @@ export default function LaporanPage() {
                   perKategori.map((k) => (
                     <div key={k.kategori} className="mb-4">
                       <div className="mb-1 flex justify-between text-xs">
-                        <span className="font-medium text-slate-700">
+                        <span className="font-medium text-[var(--foreground)]">
                           {k.kategori}
                         </span>
-                        <span className="text-slate-500">
+                        <span className="text-[var(--muted)]">
                           {k.judul} judul · {k.eksemplar} eksemplar
                         </span>
                       </div>
 
-                      <div className="h-2 overflow-hidden rounded-full bg-white/60">
+                      <div className="h-2 overflow-hidden rounded-full bg-[var(--glass-surface)]">
                         <div
-                          className="h-full rounded-full bg-teal-900"
+                          className="h-full rounded-full bg-[var(--brand)]"
                           style={{
                             width: `${
                               (k.eksemplar / maxEksemplar) * 100
@@ -1277,12 +1297,12 @@ export default function LaporanPage() {
                 )}
               </div>
 
-              <div className="cpt-panel-tipis overflow-hidden">
-                <div className="border-b border-white/60 p-5">
-                  <h2 className="text-sm font-bold text-slate-900">
+              <div className="pk-kaca-kartu overflow-hidden rounded-[18px] border">
+                <div className="border-b border-[var(--glass-border)] p-5">
+                  <h2 className="text-sm font-bold text-[var(--foreground)]">
                     Buku Paling Banyak Dipinjam
                   </h2>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-[var(--muted)]">
                     Berdasarkan frekuensi transaksi
                   </p>
                 </div>
@@ -1294,7 +1314,7 @@ export default function LaporanPage() {
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-white/60 text-[10px] uppercase text-slate-500">
+                      <thead className="bg-[var(--glass-surface)] text-[10px] uppercase text-[var(--muted)]">
                         <tr>
                           <th className="px-5 py-3">#</th>
                           <th className="px-5 py-3">Judul Buku</th>
@@ -1304,16 +1324,16 @@ export default function LaporanPage() {
                         </tr>
                       </thead>
 
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-[var(--border)]">
                         {populer.map(({ buku: b, n }, i) => (
                           <tr key={b!.id}>
-                            <td className="px-5 py-3 text-slate-400">
+                            <td className="px-5 py-3 text-[var(--muted)]">
                               #{i + 1}
                             </td>
-                            <td className="px-5 py-3 font-semibold text-slate-800">
+                            <td className="px-5 py-3 font-semibold text-[var(--foreground)]">
                               {b!.judul}
                             </td>
-                            <td className="px-5 py-3 text-right font-bold text-teal-700">
+                            <td className="px-5 py-3 text-right font-bold text-[var(--brand-ink)]">
                               {n}x
                             </td>
                           </tr>

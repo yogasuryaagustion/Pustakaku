@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { useBoleh } from "@/lib/auth";
@@ -106,6 +106,12 @@ export default function HalamanDataEksemplar() {
 
   const [modal, setModal] = useState(false);
   const [form, setForm] = useState<FormEksemplar>(FORM_KOSONG);
+  // Kolom judul bisa diketik langsung; daftar saran tersaring di bawahnya.
+  const [cariJudul, setCariJudul] = useState("");
+  const [judulTerbuka, setJudulTerbuka] = useState(false);
+  // Indeks saran yang sedang disorot lewat tombol panah.
+  const [sorotJudul, setSorotJudul] = useState(0);
+  const inputJudul = useRef<HTMLInputElement>(null);
 
   // Impor CSV massal.
   const [imporBuka, setImporBuka] = useState(false);
@@ -187,8 +193,40 @@ export default function HalamanDataEksemplar() {
     };
   }, [data]);
 
+  const judulDari = (id: string) =>
+    (data?.ringkasan ?? []).find((b) => b.buku_id === id)?.judul ?? "";
+
+  // Saran judul mengikuti teks yang diketik. Saat judul terpilih masih utuh di
+  // kolom, seluruh daftar ditampilkan lagi supaya mudah mengganti pilihan.
+  const saranJudul = useMemo(() => {
+    const semua = data?.ringkasan ?? [];
+    const kunci = cariJudul.trim().toLowerCase();
+    const terpilih = (
+      semua.find((b) => b.buku_id === form.buku_id)?.judul ?? ""
+    ).toLowerCase();
+    const cocok =
+      kunci && kunci !== terpilih
+        ? semua.filter((b) =>
+            `${b.judul} ${b.penulis}`.toLowerCase().includes(kunci),
+          )
+        : semua;
+    return cocok.slice(0, 8);
+  }, [cariJudul, data, form.buku_id]);
+
+  // Pilih satu judul: kolom terisi nama judulnya dan daftar ditutup.
+  const pilihJudul = (b: BarisRingkas) => {
+    setForm((f) => ({ ...f, buku_id: b.buku_id }));
+    setCariJudul(b.judul);
+    setJudulTerbuka(false);
+    setSorotJudul(0);
+  };
+
   const bukaTambah = () => {
-    setForm({ ...FORM_KOSONG, buku_id: buku || "" });
+    const bukuAwalId = buku || "";
+    setForm({ ...FORM_KOSONG, buku_id: bukuAwalId });
+    setCariJudul(judulDari(bukuAwalId));
+    setJudulTerbuka(false);
+    setSorotJudul(0);
     setGalatForm("");
     setModal(true);
   };
@@ -204,12 +242,15 @@ export default function HalamanDataEksemplar() {
       tanggal_pengadaan: e.tanggal_pengadaan?.slice(0, 10) ?? "",
       keterangan: e.keterangan ?? "",
     });
+    setCariJudul(judulDari(e.buku_id));
+    setJudulTerbuka(false);
+    setSorotJudul(0);
     setGalatForm("");
     setModal(true);
   };
 
   const kirim = async () => {
-    if (!form.buku_id) return setGalatForm("Pilih judul buku terlebih dahulu.");
+    if (!form.buku_id) return setGalatForm("Pilih judul buku dari daftar saran.");
 
     const isi = {
       buku_id: form.buku_id,
@@ -334,7 +375,7 @@ export default function HalamanDataEksemplar() {
       {galat && (
         <div
           role="alert"
-          className="flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center"
+          className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--nada-rose-bg)] px-4 py-3 text-sm text-[var(--nada-rose-ink)] sm:flex-row sm:items-center"
         >
           <span>{galat}</span>
           <button
@@ -407,7 +448,7 @@ export default function HalamanDataEksemplar() {
 
         {memuat ? (
           <div className="p-10 text-center text-sm text-[var(--muted)]">
-            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-[var(--brand)]" />
+            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--brand)]" />
             Memuat data eksemplar…
           </div>
         ) : baris.length === 0 ? (
@@ -433,11 +474,11 @@ export default function HalamanDataEksemplar() {
               <tbody>
                 {barisHalaman.map((e) => (
                   <tr key={e.id}>
-                    <td className="font-mono text-xs font-semibold text-slate-700">
+                    <td className="font-mono text-xs font-semibold text-[var(--foreground)]">
                       {e.nomor_inventaris}
                     </td>
                     <td>
-                      <div className="font-semibold text-slate-800">
+                      <div className="font-semibold text-[var(--foreground)]">
                         {judulBuku.get(e.buku_id) ?? "Judul tidak ditemukan"}
                       </div>
                     </td>
@@ -463,7 +504,7 @@ export default function HalamanDataEksemplar() {
                           </button>
                           <button
                             type="button"
-                            className="text-sm font-semibold text-rose-600 hover:underline"
+                            className="text-sm font-semibold text-[var(--nada-rose-ink)] hover:underline"
                             onClick={() => setHapus(e)}
                           >
                             Hapus
@@ -508,19 +549,149 @@ export default function HalamanDataEksemplar() {
             <label className="label" htmlFor="f-buku">
               Judul buku
             </label>
-            <select
-              id="f-buku"
-              className="input"
-              value={form.buku_id}
-              onChange={(e) => setForm((f) => ({ ...f, buku_id: e.target.value }))}
-            >
-              <option value="">Pilih judul…</option>
-              {(data?.ringkasan ?? []).map((b) => (
-                <option key={b.buku_id} value={b.buku_id}>
-                  {b.judul}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <input
+                id="f-buku"
+                ref={inputJudul}
+                className="input pr-10"
+                autoComplete="off"
+                placeholder="Pilih judul…"
+                role="combobox"
+                aria-expanded={judulTerbuka}
+                aria-controls="saran-judul"
+                aria-autocomplete="list"
+                aria-activedescendant={
+                  judulTerbuka && saranJudul[sorotJudul]
+                    ? `saran-${saranJudul[sorotJudul].buku_id}`
+                    : undefined
+                }
+                value={cariJudul}
+                onFocus={() => {
+                  setJudulTerbuka(true);
+                  setSorotJudul(0);
+                }}
+                onBlur={() => setJudulTerbuka(false)}
+                onChange={(e) => {
+                  setCariJudul(e.target.value);
+                  // Teks yang berubah membatalkan judul terpilih agar salinan
+                  // tidak tersimpan ke judul yang tidak sesuai kolom.
+                  setForm((f) => ({ ...f, buku_id: "" }));
+                  setJudulTerbuka(true);
+                  setSorotJudul(0);
+                }}
+                onKeyDown={(e) => {
+                  // Panah atas/bawah menyorot saran; Enter memilih yang disorot.
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    if (!judulTerbuka) {
+                      setJudulTerbuka(true);
+                      setSorotJudul(0);
+                      return;
+                    }
+                    const arah = e.key === "ArrowDown" ? 1 : -1;
+                    const berikut = Math.min(
+                      Math.max(sorotJudul + arah, 0),
+                      Math.max(saranJudul.length - 1, 0),
+                    );
+                    setSorotJudul(berikut);
+                    const id = saranJudul[berikut]?.buku_id;
+                    if (id) {
+                      document
+                        .getElementById(`saran-${id}`)
+                        ?.scrollIntoView({ block: "nearest" });
+                    }
+                    return;
+                  }
+                  if (e.key === "Enter" && judulTerbuka) {
+                    const dipilih = saranJudul[sorotJudul] ?? saranJudul[0];
+                    if (dipilih) {
+                      e.preventDefault();
+                      pilihJudul(dipilih);
+                    }
+                    return;
+                  }
+                  if (e.key === "Escape" && judulTerbuka) {
+                    // Tutup daftar dulu; Escape berikutnya baru menutup modal.
+                    e.stopPropagation();
+                    setJudulTerbuka(false);
+                  }
+                }}
+              />
+              {/* Panah dropdown meniru select: daftar bisa dibuka tanpa
+                  mengetik, dan ketikan menyaring pilihan di dalamnya. */}
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label={judulTerbuka ? "Tutup daftar judul" : "Buka daftar judul"}
+                className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[var(--muted)] hover:text-[var(--foreground)]"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  if (judulTerbuka) {
+                    setJudulTerbuka(false);
+                    inputJudul.current?.blur();
+                  } else {
+                    // Fokuskan input agar daftar ikut tertutup saat klik di luar.
+                    inputJudul.current?.focus();
+                    setJudulTerbuka(true);
+                    setSorotJudul(0);
+                  }
+                }}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d={judulTerbuka ? "M18 15l-6-6-6 6" : "M6 9l6 6 6-6"} />
+                </svg>
+              </button>
+              {judulTerbuka &&
+                (saranJudul.length === 0 ? (
+                  <div
+                    id="saran-judul"
+                    className="absolute left-0 right-0 top-full z-30 mt-1 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--muted)] shadow-[var(--sh-2)]"
+                  >
+                    Tidak ada judul yang cocok. Tambahkan judulnya lewat halaman
+                    Katalog.
+                  </div>
+                ) : (
+                  <ul
+                    id="saran-judul"
+                    role="listbox"
+                    aria-label="Saran judul buku"
+                    className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-[var(--sh-2)]"
+                  >
+                    {saranJudul.map((b, i) => (
+                      <li
+                        key={b.buku_id}
+                        id={`saran-${b.buku_id}`}
+                        role="option"
+                        aria-selected={i === sorotJudul}
+                        className={`flex cursor-pointer flex-col items-start gap-0.5 px-3 py-2 ${
+                          i === sorotJudul ? "bg-[var(--fill)]" : ""
+                        }`}
+                        // Cegah blur menutup daftar sebelum klik diproses.
+                        onMouseDown={(e) => e.preventDefault()}
+                        onMouseEnter={() => setSorotJudul(i)}
+                        onClick={() => pilihJudul(b)}
+                      >
+                        <span className="text-sm font-medium text-[var(--foreground)]">
+                          {b.judul}
+                        </span>
+                        <span className="text-xs text-[var(--muted)]">
+                          {b.penulis} · {b.tersedia}/{b.total_eksemplar} tersedia
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+            </div>
           </div>
 
           {!form.id && (
@@ -642,7 +813,7 @@ export default function HalamanDataEksemplar() {
           </div>
 
           {galatForm && (
-            <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <p role="alert" className="rounded-lg bg-[var(--nada-rose-bg)] px-3 py-2 text-sm text-[var(--nada-rose-ink)]">
               {galatForm}
             </p>
           )}
@@ -665,10 +836,10 @@ export default function HalamanDataEksemplar() {
         width="max-w-lg"
       >
         <div className="space-y-4 text-sm">
-          <p className="leading-6 text-slate-600">
+          <p className="leading-6 text-[var(--muted)]">
             Setiap baris mewakili satu salinan fisik. Unduh template berisi semua
             judul (satu baris per salinan sesuai stok), isi kolom{" "}
-            <code className="rounded bg-slate-100 px-1">nomor_inventaris</code>, lalu
+            <code className="rounded bg-[var(--fill)] px-1">nomor_inventaris</code>, lalu
             unggah kembali. Baris yang nomornya sudah terdaftar akan dilewati.
           </p>
 
@@ -695,19 +866,19 @@ export default function HalamanDataEksemplar() {
           </div>
 
           {galatImpor && (
-            <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-rose-700">
+            <p role="alert" className="rounded-lg bg-[var(--nada-rose-bg)] px-3 py-2 text-[var(--nada-rose-ink)]">
               {galatImpor}
             </p>
           )}
 
           {hasilImpor && (
-            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-              <p className="font-semibold text-slate-800">
+            <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--fill)] px-3 py-2">
+              <p className="font-semibold text-[var(--foreground)]">
                 {hasilImpor.ditambahkan} eksemplar ditambahkan · {hasilImpor.dilewati} dilewati
                 {hasilImpor.total_galat > 0 ? ` · ${hasilImpor.total_galat} baris bermasalah` : ""}
               </p>
               {hasilImpor.galat.length > 0 && (
-                <ul className="max-h-32 space-y-1 overflow-y-auto text-xs text-rose-700">
+                <ul className="max-h-32 space-y-1 overflow-y-auto text-xs text-[var(--nada-rose-ink)]">
                   {hasilImpor.galat.map((g) => (
                     <li key={`${g.baris}-${g.pesan}`}>
                       Baris {g.baris}: {g.pesan}
