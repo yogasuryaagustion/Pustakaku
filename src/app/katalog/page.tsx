@@ -180,7 +180,8 @@ function KatalogKonten() {
     return ["Semua", ...KATEGORI_LIST];
   }, []);
 
-  const PER_HALAMAN = 12;
+  // 15 kartu = tiga baris penuh pada layar lebar (5 kolom di 2xl).
+  const PER_HALAMAN = 15;
 
   const hasil = useMemo(() => {
     const kata = q.trim().toLocaleLowerCase("id-ID");
@@ -810,9 +811,10 @@ function KatalogKonten() {
           mulai={mulai}
           total={hasil.length}
           perHalaman={PER_HALAMAN}
-          satuan="buku"
+          satuan="judul buku"
           onPilih={setHalaman}
           label="Navigasi halaman katalog"
+          className="mt-6"
         />
       </section>
         </>

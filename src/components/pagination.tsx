@@ -16,6 +16,7 @@ export function Pagination({
   satuan,
   onPilih,
   label,
+  className = "",
 }: {
   /** Halaman aktif yang sudah dijaga valid oleh pemanggil. */
   halaman: number;
@@ -28,6 +29,8 @@ export function Pagination({
   satuan: string;
   onPilih: (halaman: number) => void;
   label: string;
+  /** Kelas tambahan untuk wadah, mis. jarak atas dari daftar. */
+  className?: string;
 }) {
   if (totalHalaman <= 1) return null;
 
@@ -40,7 +43,7 @@ export function Pagination({
 
   return (
     <nav
-      className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 sm:flex-row"
+      className={`flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 sm:flex-row ${className}`}
       aria-label={label}
     >
       <p className="text-xs text-slate-500">

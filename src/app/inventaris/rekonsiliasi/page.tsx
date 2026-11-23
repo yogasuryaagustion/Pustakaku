@@ -5,6 +5,7 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/toast";
 import { Badge, EmptyState, StatCard } from "@/components/ui";
+import { Pagination } from "@/components/pagination";
 import { KepalaHalaman } from "@/components/kepala-halaman";
 import {
   NavigasiInventaris,
@@ -46,6 +47,9 @@ interface ResponRekonsiliasi {
   perlu_diperbaiki: number;
 }
 
+// 15 baris per halaman agar tabel tetap ringkas saat judul bertambah.
+const PER_HALAMAN = 15;
+
 export default function HalamanRekonsiliasi() {
   const toast = useToast();
   const { sedangMasuk } = useAuth();
@@ -53,6 +57,7 @@ export default function HalamanRekonsiliasi() {
 
   const [memperbaiki, setMemperbaiki] = useState(false);
   const [hanyaSelisih, setHanyaSelisih] = useState(false);
+  const [halaman, setHalaman] = useState(1);
   const [segar, setSegar] = useState(0);
 
   const { data: mentah, memuat, galat } = useMuatApi<ResponRekonsiliasi>(
@@ -69,6 +74,11 @@ export default function HalamanRekonsiliasi() {
     const daftar = data?.ringkasan ?? [];
     return hanyaSelisih ? daftar.filter((r) => Number(r.selisih) !== 0) : daftar;
   }, [data, hanyaSelisih]);
+
+  const totalHalaman = Math.max(1, Math.ceil(baris.length / PER_HALAMAN));
+  const halamanAman = Math.min(halaman, totalHalaman);
+  const mulai = (halamanAman - 1) * PER_HALAMAN;
+  const barisHalaman = baris.slice(mulai, mulai + PER_HALAMAN);
 
   // Jumlah salinan yang benar-benar ada (salinan hilang tidak dihitung).
   const totalFisik = useMemo(
@@ -191,7 +201,10 @@ export default function HalamanRekonsiliasi() {
               type="checkbox"
               className="h-4 w-4 accent-[var(--brand)]"
               checked={hanyaSelisih}
-              onChange={(e) => setHanyaSelisih(e.target.checked)}
+              onChange={(e) => {
+                setHanyaSelisih(e.target.checked);
+                setHalaman(1);
+              }}
             />
             Tampilkan hanya yang menyimpang
           </label>
@@ -226,7 +239,7 @@ export default function HalamanRekonsiliasi() {
                 </tr>
               </thead>
               <tbody>
-                {baris.map((r) => {
+                {barisHalaman.map((r) => {
                   const selisih = Number(r.selisih) || 0;
                   return (
                     <tr key={r.buku_id}>
@@ -261,12 +274,23 @@ export default function HalamanRekonsiliasi() {
           </div>
         )}
 
-        {!memuat && baris.length > 0 && (
+        {!memuat && baris.length > 0 && totalHalaman <= 1 && (
           <div className="border-t border-[var(--border)] px-5 py-3 text-xs text-[var(--muted)]">
-            Menampilkan {baris.length} dari {data?.ringkasan.length ?? 0} judul
+            Menampilkan {baris.length} judul
           </div>
         )}
       </section>
+
+      <Pagination
+        halaman={halamanAman}
+        totalHalaman={totalHalaman}
+        mulai={mulai}
+        total={baris.length}
+        perHalaman={PER_HALAMAN}
+        satuan="judul"
+        onPilih={setHalaman}
+        label="Navigasi halaman perbaiki selisih"
+      />
     </div>
   );
 }

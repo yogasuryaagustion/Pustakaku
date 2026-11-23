@@ -6,6 +6,7 @@ import { apiFetch } from "@/lib/api";
 import { useBoleh } from "@/lib/auth";
 import { useToast } from "@/components/toast";
 import { ConfirmDialog, EmptyState, Modal, StatCard } from "@/components/ui";
+import { Pagination } from "@/components/pagination";
 import { KepalaHalaman } from "@/components/kepala-halaman";
 import { CetakLabel } from "@/components/cetak-label";
 import {
@@ -74,6 +75,9 @@ interface FormEksemplar {
   keterangan: string;
 }
 
+// 15 baris = tiga halaman tabel yang masih nyaman dibaca.
+const PER_HALAMAN = 15;
+
 const FORM_KOSONG: FormEksemplar = {
   buku_id: "",
   jumlah: 1,
@@ -97,6 +101,7 @@ export default function HalamanDataEksemplar() {
   const [q, setQ] = useState("");
   const [buku, setBuku] = useState(bukuAwal);
   const [status, setStatus] = useState(statusDikenal(statusAwal) ? statusAwal : "");
+  const [halaman, setHalaman] = useState(1);
   const [segar, setSegar] = useState(0);
 
   const [modal, setModal] = useState(false);
@@ -165,6 +170,11 @@ export default function HalamanDataEksemplar() {
       );
     });
   }, [data, q, buku, status, judulBuku]);
+
+  const totalHalaman = Math.max(1, Math.ceil(baris.length / PER_HALAMAN));
+  const halamanAman = Math.min(halaman, totalHalaman);
+  const mulai = (halamanAman - 1) * PER_HALAMAN;
+  const barisHalaman = baris.slice(mulai, mulai + PER_HALAMAN);
 
   const jumlah = useMemo(() => {
     const daftar = data?.eksemplar ?? [];
@@ -355,14 +365,20 @@ export default function HalamanDataEksemplar() {
               className="input"
               placeholder="Cari nomor inventaris atau judul…"
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setHalaman(1);
+              }}
             />
           </div>
           <select
             className="input w-auto"
             aria-label="Filter judul"
             value={buku}
-            onChange={(e) => setBuku(e.target.value)}
+            onChange={(e) => {
+              setBuku(e.target.value);
+              setHalaman(1);
+            }}
           >
             <option value="">Semua judul</option>
             {(data?.ringkasan ?? []).map((b) => (
@@ -375,7 +391,10 @@ export default function HalamanDataEksemplar() {
             className="input w-auto"
             aria-label="Filter status"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setHalaman(1);
+            }}
           >
             <option value="">Semua status</option>
             {STATUS_EKSEMPLAR.map((s) => (
@@ -412,7 +431,7 @@ export default function HalamanDataEksemplar() {
                 </tr>
               </thead>
               <tbody>
-                {baris.map((e) => (
+                {barisHalaman.map((e) => (
                   <tr key={e.id}>
                     <td className="font-mono text-xs font-semibold text-slate-700">
                       {e.nomor_inventaris}
@@ -459,12 +478,25 @@ export default function HalamanDataEksemplar() {
           </div>
         )}
 
-        {!memuat && baris.length > 0 && (
+        {/* Bila semua muat satu halaman, Pagination tidak tampil — tetap
+            tampilkan jumlah baris agar informasinya tidak hilang. */}
+        {!memuat && baris.length > 0 && totalHalaman <= 1 && (
           <div className="border-t border-[var(--border)] px-5 py-3 text-xs text-[var(--muted)]">
-            Menampilkan {baris.length} dari {data?.eksemplar.length ?? 0} eksemplar
+            Menampilkan {baris.length} eksemplar
           </div>
         )}
       </section>
+
+      <Pagination
+        halaman={halamanAman}
+        totalHalaman={totalHalaman}
+        mulai={mulai}
+        total={baris.length}
+        perHalaman={PER_HALAMAN}
+        satuan="eksemplar"
+        onPilih={setHalaman}
+        label="Navigasi halaman salinan buku"
+      />
 
       <Modal
         open={modal}
