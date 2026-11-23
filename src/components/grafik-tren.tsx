@@ -109,6 +109,13 @@ export function GrafikTren({ data }: { data: TitikTren[] }) {
     setAktif(Math.min(data.length - 1, Math.max(0, indeks)));
   };
 
+  // Kunci animasi: berubah hanya saat data berganti (mis. rentang 6 bulan →
+  // tahun ini), sehingga SVG dipasang ulang dan garis "ditarik" kembali —
+  // tetapi tidak berkedip saat kursor bergerak di atas grafik.
+  const kunciData = data
+    .map((d) => `${d.label}:${d.pinjam}:${d.kembali ?? ""}`)
+    .join("|");
+
   const terpilih = aktif === null ? null : data[aktif];
   const posisiTooltip = terpilih
     ? Math.min(Math.max(x(aktif as number), 66), Math.max(lebar - 66, 66))
@@ -120,7 +127,7 @@ export function GrafikTren({ data }: { data: TitikTren[] }) {
       role="img"
       tabIndex={0}
       aria-label={`Grafik tren ${adaKembali ? "peminjaman dan pengembalian" : "peminjaman"} ${data.length} bulan terakhir. Gunakan panah kiri dan kanan untuk membaca tiap bulan.`}
-      className="relative rounded-xl"
+      className="tren-masuk relative rounded-xl"
       style={{ height: TINGGI }}
       onPointerMove={(e) =>
         pilih(e.clientX, e.currentTarget.getBoundingClientRect().left)
@@ -144,6 +151,7 @@ export function GrafikTren({ data }: { data: TitikTren[] }) {
     >
       {lebar > 0 && (
         <svg
+          key={kunciData}
           width="100%"
           height={TINGGI}
           viewBox={`0 0 ${lebar} ${TINGGI}`}
@@ -195,9 +203,17 @@ export function GrafikTren({ data }: { data: TitikTren[] }) {
           ))}
 
           {adaKembali && (
-            <path d={area(garisKembali, seriKembali)} fill={`url(#${idGrad}-k)`} />
+            <path
+              d={area(garisKembali, seriKembali)}
+              fill={`url(#${idGrad}-k)`}
+              className="tren-area-masuk"
+            />
           )}
-          <path d={area(garisPinjam, seriPinjam)} fill={`url(#${idGrad}-p)`} />
+          <path
+            d={area(garisPinjam, seriPinjam)}
+            fill={`url(#${idGrad}-p)`}
+            className="tren-area-masuk"
+          />
 
           {adaKembali && (
             <path
@@ -259,20 +275,20 @@ export function GrafikTren({ data }: { data: TitikTren[] }) {
 
       {terpilih && (
         <div
-          className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-xl border border-white/80 bg-white/95 px-2.5 py-1.5 text-[10px] shadow-lg"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[10px] shadow-lg"
           style={{ left: posisiTooltip, top: 0 }}
         >
-          <p className="font-bold text-slate-700">{terpilih.label}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-slate-500">
+          <p className="font-bold text-[var(--foreground)]">{terpilih.label}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[var(--muted)]">
             <i className="h-1.5 w-1.5 rounded-full tren-pinjam-titik" />
             Peminjaman
-            <strong className="font-mono text-slate-800">{terpilih.pinjam}</strong>
+            <strong className="font-mono text-[var(--foreground)]">{terpilih.pinjam}</strong>
           </p>
           {adaKembali && (
-            <p className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-slate-500">
+            <p className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[var(--muted)]">
               <i className="h-1.5 w-1.5 rounded-full tren-kembali-titik" />
               Pengembalian
-              <strong className="font-mono text-slate-800">
+              <strong className="font-mono text-[var(--foreground)]">
                 {terpilih.kembali ?? 0}
               </strong>
             </p>

@@ -4,14 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { useBoleh } from "@/lib/auth";
 import { useToast } from "@/components/toast";
-import {
-  Badge,
-  Modal,
-  StatCard,
-  tanggalPanjang,
-} from "@/components/ui";
+import { Badge, Modal, tanggalPanjang } from "@/components/ui";
 import { KepalaHalaman } from "@/components/kepala-halaman";
 import { Pagination } from "@/components/pagination";
+import { AngkaHitung, NaikBertahap } from "@/components/gerak";
 
 // === Monitoring Kunjungan ==================================================
 // Halaman presensi/buku tamu di DALAM panel admin (src/components/AppShell.tsx):
@@ -339,7 +335,7 @@ export function MonitoringKunjungan({
     <>
       <button
         type="button"
-        className="btn btn-primary"
+        className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--brand-solid)] px-5 py-2.5 text-[12.5px] font-bold text-white shadow-[0_12px_22px_-14px_rgba(31,154,100,0.75)] transition hover:-translate-y-0.5 hover:bg-[var(--brand-solid-hover)]"
         onClick={() => {
           setGalatModal("");
           setModal(true);
@@ -351,7 +347,7 @@ export function MonitoringKunjungan({
       {bolehEkspor && (
         <button
           type="button"
-          className="btn btn-ghost"
+          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-4 py-2.5 text-[12.5px] font-semibold text-[var(--foreground)] transition hover:-translate-y-0.5 hover:text-[var(--brand-ink)] disabled:cursor-not-allowed disabled:opacity-40"
           onClick={() => void eksporCSV()}
           disabled={prosesEkspor || memuat}
         >
@@ -362,12 +358,12 @@ export function MonitoringKunjungan({
   );
 
   return (
-    <section className="min-w-0 space-y-6 pb-8">
+    <section className="min-w-0 space-y-5 pb-8">
       {tertanam ? (
         // Di dalam tab Laporan, judul halaman sudah ada di atas tab. Cukup
         // tampilkan ringkasan singkat dan aksi yang sama.
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-[var(--muted)]">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="max-w-[640px] text-[13px] leading-6 text-[var(--muted)]">
             Buku kunjungan dan presensi perpustakaan — satu anggota tercatat
             sekali per hari, lengkap dengan waktu check-in (WIB).
           </p>
@@ -377,7 +373,7 @@ export function MonitoringKunjungan({
         /* Kepala halaman — judul sudah tampil di header AppShell. */
         <KepalaHalaman
           remah={
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--nada-green-bg)] px-3 py-1 text-xs font-semibold text-[var(--nada-green-ink)]">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Check-in langsung
             </span>
@@ -396,7 +392,7 @@ export function MonitoringKunjungan({
       {sedangGalat && (
         <div
           role="alert"
-          className="flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center"
+          className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--nada-rose-bg)] px-4 py-3 text-sm text-[var(--nada-rose-ink)] sm:flex-row sm:items-center"
         >
           <span>{sedangGalat}</span>
           <button
@@ -409,95 +405,127 @@ export function MonitoringKunjungan({
         </div>
       )}
 
-      {/* STATISTIK — hanya dihitung bila respons tersedia (hindari angka dari data kosong). */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Kunjungan Hari Ini"
-          value={respon ? respon.hariIni : "—"}
-          sub="check-in hari ini (WIB)"
-          tone="brand"
-          ikon="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8z"
-        />
-        <StatCard
-          label="Total Kunjungan"
-          value={respon ? respon.total : "—"}
-          sub={`rentang ${tanggalPanjang(dari)} – ${tanggalPanjang(sampai)}`}
-          tone="sky"
-          ikon="M3 12h4l3 8 4-16 3 8h4"
-        />
-        <StatCard
-          label="Anggota Unik"
-          value={respon ? respon.pengunjungUnik : "—"}
-          sub="kartu berbeda pada rentang ini"
-          tone="amber"
-          ikon="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"
-        />
-        <StatCard
-          label="Hari Terpadat"
-          value={puncak.jumlah === 0 ? "—" : puncak.jumlah}
-          sub={
-            puncak.tanggal
+      {/* STATISTIK — kartu angka seperti referensi, dengan count-up. */}
+      <NaikBertahap className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          {
+            label: "Kunjungan Hari Ini",
+            nilai: respon ? respon.hariIni : "—",
+            sub: "check-in hari ini (WIB)",
+            tone: "green",
+            ikon:
+              "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
+          },
+          {
+            label: "Total Kunjungan",
+            nilai: respon ? respon.total : "—",
+            sub: `rentang ${tanggalPanjang(dari)} – ${tanggalPanjang(sampai)}`,
+            tone: "sky",
+            ikon: "M3 12h4l3 8 4-16 3 8h4",
+          },
+          {
+            label: "Anggota Unik",
+            nilai: respon ? respon.pengunjungUnik : "—",
+            sub: "kartu berbeda pada rentang ini",
+            tone: "amber",
+            ikon:
+              "M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
+          },
+          {
+            label: "Hari Terpadat",
+            nilai: puncak.jumlah === 0 ? "—" : puncak.jumlah,
+            sub: puncak.tanggal
               ? `kunjungan pada ${tanggalPanjang(puncak.tanggal)}`
-              : "belum ada kunjungan pada rentang ini"
-          }
-          tone="rose"
-          ikon="M3 3v18h18M7 15l4-5 4 3 5-7"
-        />
-      </section>
+              : "belum ada kunjungan pada rentang ini",
+            tone: "rose",
+            ikon: "M3 3v18h18M7 15l4-5 4 3 5-7",
+          },
+        ].map((k) => (
+          <div
+            key={k.label}
+            className="flex min-h-[104px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+                {k.label}
+              </p>
+              <span
+                className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] ${
+                  k.tone === "green"
+                    ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+                    : k.tone === "sky"
+                      ? "bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]"
+                      : k.tone === "amber"
+                        ? "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]"
+                        : "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]"
+                }`}
+              >
+                {ikon(k.ikon, 18)}
+              </span>
+            </div>
 
-      {/* FILTER */}
-      <section className="card p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <span className="label">Rentang tanggal</span>
-            <div className="mt-1 flex flex-wrap gap-2">
-              {RENTANG.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => {
-                    setRentang(r.id);
-                    setHal(1);
-                  }}
-                  className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-                    rentang === r.id
-                      ? "bg-[var(--brand-solid)] text-white shadow-[var(--sh-1)]"
-                      : "border border-[var(--border)] bg-white text-slate-600 hover:bg-slate-50"
-                  }`}
-                >
-                  {r.label}
-                </button>
-              ))}
+            <div>
+              <p className="text-[28px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+                {typeof k.nilai === "number" ? (
+                  <AngkaHitung nilai={k.nilai} />
+                ) : (
+                  k.nilai
+                )}
+              </p>
+              <p className="mt-2 truncate text-[11.5px] text-[var(--muted)]">
+                {k.sub}
+              </p>
             </div>
           </div>
+        ))}
+      </NaikBertahap>
 
-          <div className="flex flex-1 flex-wrap items-end gap-3">
-            <div className="min-w-[14rem] flex-1">
-              <label className="label" htmlFor="kunjungan-cari">
-                Cari nomor / nama anggota
-              </label>
-              <div className="mt-1 flex overflow-hidden rounded-lg border border-[var(--border)] bg-white shadow-sm">
-                <span
-                  className="shrink-0 border-r border-[var(--border)] bg-slate-50 text-[var(--muted)]"
-                  aria-hidden
-                >
-                  <span className="block px-3 py-2.5">
-                    {ikon(IKON_CARI, 15)}
-                  </span>
-                </span>
-                <input
-                  id="kunjungan-cari"
-                  className="input min-w-0 border-0 p-2.5 pl-2"
-                  placeholder="Nomor anggota / nama…"
-                  value={qInput}
-                  onChange={(e) => setQInput(e.target.value)}
-                />
-              </div>
-            </div>
+      {/* FILTER — pil rentang + pencarian seperti referensi. */}
+      <section className="rounded-[18px] border border-[var(--kaca-garis)] bg-[var(--surface)] p-3 shadow-[0_18px_40px_-34px_rgba(14,42,32,0.55)] sm:p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-1">
+            {RENTANG.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => {
+                  setRentang(r.id);
+                  setHal(1);
+                }}
+                className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[12.5px] font-semibold transition ${
+                  rentang === r.id
+                    ? "bg-[var(--surface)] text-[var(--foreground)] shadow-[0_2px_8px_rgba(14,42,32,0.12)] ring-1 ring-[var(--kaca-garis)]"
+                    : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center lg:justify-end">
+            <label
+              className="relative min-w-0 flex-1 sm:max-w-md"
+              htmlFor="kunjungan-cari"
+            >
+              <span
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+                aria-hidden
+              >
+                {ikon(IKON_CARI, 16)}
+              </span>
+              <input
+                id="kunjungan-cari"
+                className="w-full rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] py-2.5 pl-11 pr-4 text-[13px] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--brand-solid)] focus:ring-4 focus:ring-[var(--brand-soft)]"
+                placeholder="Nomor anggota / nama…"
+                value={qInput}
+                onChange={(e) => setQInput(e.target.value)}
+              />
+            </label>
 
             <button
               type="button"
-              className="btn btn-ghost"
+              className="shrink-0 self-start rounded-full px-3 py-2 text-[12px] font-semibold text-[var(--brand-ink)] transition hover:opacity-75 disabled:cursor-not-allowed disabled:opacity-40 sm:self-auto"
               onClick={resetFilter}
               disabled={!adaFilter && hal === 1}
             >
@@ -507,7 +535,7 @@ export function MonitoringKunjungan({
         </div>
 
         {respon?.terpotong && (
-          <p className="mt-3 text-xs text-amber-600">
+          <p className="mt-3 text-xs text-[var(--nada-amber-ink)]">
             Jumlah unik &amp; rekap harian dihitung dari 5.000 kunjungan
             terakhir pada rentang ini — persempit rentang tanggal untuk angka
             yang lebih teliti.
@@ -516,11 +544,13 @@ export function MonitoringKunjungan({
       </section>
 
       {/* TABEL */}
-      <section className="card overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-4">
+      <section className="overflow-hidden rounded-[18px] border border-[var(--kaca-garis)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kaca-garis)] px-5 py-4">
           <div>
-            <h3 className="font-bold">Daftar Presensi Kunjungan</h3>
-            <p className="mt-0.5 text-xs text-[var(--muted)]">
+            <h3 className="text-[17px] font-extrabold tracking-tight text-[var(--foreground)]">
+              Daftar Presensi Kunjungan
+            </h3>
+            <p className="mt-0.5 text-[11.5px] text-[var(--muted)]">
               {memuat
                 ? "Memuat…"
                 : sedangGalat
@@ -530,11 +560,15 @@ export function MonitoringKunjungan({
                     }`}
             </p>
           </div>
+
+          <span className="rounded-full bg-[var(--surface-soft)] px-3 py-1 text-[11.5px] font-semibold text-[var(--muted)]">
+            {respon?.total ?? 0} baris
+          </span>
         </div>
 
         {sedangGalat ? (
           <div className="p-10 text-center">
-            <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-rose-50 text-rose-500">
+            <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-[var(--nada-rose-bg)] text-rose-500">
               {ikon("M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", 22)}
             </div>
             <h4 className="font-semibold">Data kunjungan gagal dimuat</h4>
@@ -549,22 +583,22 @@ export function MonitoringKunjungan({
           </div>
         ) : memuat ? (
           <div className="p-10 text-center text-sm text-[var(--muted)]">
-            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-[var(--brand)]" />
+            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--brand)]" />
             Memuat data presensi…
           </div>
         ) : respon!.kunjungan.length === 0 ? (
           <div className="p-10 text-center">
-            <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-slate-100 text-[var(--muted)]">
+            <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-[12px] bg-[var(--surface-soft)] text-[var(--text-muted)]">
               {ikon("M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.35-4.35", 22)}
             </div>
-            <h4 className="font-semibold">Belum ada kunjungan tercatat</h4>
-            <p className="mt-1 text-sm text-[var(--muted)]">
+            <h4 className="text-[14px] font-bold">Belum ada kunjungan tercatat</h4>
+            <p className="mt-1 text-[13px] text-[var(--muted)]">
               Ubah rentang tanggal, periksa kata kunci, atau catat kunjungan
               baru.
             </p>
             <button
               type="button"
-              className="btn btn-ghost mt-4"
+              className="mt-4 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-4 py-2 text-[12.5px] font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-soft)]"
               onClick={resetFilter}
             >
               Atur ulang filter
@@ -573,7 +607,7 @@ export function MonitoringKunjungan({
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="table-base">
+              <table className="pk-tbl">
                 <thead>
                   <tr>
                     <th className="w-14">No.</th>
@@ -605,7 +639,7 @@ export function MonitoringKunjungan({
                               {inisial(b.nama)}
                             </span>
                             <span className="min-w-0">
-                              <span className="block font-medium text-slate-900">
+                              <span className="block font-medium text-[var(--foreground)]">
                                 {b.nama}
                               </span>
                               <span className="block font-mono text-xs text-[var(--muted)]">
@@ -641,7 +675,7 @@ export function MonitoringKunjungan({
             </div>
 
             {respon!.halTerakhir > 1 && (
-              <div className="border-t border-[var(--border)] px-5 py-3">
+              <div className="border-t border-[var(--kaca-garis)] px-5 py-3">
                 <Pagination
                   halaman={respon!.hal}
                   totalHalaman={respon!.halTerakhir}
@@ -687,7 +721,7 @@ export function MonitoringKunjungan({
           {galatModal && (
             <p
               role="alert"
-              className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"
+              className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--nada-rose-bg)] px-3 py-2 text-sm text-[var(--nada-rose-ink)]"
             >
               {galatModal}
             </p>

@@ -5,78 +5,127 @@
    muat satu layar — di layar tinggi (1920×1080) kompresi ini tidak aktif. */
 @custom-variant pendek (@media (max-height: 820px));
 
-/* === Gaya Cupertino (iOS) ================================================
-   Permukaan berkelompok, aksen biru sistem, sudut membulat lembut, dan
-   pemisah setipis rambut. Semua halaman mewarisi lewat token ini; halaman
-   tidak perlu ditambal satu per satu. */
+/* === PustakaKu Glass — token design system ==============================
+   Satu sumber kebenaran untuk warna, radius, tipografi, dan kaca. Semua
+   halaman mewarisi lewat token ini; halaman tidak perlu ditambal satu per
+   satu. Nama token lama (--brand, --brand-solid, --card, dst.) tetap
+   dipertahankan sebagai alias agar markup yang sudah ada ikut berubah tanpa
+   disunting. */
 :root {
-  /* Permukaan & teks (systemGroupedBackground / label / secondaryLabel). */
-  --background: #f2f2f7;
-  --foreground: #1c1c1e;
+  color-scheme: light;
+
+  /* === Merek === */
+  --primary: #087f72;
+  --primary-hover: #066b60;
+  --primary-ink: #065a51;
+  --primary-soft: #e7f5f2;
+  --primary-light: #46b3a7;
+  --primary-ring: rgba(8, 127, 114, 0.18);
+
+  /* Alias kompatibel untuk markup lama. */
+  --brand: #087f72;
+  --brand-soft: #e7f5f2;
+  --brand-hover: #066b60;
+  --brand-solid: #087f72;
+  --brand-solid-hover: #066b60;
+  --brand-light: #46b3a7;
+  --brand-ink: #065a51;
+  --brand-dark: #065a51;
+
+  /* === Permukaan & teks === */
+  --background: #f5f8f7;
+  --foreground: #172b2a;
   --card: #ffffff;
-  --muted: #8e8e93;
-  --border: #e5e5ea;
+  --surface: #ffffff;
+  --surface-soft: #eef4f2;
+  --fill: #eef4f2;
+  --fill-strong: #e2ece9;
+  /* Tinta sekunder versi terang dijaga ≥4,5:1 di atas --card putih dan
+     --fill (#eef4f2), karena pemetaan kelas Tailwind mengarahkan teks isi
+     ke token ini. Nilai lama (#71817e / #8b9997) hanya mencapai 3,7:1 dan
+     2,6:1 sehingga label kecil sulit dibaca. */
+  --muted: #5d6d6a;
+  --text-secondary: #5d6d6a;
+  --text-muted: #64726f;
+  --border: rgba(8, 127, 114, 0.12);
+  --navy: #172b2a;
 
-  /* Varian permukaan tambahan yang dipakai cangkang aplikasi. */
-  --surface: rgba(255, 255, 255, 0.82);
-  --surface-soft: #f2f2f7;
-  --fill: #f2f2f7;
-  --fill-strong: #e5e5ea;
-  --navy: #1c1c1e;
-  --text-secondary: #6c6c70;
-  --text-muted: #8e8e93;
-  --brand-dark: #1f7a55;
-  /* Warna aksen untuk TEKS di atas permukaan terang. #35bb82 terlalu muda
-     untuk teks kecil, jadi teks memakai versi yang lebih pekat (kontras AA). */
-  --brand-ink: #237f58;
+  /* === Kaca (glassmorphism) === */
+  --glass-surface: rgba(255, 255, 255, 0.65);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-strong: rgba(255, 255, 255, 0.78);
+  --glass-blur: 22px;
 
-  /* === TEMA (diatur admin di /admin/pengaturan, disimpan di localStorage) ===
-     Nilai di bawah adalah DEFAULT; script init di layout menimpanya dengan
-     tema tersimpan sebelum paint. Harus sinkron dengan TEMA_DEFAULT di
-     src/lib/theme.ts. Lihat .grad-* di bawah untuk cara pakainya. */
-  --brand: #35bb82;
-  --brand-soft: #e7f8f0;
-  --brand-hover: #2a9c6c;
-  /* Permukaan SOLID yang memuat teks putih. #35bb82 hanya 2,5:1 terhadap
-     putih, jadi tombol memakai versi lebih pekat (4,7:1 — lolos AA). Aksen
-     dekoratif (garis, titik, ikon) tetap memakai --brand. */
-  --brand-solid: #21835a;
-  --brand-solid-hover: #1b6f4c;
-  --brand-light: #6fd6a9;
-  --teks-mid: #2fae78;
-  --teks-end: #7cddb4;
-  --latar-1: #f3fcf7;
+  /* === Radius (kendali 14–16, kartu 20–22, panel 26–28, tombol pill) === */
+  --radius-kendali: 14px;
+  --radius-kartu: 22px;
+  --radius-panel: 28px;
+  --radius-tombol: 999px;
+
+  /* === Skala tipografi 12 / 14 / 16 / 20 / 28 / 36 === */
+  --teks-12: 0.75rem;
+  --teks-14: 0.875rem;
+  --teks-16: 1rem;
+  --teks-20: 1.25rem;
+  --teks-28: 1.75rem;
+  --teks-36: 2.25rem;
+
+  /* === Durasi transisi 200–350 ms === */
+  --durasi-cepat: 200ms;
+  --durasi-sedang: 250ms;
+  --durasi-lambat: 350ms;
+
+  /* === Nada status (Badge, Toast, StatCard) ===
+     Pasangan latar + tinta yang aman di kedua tema. Komponen memakai
+     bg-[var(--nada-*-bg)] text-[var(--nada-*-ink)]. */
+  --nada-teal-bg: #e7f5f2;
+  --nada-teal-ink: #06695f;
+  --nada-green-bg: #ddf5e6;
+  --nada-green-ink: #166534;
+  --nada-amber-bg: #fdf1dc;
+  --nada-amber-ink: #8a5300;
+  --nada-rose-bg: #fdeaea;
+  --nada-rose-ink: #a91d16;
+  --nada-sky-bg: #e6f2fb;
+  --nada-sky-ink: #1d5f8a;
+  --nada-slate-bg: #eef3f1;
+  --nada-slate-ink: #4b5a58;
+
+  /* === Gradien dekoratif (dipakai .grad-* dan sampul buku) === */
+  --teks-mid: #0b8d7f;
+  --teks-end: #37b3a5;
+  --latar-1: #f2faf8;
   --latar-2: #ffffff;
-  --latar-3: #eaf8f1;
-  --cta-1: #35bb82;
-  --cta-2: #2fae78;
-  --cta-3: #6fd6a9;
-  --g1: linear-gradient(135deg, #6fd6a9, #35bb82, #1f7a55);
-  --g2: linear-gradient(135deg, #7cddb4, #35bb82, #2a9c6c);
-  --g3: linear-gradient(135deg, #8ee3bf, #4ecb93, #237f58);
-  --g4: linear-gradient(135deg, #35bb82, #2a9c6c, #1c6e4c);
-  --g5: linear-gradient(135deg, #9ae8c8, #5fd3a0, #35bb82);
-  --g6: linear-gradient(135deg, #6fd6a9, #7cddb4, #35bb82);
+  --latar-3: #eaf5f2;
+  --cta-1: #0a9486;
+  --cta-2: #087f72;
+  --cta-3: #46b3a7;
+  --g1: linear-gradient(135deg, #46b3a7, #0a9486, #065a51);
+  --g2: linear-gradient(135deg, #5fc7ba, #0b8d7f, #066b60);
+  --g3: linear-gradient(135deg, #79d6ca, #2aa89b, #075e55);
+  --g4: linear-gradient(135deg, #087f72, #066b60, #054740);
+  --g5: linear-gradient(135deg, #8fdfd4, #3fc9b8, #0a9486);
+  --g6: linear-gradient(135deg, #46b3a7, #5fc7ba, #087f72);
 }
 
-/* === Palet Cupertino ====================================================
+/* === Palet Tailwind ====================================================
    Banyak halaman memakai kelas Tailwind bernama warna (teal-800, emerald-50,
    dst.). Daripada menyunting puluhan berkas, nama-nama itu dipetakan ulang ke
-   keluarga warna: teal = aksen hijau (warna dasar #35bb82), emerald = hijau
-   sistem (status tersedia/berhasil), rose/red = merah sistem, amber = oranye
-   sistem, dan slate = abu sistem (label sekunder). */
+   keluarga warna: teal = aksen PustakaKu (#087f72), emerald = hijau sistem
+   (status tersedia/berhasil), rose/red = merah sistem, amber = oranye sistem,
+   dan slate = netral kehijauan (label sekunder). */
 @theme {
-  --color-teal-50: #eafaf2;
-  --color-teal-100: #d2f5e4;
-  --color-teal-200: #a7ebc9;
-  --color-teal-300: #74dcaa;
-  --color-teal-400: #4dcb93;
-  --color-teal-500: #35bb82;
-  --color-teal-600: #2a9c6c;
-  --color-teal-700: #237f58;
-  --color-teal-800: #1d6748;
-  --color-teal-900: #18523a;
-  --color-teal-950: #0b2f21;
+  --color-teal-50: #e7f5f2;
+  --color-teal-100: #c9eae5;
+  --color-teal-200: #9ad8d1;
+  --color-teal-300: #63c2b8;
+  --color-teal-400: #2fa597;
+  --color-teal-500: #0e8c7e;
+  --color-teal-600: #087f72;
+  --color-teal-700: #06695f;
+  --color-teal-800: #075a52;
+  --color-teal-900: #084a44;
+  --color-teal-950: #042a26;
 
   --color-emerald-50: #edfbf1;
   --color-emerald-100: #d7f7e1;
@@ -121,17 +170,17 @@
   --color-amber-800: #935100;
   --color-amber-900: #773f00;
 
-  --color-slate-50: #f9f9fb;
-  --color-slate-100: #f2f2f7;
-  --color-slate-200: #e5e5ea;
-  --color-slate-300: #d1d1d6;
-  --color-slate-400: #a1a1a6;
-  --color-slate-500: #8e8e93;
-  --color-slate-600: #6c6c70;
-  --color-slate-700: #4a4a4d;
-  --color-slate-800: #3a3a3c;
-  --color-slate-900: #1c1c1e;
-  --color-slate-950: #111113;
+  --color-slate-50: #f7faf9;
+  --color-slate-100: #eef3f1;
+  --color-slate-200: #dce5e2;
+  --color-slate-300: #c3cfcc;
+  --color-slate-400: #94a29f;
+  --color-slate-500: #71817e;
+  --color-slate-600: #5b6a68;
+  --color-slate-700: #45524f;
+  --color-slate-800: #2c3a37;
+  --color-slate-900: #172b2a;
+  --color-slate-950: #0b1a18;
 }
 
 @theme inline {
@@ -142,18 +191,18 @@
   --color-border: var(--border);
   --color-brand: var(--brand);
   --color-brand-soft: var(--brand-soft);
-  /* Tumpukan huruf Cupertino: SF Pro bila tersedia, lalu Segoe UI/system. */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
-    var(--font-geist-sans), system-ui, sans-serif;
+  /* Plus Jakarta Sans dimuat lewat next/font di layout (--font-jakarta). */
+  --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont,
+    "Segoe UI", system-ui, sans-serif;
   --font-mono: "SF Mono", ui-monospace, var(--font-geist-mono), monospace;
   --font-heading: var(--font-sans);
   --color-primary: var(--brand);
   --color-primary-foreground: #fff;
-  --color-secondary: #f2f2f7;
-  --color-secondary-foreground: #1c1c1e;
+  --color-secondary: var(--fill);
+  --color-secondary-foreground: var(--foreground);
   --color-muted-foreground: var(--muted);
-  --color-accent: #f2f2f7;
-  --color-accent-foreground: #1c1c1e;
+  --color-accent: var(--fill);
+  --color-accent-foreground: var(--foreground);
   --color-destructive: #ff3b30;
   --color-input: var(--border);
   --color-ring: var(--brand);
@@ -272,8 +321,10 @@ body {
   }
 }
 
-/* Landing page: semua section pakai latar putih (#ffffff). */
-* {
+/* Skema warna mengikuti tema; mode gelap menggantinya di blok
+   [data-theme="dark"] paling bawah. Sebelumnya aturan ini memakai `*`
+   sehingga seluruh dokumen terkunci ke light. */
+:root {
   color-scheme: light;
 }
 body {
@@ -318,6 +369,80 @@ section[class*="landing"]:not([class*="landing-hero"]):not(
     var(--brand-solid-hover)
   );
 }
+/* === Lambang merek (huruf Q) ============================================
+   Satu definisi untuk semua tanda merek: ubin hijau merek bergaris kilau
+   tipis dengan huruf Q besar di tengahnya. Sebelumnya tiap tempat menulis
+   ukuran huruf sendiri (22/27/28 px) sehingga Q terlihat berbeda besar dan
+   kurang pas di ubinnya. Kini ukuran ubin jadi satu-satunya kendali; ukuran
+   huruf, radius, dan bayangannya ikut skala. */
+.lambang-merek {
+  --lambang-ubin: 36px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--lambang-ubin);
+  block-size: var(--lambang-ubin);
+  border-radius: calc(var(--lambang-ubin) * 0.32);
+  -webkit-user-select: none;
+  user-select: none;
+  /* Isian memakai --brand-solid, bukan --brand: di tema gelap --brand menjadi
+     teal muda sehingga huruf putih di atasnya kehilangan kontras. Kilau tipis
+     di sisi atas meniru sorotan permukaan kaca. */
+  background-color: var(--brand-solid);
+  background-image: linear-gradient(
+    165deg,
+    rgb(255 255 255 / 0.1),
+    transparent 58%
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 1px 2px rgb(4 42 38 / 0.16),
+    0 10px 22px -16px rgb(4 42 38 / 0.55);
+}
+.lambang-merek--sedang {
+  --lambang-ubin: 44px;
+}
+.lambang-merek--besar {
+  --lambang-ubin: 48px;
+}
+
+/* Huruf Q: bobot 800 (bukan 900) agar batangnya tidak menempel ke tepi ubin,
+   dan ukurannya 58% ubin supaya lingkaran serta ekor Q tetap punya ruang.
+   Sedikit diangkat karena ekor Q membuat huruf terlihat tenggelam. */
+.lambang-merek-q {
+  font-family: var(--font-sans);
+  font-size: calc(var(--lambang-ubin) * 0.58);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  transform: translateY(-0.03em);
+  text-shadow: 0 1px 1px rgb(4 42 38 / 0.22);
+}
+
+/* Varian gelap: lambang pada footer mint terang. Ubin hijau tua agar Q putih
+   tetap tegas dan senada dengan teks footer. */
+.lambang-merek--gelap {
+  border: 0;
+  background-color: #0b3a2d;
+  background-image: none;
+  color: #ffffff;
+  box-shadow: 0 12px 24px -16px rgb(4 42 38 / 0.55);
+}
+
+/* Varian kaca: lambang yang duduk di atas panel gelap (footer landing). */
+.lambang-merek--kaca {
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background-color: rgb(255 255 255 / 0.1);
+  background-image: none;
+  color: #d9efeb;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 10px 24px -18px rgb(0 0 0 / 0.55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
 .grad-soft {
   background-image: linear-gradient(
     to bottom right,
@@ -326,32 +451,54 @@ section[class*="landing"]:not([class*="landing-hero"]):not(
   );
 }
 
-/* Scroll halus untuk tautan anchor (navbar landing).
+/* Gulir halus ditangani Lenis (src/components/GulirLembut.tsx), jadi
+   scroll-behavior bawaan browser harus `auto` — kalau `smooth`, browser dan
+   Lenis sama-sama menganimasikan posisi gulir dan gerakannya jadi ganda.
+   Tautan anchor landing tetap meminta `behavior: "smooth"` sendiri.
    scroll-padding-top: 0 — section landing semuanya setinggi viewport dengan
    konten di tengah (justify-center), jadi mendarat TEPAT di ujung viewport
    membuat konten jatuh persis di pusat layar. Navbar sticky 4rem hanya
-   menimpa zona padding atas (py-20 = 5rem), tidak menimpa konten. Hormati
-   prefers-reduced-motion. */
+   menimpa zona padding atas (py-20 = 5rem), tidak menimpa konten. */
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scroll-padding-top: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
 }
 
 /* Semua kelas komponen berada di @layer components agar utility Tailwind
    (w-44, pl-9, dsb.) tetap bisa menimpanya. */
 @layer components {
-  /* Kartu Cupertino: panel putih berkelompok, sudut 16px, garis rambut. */
+  /* Kartu PustakaKu Glass: permukaan 22px, garis rambut, bayangan lembut. */
   .card {
     background: var(--card);
     border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-    border-radius: 1rem;
+    border-radius: var(--radius-kartu);
     box-shadow: var(--sh-1);
+  }
+
+  /* Kelas tipografi halaman. Dipakai bertahap saat halaman dirapikan;
+     sengaja tidak menimpa utility Tailwind yang sudah ada. */
+  .judul-halaman {
+    font-size: var(--teks-28);
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .judul-dashboard {
+    font-size: var(--teks-36);
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .subjudul {
+    font-size: var(--teks-20);
+    line-height: 1.35;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .label-kecil {
+    font-size: var(--teks-12);
+    line-height: 1.4;
+    font-weight: 600;
   }
 
   /* Kartu interaktif: terangkat halus saat disorot (tetap tanpa motion
@@ -380,7 +527,7 @@ html {
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    border-radius: 0.75rem;
+    border-radius: var(--radius-tombol);
     padding: 0.5rem 0.95rem;
     font-size: 0.875rem;
     font-weight: 590;
@@ -400,10 +547,8 @@ html {
     transform: scale(0.97);
     opacity: 0.82;
   }
-  .btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
+  /* Tombol nonaktif ditangani di blok tanpa @layer di akhir berkas agar
+     menimpa varian tema gelap (.btn-danger) yang juga tanpa layer. */
 
   .btn-primary {
     background: var(--brand-solid);
@@ -437,7 +582,7 @@ html {
   .btn-lg {
     padding: 0.8rem 1.5rem;
     font-size: 1rem;
-    border-radius: 0.875rem;
+    border-radius: var(--radius-tombol);
     box-shadow: var(--sh-1);
   }
 
@@ -445,7 +590,7 @@ html {
   .input {
     width: 100%;
     border: 1px solid transparent;
-    border-radius: 0.75rem;
+    border-radius: var(--radius-kendali);
     padding: 0.6rem 0.8rem;
     font-size: 0.875rem;
     background: var(--fill);
@@ -856,19 +1001,43 @@ html {
   gap: 2.2%;
   min-height: 15%;
 }
+/* Ubin merek kartu: meniru .lambang-merek (lihat atas) — ubin hijau
+   --brand-solid bergradien kilau tipis dengan huruf Q putih. Ukurannya tetap
+   persentase kartu, jadi Q ikut mengecil saat dicetak ke 85,6 mm; hurufnya
+   memakai satuan container (cqw) agar proporsi 58% ubin tetap sama.
+   print-color-adjust: exact menjaga isian hijau tetap tercetak. */
 .membership-logo {
   width: 8%;
   aspect-ratio: 1;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  border-radius: 2mm;
-  background: var(--brand);
-  color: white;
+  container-type: inline-size;
+  /* 32% sama dengan radius .lambang-merek (0,32 × sisi ubin), tetapi
+     persentase ikut skala kartu saat pratinjau maupun cetak. */
+  border-radius: 32%;
+  background-color: var(--brand-solid);
+  background-image: linear-gradient(
+    165deg,
+    rgb(255 255 255 / 0.1),
+    transparent 58%
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 1px 2px rgb(4 42 38 / 0.16),
+    0 10px 22px -16px rgb(4 42 38 / 0.55);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
-.membership-logo svg {
-  width: 66%;
-  height: 66%;
+.membership-logo-q {
+  font-family: var(--font-sans);
+  font-size: 58cqw;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  transform: translateY(-0.03em);
+  text-shadow: 0 1px 1px rgb(4 42 38 / 0.22);
 }
 .membership-library-name {
   color: var(--brand-ink);
@@ -1216,47 +1385,46 @@ html {
 .cupertino {
   --cpt-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --cpt-edge: rgba(15, 23, 42, 0.06);
-  --cpt-shadow:
-    0 1px 2px rgba(16, 24, 40, 0.04),
-    0 10px 30px -14px rgba(16, 24, 40, 0.18);
+  --color-teal-50: #e7f5f2;
+  --color-teal-100: #d3ece8;
+  --color-teal-200: #b0dcd6;
+  --color-teal-400: #59b9ae;
+  --color-teal-600: #087f72;
+  --color-teal-700: #087f72;
+  --color-teal-800: #087f72;
+  --color-teal-900: #087f72;
+  --color-teal-950: #087f72;
 
-  /* Satu warna hijau untuk seluruh landing: semua aksen memakai warna tombol
-     Masuk/Daftar (#21835a, yaitu --brand-solid). Token skala teal/emerald yang
-     dipakai halaman ini dipetakan ke sana supaya teal dan emerald tidak lagi
-     tampil sebagai dua hijau berbeda. Hanya tint paling muda (latar chip) dan
-     satu langkah terang (teks di atas latar gelap) yang tetap lebih muda agar
-     tetap terbaca. */
-  --brand: #21835a;
-  --brand-solid: #21835a;
-  --brand-solid-hover: #1b6b4a;
-  --brand-ink: #21835a;
-  --brand-light: #21835a;
-  --brand-soft: color-mix(in srgb, #21835a 10%, #ffffff);
-  --teks-mid: #21835a;
-  --teks-end: #21835a;
+  --color-emerald-50: #ecf8f5;
+  --color-emerald-100: #d9efeb;
+  --color-emerald-200: #b5e0d9;
+  --color-emerald-300: #85cfc5;
+  --color-emerald-400: #4fb8ab;
+  --color-emerald-500: #087f72;
+  --color-emerald-700: #087f72;
+  --color-emerald-800: #087f72;
+  --color-emerald-950: #087f72;
 
-  --color-teal-50: #eaf5f0;
-  --color-teal-100: #d8ece2;
-  --color-teal-200: #b0d8c4;
-  --color-teal-400: #63b193;
-  --color-teal-600: #21835a;
-  --color-teal-700: #21835a;
-  --color-teal-800: #21835a;
-  --color-teal-900: #21835a;
-  --color-teal-950: #21835a;
-
-  --color-emerald-50: #edf7f2;
-  --color-emerald-100: #dcefe4;
-  --color-emerald-200: #bfe1d0;
-  --color-emerald-300: #8ecdb2;
-  --color-emerald-400: #5fb798;
-  --color-emerald-500: #21835a;
-  --color-emerald-700: #21835a;
-  --color-emerald-800: #21835a;
-  --color-emerald-950: #21835a;
-
-  background: #f5f5f7;
+  background: #f5f8f7;
   letter-spacing: -0.012em;
+}
+
+/* Satu warna hijau untuk seluruh landing: semua aksen memakai aksen PustakaKu
+   (#087f72, yaitu --brand-solid). Token skala teal/emerald dipetakan ke sana
+   supaya teal dan emerald tidak tampil sebagai dua hijau berbeda. Pemetaan ini
+   hanya berlaku di tema terang; tema gelap mewarisi token [data-theme="dark"]
+   di akar, sehingga tidak perlu blok duplikat. */
+[data-theme="light"] .cupertino {
+  --brand: #087f72;
+  --brand-solid: #087f72;
+  --brand-solid-hover: #066b60;
+  /* Sedikit lebih pekat dari --brand-solid agar teks tombol ghost di atas
+     --fill (#eef4f2) tetap ≥4,5:1, bukan 4,4:1. */
+  --brand-ink: #066b60;
+  --brand-light: #087f72;
+  --brand-soft: color-mix(in srgb, #087f72 10%, #ffffff);
+  --teks-mid: #087f72;
+  --teks-end: #087f72;
 }
 
 /* Latar halaman: utilitas bg-[var(--background)] pada elemen yang sama menang
@@ -1272,12 +1440,12 @@ html {
   background-image:
     radial-gradient(
       900px 620px at 100% 2%,
-      color-mix(in srgb, #21835a 8%, transparent),
+      color-mix(in srgb, #32b07f 8%, transparent),
       transparent 66%
     ),
     radial-gradient(
       760px 520px at 0% 26%,
-      color-mix(in srgb, #63b193 7%, transparent),
+      color-mix(in srgb, #64d0a6 7%, transparent),
       transparent 62%
     ),
     radial-gradient(
@@ -1292,7 +1460,7 @@ html {
     ),
     radial-gradient(
       840px 560px at 78% 96%,
-      color-mix(in srgb, #21835a 7%, transparent),
+      color-mix(in srgb, #32b07f 7%, transparent),
       transparent 66%
     );
   background-attachment: fixed;
@@ -1578,6 +1746,43 @@ html {
   }
 }
 
+/* Entrance grafik: wadah memudar, area menyusul, lalu titik data dan label
+   bulan naik halus setelah garis selesai ditarik. */
+@keyframes tren-pudar {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tren-naik {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tren-masuk {
+  animation: tren-pudar 0.5s ease-out both;
+}
+
+.tren-area-masuk {
+  animation: tren-pudar 0.8s ease-out 0.25s both;
+}
+
+.tren-titik,
+.tren-bulan-teks {
+  animation: tren-naik 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both;
+}
+
 .tren-areas {
   stroke-width: 2.4;
   stroke-linecap: round;
@@ -1605,6 +1810,8 @@ html {
 .tren-titik {
   fill: #ffffff;
   stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
   transition: r 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -1620,6 +1827,15 @@ html {
   .tren-areas {
     animation: none;
     stroke-dasharray: none;
+  }
+
+  .tren-masuk,
+  .tren-area-masuk,
+  .tren-titik,
+  .tren-bulan-teks {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -2048,6 +2264,70 @@ html {
   backdrop-filter: blur(20px) saturate(1.7);
 }
 
+/* Panel isi halaman (kartu statistik, tabel, panel filter, kartu buku)
+   memakai kombinasi bg-[var(--card)] + border + shadow-sm, bukan kelas .card.
+   Tanpa aturan ini halaman hanya terlihat putih transparan, bukan kaca
+   mengambang. Chip, tombol, dan isian (rounded-lg/xl) sengaja dilewati agar
+   tetap pekat; hanya panel beradius besar yang mendapat resep kaca. */
+.app-kaca
+  [class*="bg-[var(--card)]"]:is(
+    [class*="rounded-2xl"],
+    [class*="rounded-3xl"],
+    [class*="rounded-[1.25rem]"],
+    [class*="rounded-[1.5rem]"],
+    [class*="rounded-[2rem]"],
+    [class*="rounded-[var(--radius-kartu)]"]
+  ) {
+  background-image: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.42),
+    rgba(255, 255, 255, 0.1)
+  );
+  border-color: rgba(255, 255, 255, 0.68);
+}
+
+/* Bayangan kaca hanya untuk panel yang tadinya cuma berbayang tipis. Dialog
+   dan kartu masuk memakai bayangan --sh-4 sendiri, jadi kedalamannya dibiarkan
+   agar tetap terbaca sebagai lapisan paling atas.
+
+   Kedalamannya disimpan di --kaca-bayang-kartu supaya keadaan hover cukup
+   menukar variabel itu: box-shadow tidak ditulis ulang di dua tempat, dan
+   token bayangan lain (--sh-1..--sh-4, shadow-sm/md) tetap utuh di kelas
+   utilitas. Sebelumnya aturan ini menang spesifisitas atas hover:shadow-md
+   pada kartu buku dan kartu anggota, sehingga bayangannya tidak pernah berubah
+   saat kursor di atas kartu. */
+.app-kaca
+  [class*="bg-[var(--card)]"]:not([class*="shadow-[var(--sh-4)]"]):is(
+    [class*="rounded-2xl"],
+    [class*="rounded-3xl"],
+    [class*="rounded-[1.25rem]"],
+    [class*="rounded-[1.5rem]"],
+    [class*="rounded-[2rem]"],
+    [class*="rounded-[var(--radius-kartu)]"]
+  ) {
+  --kaca-bayang-kartu:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 2px 4px rgba(16, 24, 40, 0.04),
+    0 24px 48px -30px rgba(4, 42, 38, 0.38);
+  box-shadow: var(--kaca-bayang-kartu);
+}
+
+/* Umpan balik angkat: kaca naik satu tingkat saat kursor di atas kartu. */
+.app-kaca
+  [class*="bg-[var(--card)]"]:not([class*="shadow-[var(--sh-4)]"]):is(
+    [class*="rounded-2xl"],
+    [class*="rounded-3xl"],
+    [class*="rounded-[1.25rem]"],
+    [class*="rounded-[1.5rem]"],
+    [class*="rounded-[2rem]"],
+    [class*="rounded-[var(--radius-kartu)]"]
+  ):hover {
+  --kaca-bayang-kartu:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 12px rgba(16, 24, 40, 0.06),
+    0 36px 64px -32px rgba(4, 42, 38, 0.52);
+}
+
 /* Satu resep kaca untuk semua permukaan cangkang: gradien putih tipis, blur,
    bingkai putih, kilau di sisi atas, dan bayangan lembut. .kaca-panel
    (sidebar/header/strip menu), .kaca-bar (header publik), serta .card dan
@@ -2060,18 +2340,20 @@ html {
 .app-kaca .card-raised {
   background: linear-gradient(
     var(--kaca-arah, 165deg),
-    rgba(255, 255, 255, var(--kaca-atas, 0.55)),
-    rgba(255, 255, 255, var(--kaca-bawah, 0.26))
+    rgba(255, 255, 255, var(--kaca-atas, 0.5)),
+    rgba(255, 255, 255, var(--kaca-bawah, 0.2))
   );
-  border: var(--kaca-bingkai, 1px solid rgba(255, 255, 255, 0.64));
-  -webkit-backdrop-filter: blur(var(--kaca-blur, 24px))
-    saturate(var(--kaca-jenuh, 1.8));
-  backdrop-filter: blur(var(--kaca-blur, 24px))
-    saturate(var(--kaca-jenuh, 1.8));
+  border: var(--kaca-bingkai, 1px solid rgba(255, 255, 255, 0.72));
+  -webkit-backdrop-filter: blur(var(--kaca-blur, 26px))
+    saturate(var(--kaca-jenuh, 1.95));
+  backdrop-filter: blur(var(--kaca-blur, 26px))
+    saturate(var(--kaca-jenuh, 1.95));
   box-shadow: var(
     --kaca-bayang,
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 14px 34px -22px rgba(16, 24, 40, 0.32)
+    0 2px 4px rgba(16, 24, 40, 0.04),
+    0 26px 52px -30px rgba(4, 42, 38, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.18)
   );
 }
 
@@ -2094,15 +2376,16 @@ html {
 .app-kaca .card,
 .app-kaca .card-raised {
   --kaca-arah: 160deg;
-  --kaca-atas: 0.6;
-  --kaca-bawah: 0.28;
-  --kaca-blur: 22px;
-  --kaca-jenuh: 1.75;
-  --kaca-bingkai: 1px solid rgba(255, 255, 255, 0.68);
+  --kaca-atas: 0.52;
+  --kaca-bawah: 0.2;
+  --kaca-blur: 26px;
+  --kaca-jenuh: 1.9;
+  --kaca-bingkai: 1px solid rgba(255, 255, 255, 0.7);
   --kaca-bayang:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 1px 2px rgba(16, 24, 40, 0.04),
-    0 18px 44px -24px rgba(16, 24, 40, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 4px rgba(16, 24, 40, 0.04),
+    0 30px 60px -32px rgba(4, 42, 38, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 
 /* Tabel dan isian tetap pekat agar angka dan teks kecil tidak tenggelam ke
@@ -2112,5 +2395,1396 @@ html {
   background-color: rgba(255, 255, 255, 0.78);
 }
 
+/* === Mode gelap PustakaKu Glass =========================================
+   Fondasi: atribut [data-theme="dark"] pada <html>. Token di bawah
+   menggantikan palet terang untuk seluruh aplikasi, termasuk cangkang kaca,
+   sehingga halaman yang sudah memakai var(--background)/--card/--foreground
+   ikut berubah tanpa disentuh. Halaman yang masih memakai warna Tailwind
+   hardcoded (bg-white, text-slate-900) dirapikan bertahap pada tahap
+   halaman; blok ini tidak memaksa semua utility menjadi gelap. */
+[data-theme="dark"] {
+  color-scheme: dark;
 
+  --background: #0b1a18;
+  --foreground: #e9f3f1;
+  --card: #102523;
+  --surface: #122a27;
+  --surface-soft: #16302c;
+  --fill: #16302c;
+  --fill-strong: #1e3c37;
+  --muted: #9db1ad;
+  --text-secondary: #9db1ad;
+  /* Tinta tersier versi gelap harus tetap lolos AA di atas panel kaca
+     (--card rgba(18,42,38,0.72) + gradien kaca), bukan hanya di atas
+     permukaan pekat. Nilai lama #7f938f hanya mencapai 3,65–4,39:1 pada
+     kaca gelap, sehingga label kecil (grup sidebar, judul kartu statistik,
+     label "Pinjaman:") tenggelam. Disamakan dengan --muted: 5,25:1. */
+  --text-muted: #9db1ad;
+  --border: rgba(126, 224, 210, 0.16);
+  --navy: #e9f3f1;
 
+  --brand: #3fc9b8;
+  --brand-soft: rgba(8, 127, 114, 0.24);
+  --brand-hover: #58d6c6;
+  /* Permukaan solid tetap memakai teal pekat agar teks putih lolos AA. */
+  --brand-solid: #087f72;
+  --brand-solid-hover: #0a6c61;
+  --brand-light: #6fe0d1;
+  --brand-ink: #7fe6d8;
+  --brand-dark: #a5f0e6;
+
+  --teks-mid: #3fc9b8;
+  --teks-end: #7fe6d8;
+  --latar-1: #0d201d;
+  --latar-2: #0b1a18;
+  --latar-3: #112b27;
+  --cta-1: #0a9486;
+  --cta-2: #087f72;
+  --cta-3: #3fc9b8;
+
+  --glass-surface: rgba(21, 45, 41, 0.62);
+  --glass-border: rgba(180, 255, 244, 0.16);
+  --glass-strong: rgba(24, 52, 47, 0.74);
+
+  /* Nada status versi gelap: latar tipis + tinta terang agar kontras tetap
+     terbaca di atas permukaan hijau-gelap. */
+  --nada-teal-bg: rgba(8, 127, 114, 0.28);
+  --nada-teal-ink: #86e9dc;
+  --nada-green-bg: rgba(52, 199, 89, 0.2);
+  --nada-green-ink: #8fe8a8;
+  --nada-amber-bg: rgba(255, 149, 0, 0.18);
+  --nada-amber-ink: #ffc879;
+  --nada-rose-bg: rgba(255, 59, 48, 0.2);
+  --nada-rose-ink: #ffaaa3;
+  --nada-sky-bg: rgba(56, 189, 248, 0.18);
+  --nada-sky-ink: #9ad6f7;
+  --nada-slate-bg: rgba(255, 255, 255, 0.08);
+  --nada-slate-ink: #c3cfcc;
+
+  --sh-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --sh-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px -8px rgb(0 0 0 / 0.5);
+  --sh-3: 0 2px 8px rgb(0 0 0 / 0.35), 0 18px 36px -18px rgb(0 0 0 / 0.6);
+  --sh-4: 0 8px 20px rgb(0 0 0 / 0.4), 0 36px 64px -24px rgb(0 0 0 / 0.7);
+}
+
+/* Cangkang: pendar latar dan permukaan kaca versi gelap. Nilai --card di
+   .app-kaca menimpa token :root, jadi perlu ditimpa lagi di sini. */
+[data-theme="dark"] .app-kaca {
+  --surface: rgba(20, 45, 40, 0.5);
+  --surface-soft: rgba(26, 54, 48, 0.5);
+  --card: rgba(18, 42, 38, 0.72);
+  background-image:
+    radial-gradient(
+      720px 480px at 4% -8%,
+      rgba(8, 127, 114, 0.3),
+      transparent 62%
+    ),
+    radial-gradient(
+      680px 460px at 98% 2%,
+      rgba(63, 201, 184, 0.16),
+      transparent 64%
+    ),
+    radial-gradient(
+      900px 620px at 52% 108%,
+      rgba(8, 127, 114, 0.24),
+      transparent 68%
+    );
+}
+
+[data-theme="dark"] .kaca-panel,
+[data-theme="dark"] .kaca-bar,
+[data-theme="dark"] .app-kaca .card,
+[data-theme="dark"] .app-kaca .card-raised {
+  background: linear-gradient(
+    165deg,
+    rgba(32, 66, 60, 0.62),
+    rgba(13, 32, 29, 0.5)
+  );
+  border-color: rgba(170, 245, 234, 0.18);
+  -webkit-backdrop-filter: blur(26px) saturate(1.85);
+  backdrop-filter: blur(26px) saturate(1.85);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 255, 246, 0.1),
+    0 30px 60px -34px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(170, 245, 234, 0.06);
+}
+
+[data-theme="dark"] .kaca-bar {
+  border-bottom: 1px solid rgba(170, 245, 234, 0.12);
+}
+
+/* Panel isi halaman versi gelap: kilau hijau tipis di sisi atas dan bayangan
+   dalam, senada dengan kartu .card di cangkang. */
+[data-theme="dark"]
+  .app-kaca
+  [class*="bg-[var(--card)]"]:is(
+    [class*="rounded-2xl"],
+    [class*="rounded-3xl"],
+    [class*="rounded-[1.25rem]"],
+    [class*="rounded-[1.5rem]"],
+    [class*="rounded-[2rem]"],
+    [class*="rounded-[var(--radius-kartu)]"]
+  ) {
+  background-image: linear-gradient(
+    160deg,
+    rgba(44, 86, 78, 0.42),
+    rgba(13, 32, 29, 0.18)
+  );
+  border-color: rgba(170, 245, 234, 0.18);
+}
+
+[data-theme="dark"]
+  .app-kaca
+  [class*="bg-[var(--card)]"]:not([class*="shadow-[var(--sh-4)]"]):is(
+    [class*="rounded-2xl"],
+    [class*="rounded-3xl"],
+    [class*="rounded-[1.25rem]"],
+    [class*="rounded-[1.5rem]"],
+    [class*="rounded-[2rem]"],
+    [class*="rounded-[var(--radius-kartu)]"]
+  ) {
+  --kaca-bayang-kartu:
+    inset 0 1px 0 rgba(190, 255, 246, 0.1),
+    0 24px 48px -30px rgba(0, 0, 0, 0.8);
+  box-shadow: var(--kaca-bayang-kartu);
+}
+
+[data-theme="dark"]
+  .app-kaca
+  [class*="bg-[var(--card)]"]:not([class*="shadow-[var(--sh-4)]"]):is(
+    [class*="rounded-2xl"],
+    [class*="rounded-3xl"],
+    [class*="rounded-[1.25rem]"],
+    [class*="rounded-[1.5rem]"],
+    [class*="rounded-[2rem]"],
+    [class*="rounded-[var(--radius-kartu)]"]
+  ):hover {
+  --kaca-bayang-kartu:
+    inset 0 1px 0 rgba(190, 255, 246, 0.16),
+    0 32px 62px -30px rgba(0, 0, 0, 0.92);
+}
+
+/* Tabel dan isian tetap pekat (bukan transparan) agar angka terbaca. */
+[data-theme="dark"] .app-kaca .input,
+[data-theme="dark"] .app-kaca table {
+  background-color: rgba(14, 34, 31, 0.9);
+}
+
+/* Panel halaman Laporan memakai resep kaca .cupertino sendiri. */
+[data-theme="dark"] .cupertino .card,
+[data-theme="dark"] .cupertino .cpt-panel,
+[data-theme="dark"] .cupertino .cpt-panel-utama,
+[data-theme="dark"] .cupertino .cpt-panel-tipis,
+[data-theme="dark"] .cupertino .cpt-soft {
+  border-color: var(--cpt-edge);
+  background: var(--cpt-kaca);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 255, 246, 0.08),
+    0 18px 40px -26px rgba(0, 0, 0, 0.7);
+}
+
+[data-theme="dark"] .cupertino .cpt-kendali {
+  border-color: rgba(170, 245, 234, 0.16);
+  background-color: rgba(16, 38, 34, 0.9);
+  color: var(--foreground);
+}
+
+/* Token kaca gelap khusus lapisan Cupertino. Token merek tidak diulang di
+   sini: tema gelap sudah mewarisi --brand* dan --teks-* dari [data-theme="dark"]
+   di akar, sedangkan pemetaan hijau tunggal hanya berlaku di tema terang. */
+[data-theme="dark"] .cupertino {
+  --cpt-edge: rgba(170, 245, 234, 0.14);
+  /* Dua resep kaca yang dipakai bersama panel laporan dan permukaan landing. */
+  --cpt-kaca: linear-gradient(
+    160deg,
+    rgba(30, 62, 56, 0.78),
+    rgba(13, 32, 29, 0.66)
+  );
+  --cpt-kaca-tipis: linear-gradient(
+    160deg,
+    rgba(24, 52, 47, 0.8),
+    rgba(13, 32, 29, 0.66)
+  );
+}
+
+/* === Landing & halaman polos dalam mode gelap ===========================
+   Lapisan Cupertino landing dirancang di atas latar putih, jadi permukaannya
+   (latar halaman, panel section, navbar, kaca, kolom pencarian, input, hero)
+   perlu resep gelap sendiri. Nilainya senada dengan panel .app-kaca. */
+[data-theme="dark"] .cupertino.landing-page {
+  background-color: var(--background);
+}
+
+[data-theme="dark"] .cupertino .landing-hero {
+  background:
+    radial-gradient(
+      760px 480px at 86% 6%,
+      color-mix(in srgb, var(--brand) 22%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      680px 460px at 6% 12%,
+      rgb(56 189 248 / 0.1),
+      transparent 66%
+    ),
+    var(--background);
+}
+
+[data-theme="dark"] .landing-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(190, 255, 246, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(190, 255, 246, 0.05) 1px, transparent 1px);
+}
+
+[data-theme="dark"] .landing-hero-aksen,
+[data-theme="dark"] .teks-kedalaman .landing-gradient-text {
+  background-image: linear-gradient(
+    94deg,
+    #7fe6d8 0%,
+    #a5f0e6 55%,
+    #d6fff8 100%
+  );
+}
+
+[data-theme="dark"] .teks-kedalaman {
+  color: var(--foreground);
+}
+
+[data-theme="dark"] .cupertino.landing-page section:not(.landing-hero) {
+  border-color: var(--cpt-edge);
+  background: var(--cpt-kaca) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(190, 255, 246, 0.08),
+    0 30px 80px -60px rgba(0, 0, 0, 0.75);
+}
+
+[data-theme="dark"] .cupertino .kaca-nav,
+[data-theme="dark"] .cupertino .kaca {
+  border-color: var(--cpt-edge);
+  background: var(--cpt-kaca-tipis);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 255, 246, 0.08),
+    0 16px 40px -24px rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="dark"] .cupertino .kaca-nav[data-turun] {
+  border-color: rgba(170, 245, 234, 0.2);
+  background: linear-gradient(
+    165deg,
+    rgba(30, 62, 56, 0.88),
+    rgba(14, 34, 31, 0.76)
+  );
+}
+
+[data-theme="dark"] .cupertino .landing-search {
+  border-color: rgba(170, 245, 234, 0.16);
+  background: rgba(18, 42, 38, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 255, 246, 0.08),
+    0 18px 45px -26px rgba(0, 0, 0, 0.7);
+}
+
+[data-theme="dark"] .cupertino .landing-search:focus-within {
+  background: rgba(24, 52, 47, 0.85);
+}
+
+[data-theme="dark"] .cupertino .input {
+  background: rgba(14, 34, 31, 0.9);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* PillNav (navbar landing) menulis paletnya sebagai CSS variable inline, jadi
+   satu-satunya cara menimpanya adalah !important pada elemen ber-style itu.
+   Nilainya mengikuti kaca gelap PustakaKu, bukan palet "dark" bawaan
+   komponen yang bernuansa ungu. */
+[data-theme="dark"] .nav-pil [style] {
+  --pn-surface: rgba(21, 45, 41, 0.78) !important;
+  --pn-solid: #16302c !important;
+  --pn-edge: rgba(170, 245, 234, 0.14) !important;
+  --pn-rim: rgba(190, 255, 246, 0.08) !important;
+  --pn-shadow: 0 22px 44px -22px rgba(0, 0, 0, 0.7),
+    0 6px 16px -10px rgba(0, 0, 0, 0.5) !important;
+  --pn-text: rgba(233, 243, 241, 0.62) !important;
+  --pn-strong: #e9f3f1 !important;
+  --pn-pill: linear-gradient(180deg, #087f72 0%, #066b60 100%) !important;
+  --pn-pill-ink: #ffffff !important;
+  --pn-dot: #7fe6d8 !important;
+  --pn-ring: rgba(127, 230, 216, 0.55) !important;
+  --pn-row-hover: rgba(255, 255, 255, 0.06) !important;
+  --pn-tile: linear-gradient(180deg, #1e3c37 0%, #16302c 100%) !important;
+  --pn-tile-rim: inset 0 0 0 1px rgba(170, 245, 234, 0.12),
+    inset 0 1px 0 rgba(190, 255, 246, 0.1), 0 4px 10px -4px rgba(0, 0, 0, 0.6) !important;
+}
+
+[data-theme="dark"] .btn-danger {
+  background: #4a1d1b;
+  color: #ffb4ae;
+}
+[data-theme="dark"] .btn-danger:hover {
+  background: #5b2422;
+}
+
+/* Tombol nonaktif sengaja di luar @layer: aturan .btn ada di dalam
+   @layer components, sedangkan varian tema gelap di atas tanpa layer,
+   sehingga tanpa blok ini latar .btn-danger gelap menang. Semua tombol
+   nonaktif memakai permukaan yang sama: --fill-strong + teks --muted. */
+.btn:disabled,
+.btn:disabled:hover,
+.btn:disabled:active,
+[data-theme] .btn:disabled,
+[data-theme] .btn:disabled:hover,
+[data-theme] .btn:disabled:active {
+  opacity: 1;
+  background: var(--fill-strong);
+  color: var(--muted);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* Scrollbar versi gelap. */
+[data-theme="dark"] * {
+  scrollbar-color: #2a4a45 transparent;
+}
+[data-theme="dark"] *::-webkit-scrollbar-thumb {
+  background: #2a4a45;
+  background-clip: content-box;
+}
+
+/* === Desain PustakaKu (mengikuti artefak Dashboard) =====================
+   Palet dari rancangan: hijau emerald (#1F9A64), permukaan datar, garis tipis,
+   dan sorotan (glow) mint di sudut kanan atas. Token lama dipertahankan
+   namanya supaya seluruh halaman ikut berubah tanpa disunting satu per satu.
+   Tema mengikuti perangkat lewat [data-theme] yang sudah dipasang tema.ts. */
+:root {
+  --primary: #1f9a64;
+  --primary-hover: #177d51;
+  --primary-ink: #1f7a52;
+  --primary-soft: #e3f5ec;
+  --primary-light: #5bdba4;
+  --primary-ring: rgba(31, 154, 100, 0.18);
+
+  --brand: #1f9a64;
+  --brand-soft: #e3f5ec;
+  --brand-hover: #177d51;
+  --brand-solid: #1f9a64;
+  --brand-solid-hover: #177d51;
+  --brand-light: #5bdba4;
+  --brand-ink: #1f7a52;
+  --brand-dark: #176c46;
+
+  --background: #ffffff;
+  --foreground: #0e2a20;
+  --card: #ffffff;
+  --surface: #ffffff;
+  --surface-soft: #eef2f0;
+  --fill: #eef2f0;
+  --fill-strong: #e4eae7;
+  --muted: #4b6258;
+  --text-secondary: #4b6258;
+  --text-muted: #647a70;
+  --border: rgba(14, 42, 32, 0.08);
+  --navy: #0e2a20;
+
+  --glass-surface: #ffffff;
+  --glass-border: rgba(14, 42, 32, 0.08);
+  --glass-strong: #ffffff;
+
+  --radius-kendali: 16px;
+  --radius-kartu: 26px;
+  --radius-panel: 26px;
+
+  --nada-teal-bg: #e3f5ec;
+  --nada-teal-ink: #1f7a52;
+  --nada-green-bg: #e3f5ec;
+  --nada-green-ink: #1f7a52;
+  --nada-amber-bg: #fff3d6;
+  --nada-amber-ink: #b7791f;
+  --nada-rose-bg: #fdecef;
+  --nada-rose-ink: #9a1b33;
+  --nada-sky-bg: #e6eefe;
+  --nada-sky-ink: #2f6fe4;
+  --nada-slate-bg: #eef2f0;
+  --nada-slate-ink: #4b6258;
+
+  --sh-1: 0 1px 1px rgb(14 42 32 / 0.03);
+  --sh-2: 0 1px 2px rgb(14 42 32 / 0.04), 0 10px 24px -16px rgb(14 42 32 / 0.18);
+  --sh-3: 0 2px 6px rgb(14 42 32 / 0.05), 0 20px 40px -22px rgb(14 42 32 / 0.22);
+  --sh-4: 0 8px 24px rgb(14 42 32 / 0.08), 0 36px 70px -30px rgb(14 42 32 / 0.3);
+
+  --glow: #f1faf6;
+  --glow2: #eaf7f1;
+  --navon1: #4ccf99;
+  --navon2: #2fb07b;
+}
+
+[data-theme="dark"] {
+  --primary: #34c788;
+  --primary-hover: #2fb07b;
+  --primary-ink: #8fe7bf;
+  --primary-soft: #17382b;
+  --primary-light: #5bdba4;
+
+  --brand: #4ccf99;
+  --brand-soft: #17382b;
+  --brand-hover: #34c788;
+  --brand-solid: #1f9a64;
+  --brand-solid-hover: #177d51;
+  --brand-light: #5bdba4;
+  --brand-ink: #8fe7bf;
+  --brand-dark: #5bdba4;
+
+  --background: #0b1612;
+  --foreground: #e8f4ee;
+  --card: #13201b;
+  --surface: #13201b;
+  --surface-soft: #1c2b25;
+  --fill: #1c2b25;
+  --fill-strong: #233630;
+  --muted: #9db5ab;
+  --text-secondary: #9db5ab;
+  --text-muted: #889f95;
+  --border: rgba(220, 245, 235, 0.09);
+  --navy: #e8f4ee;
+
+  --glass-surface: #13201b;
+  --glass-border: rgba(220, 245, 235, 0.09);
+  --glass-strong: #1c2b25;
+
+  --nada-teal-bg: #17382b;
+  --nada-teal-ink: #8fe7bf;
+  --nada-green-bg: #17382b;
+  --nada-green-ink: #8fe7bf;
+  --nada-amber-bg: #3a2e12;
+  --nada-amber-ink: #f2c46d;
+  --nada-rose-bg: #3a1820;
+  --nada-rose-ink: #ffb3c0;
+  --nada-sky-bg: #172a4d;
+  --nada-sky-ink: #7fa8ff;
+  --nada-slate-bg: #1c2b25;
+  --nada-slate-ink: #9db5ab;
+
+  --glow: #12362a;
+  --glow2: #0f2a21;
+}
+
+/* Cangkang: satu lapis permukaan datar (bukan kaca) + dua sorotan mint.
+   --card di dalam cangkang dikembalikan pekat supaya kartu tidak tembus. */
+.app-kaca {
+  --surface: #ffffff;
+  --card: #ffffff;
+  --surface-soft: #eef2f0;
+  background-color: var(--background);
+  background-image:
+    radial-gradient(900px 700px at 100% -10%, var(--glow), transparent 65%),
+    radial-gradient(800px 600px at 15% 110%, var(--glow2), transparent 65%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+[data-theme="dark"] .app-kaca {
+  --surface: #13201b;
+  --card: #13201b;
+  --surface-soft: #1c2b25;
+}
+
+.app-kaca .card,
+.app-kaca .card-raised,
+.kaca-panel,
+.kaca-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--sh-1);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-theme="dark"] .kaca-panel,
+[data-theme="dark"] .kaca-bar,
+[data-theme="dark"] .app-kaca .card,
+[data-theme="dark"] .app-kaca .card-raised {
+  background: var(--surface);
+  border-color: var(--border);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--sh-1);
+}
+
+/* Judul halaman bergradasi tipis, seperti artefak. */
+.pk-h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-wrap: balance;
+  background: linear-gradient(180deg, var(--foreground) 55%, var(--muted));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.pk-lead {
+  margin-top: 6px;
+  max-width: 640px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.pk-greet {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.pk-greet i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-solid);
+  box-shadow: 0 0 0 4px rgb(31 154 100 / 0.18);
+}
+
+/* Tabel bergaya artefak: tanpa garis atas per sel, hover sebaris penuh. */
+.pk-tbl {
+  width: 100%;
+  border-collapse: collapse;
+}
+.pk-tbl th {
+  padding: 10px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: left;
+  white-space: nowrap;
+}
+.pk-tbl td {
+  position: relative;
+  height: 60px;
+  padding: 12px 9px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pk-tbl th:first-child,
+.pk-tbl td:first-child {
+  padding-left: 24px;
+}
+.pk-tbl th:last-child,
+.pk-tbl td:last-child {
+  padding-right: 24px;
+}
+.pk-tbl tbody tr:hover td {
+  background: var(--surface-soft);
+}
+.pk-tbl tbody tr:hover td:first-child {
+  border-radius: 14px 0 0 14px;
+}
+.pk-tbl tbody tr:hover td:last-child {
+  border-radius: 0 14px 14px 0;
+}
+.pk-tbl tbody tr + tr td::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--border);
+}
+.pk-tbl tbody tr + tr td:first-child::before {
+  left: 24px;
+}
+
+@media (max-width: 1023px) {
+  .pk-h1 {
+    font-size: 28px;
+  }
+}
+
+/* === Kaca PustakaKu: sidebar, header, kartu, modal, tombol pil ===========
+   Mengikuti tabel gaya: latar gradasi lembut, sidebar floating glass,
+   header liquid glass, kartu frosted glass, tabel tetap padat, modal
+   glassmorphism, dan tombol berbentuk pil melayang. */
+:root {
+  --padat: #ffffff;
+  --kaca-bg: rgba(255, 255, 255, 0.58);
+  --kaca-bg-kuat: rgba(255, 255, 255, 0.74);
+  --kaca-garis: rgba(14, 42, 32, 0.1);
+  --kaca-sorot: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --kaca-bayang: 0 1px 2px rgba(14, 42, 32, 0.05),
+    0 24px 48px -32px rgba(14, 42, 32, 0.35);
+}
+
+[data-theme="dark"] {
+  --padat: #13201b;
+  --kaca-bg: rgba(23, 39, 33, 0.55);
+  --kaca-bg-kuat: rgba(23, 39, 33, 0.76);
+  --kaca-garis: rgba(220, 245, 235, 0.12);
+  --kaca-sorot: inset 0 1px 0 rgba(230, 255, 244, 0.07);
+  --kaca-bayang: 0 1px 2px rgba(0, 0, 0, 0.3),
+    0 24px 48px -32px rgba(0, 0, 0, 0.6);
+}
+
+/* Latar utama: gradasi lembut mint–netral agar kaca di atasnya terbaca. */
+.app-kaca {
+  background-color: #f3f8f5;
+  background-image:
+    radial-gradient(820px 560px at 92% -8%, rgba(91, 219, 164, 0.44), transparent 64%),
+    radial-gradient(680px 500px at 2% 106%, rgba(47, 111, 228, 0.14), transparent 62%),
+    radial-gradient(620px 460px at 46% 44%, rgba(91, 219, 164, 0.14), transparent 66%),
+    linear-gradient(180deg, #f7fbf8 0%, #ecf6f0 52%, #e4f0ea 100%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+[data-theme="dark"] .app-kaca {
+  background-color: #0a1411;
+  background-image:
+    radial-gradient(820px 560px at 92% -8%, rgba(52, 199, 136, 0.26), transparent 64%),
+    radial-gradient(680px 500px at 2% 106%, rgba(47, 111, 228, 0.16), transparent 62%),
+    radial-gradient(620px 460px at 46% 44%, rgba(52, 199, 136, 0.1), transparent 66%),
+    linear-gradient(180deg, #0e1c16 0%, #0a1411 52%, #0b1713 100%);
+}
+
+/* Sidebar: floating glass — tembus pandang dengan blur kuat. */
+.pk-kaca-sidebar {
+  background: var(--kaca-bg);
+  border-color: var(--kaca-garis);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  backdrop-filter: blur(26px) saturate(165%);
+  box-shadow: var(--kaca-sorot), var(--kaca-bayang);
+}
+
+/* Header: liquid glass — lebih bening, kilau di tepi atas. */
+.pk-kaca-header {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.22)),
+    var(--kaca-bg);
+  border: 1px solid var(--kaca-garis);
+  -webkit-backdrop-filter: blur(22px) saturate(200%);
+  backdrop-filter: blur(22px) saturate(200%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(14, 42, 32, 0.04),
+    var(--kaca-bayang);
+}
+
+[data-theme="dark"] .pk-kaca-header {
+  background:
+    linear-gradient(180deg, rgba(230, 255, 244, 0.08), rgba(230, 255, 244, 0.02)),
+    var(--kaca-bg-kuat);
+  box-shadow:
+    inset 0 1px 0 rgba(230, 255, 244, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+    var(--kaca-bayang);
+}
+
+/* Strip menu mobile: pil kaca, sejenis sidebar. */
+.pk-kaca-bar-mobile {
+  background: var(--kaca-bg-kuat);
+  border: 1px solid var(--kaca-garis);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: var(--kaca-sorot), var(--kaca-bayang);
+}
+
+/* Kartu dashboard: frosted glass. */
+.app-kaca .card,
+.app-kaca .card-raised {
+  background: var(--kaca-bg);
+  border: 1px solid var(--kaca-garis);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: var(--kaca-sorot), var(--kaca-bayang);
+}
+
+[data-theme="dark"] .app-kaca .card,
+[data-theme="dark"] .app-kaca .card-raised {
+  background: var(--kaca-bg);
+  border-color: var(--kaca-garis);
+}
+
+/* Kartu dashboard (kelas .pk-kaca-kartu di page.tsx): frosted glass. */
+.pk-kaca-kartu {
+  background: var(--kaca-bg);
+  border-color: var(--kaca-garis);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: var(--kaca-sorot), var(--kaca-bayang);
+}
+
+/* Kartu KPI: sapuan warna lembut dari sudut kanan atas (di balik ubin ikon)
+   di atas permukaan kaca. Nada diatur lewat .pk-kpi-green/blue/amber/rose. */
+.pk-kpi {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--kaca-garis);
+  background-color: var(--kaca-bg);
+  background-image: radial-gradient(
+    92% 118% at 100% 0%,
+    var(--kpi-glow),
+    transparent 55%
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: var(--kaca-sorot), var(--kaca-bayang);
+}
+
+.pk-kpi-green {
+  --kpi-glow: rgba(31, 154, 100, 0.14);
+  --kpi-ubin: rgba(31, 154, 100, 0.09);
+  --kpi-garis: rgba(31, 154, 100, 0.18);
+  --kpi-ikon: #1f9a64;
+}
+
+.pk-kpi-blue {
+  --kpi-glow: rgba(47, 111, 228, 0.13);
+  --kpi-ubin: rgba(47, 111, 228, 0.09);
+  --kpi-garis: rgba(47, 111, 228, 0.18);
+  --kpi-ikon: #2f6fe4;
+}
+
+.pk-kpi-amber {
+  --kpi-glow: rgba(224, 138, 60, 0.16);
+  --kpi-ubin: rgba(224, 138, 60, 0.1);
+  --kpi-garis: rgba(224, 138, 60, 0.2);
+  --kpi-ikon: #c4761f;
+}
+
+.pk-kpi-rose {
+  --kpi-glow: rgba(214, 69, 93, 0.13);
+  --kpi-ubin: rgba(214, 69, 93, 0.09);
+  --kpi-garis: rgba(214, 69, 93, 0.18);
+  --kpi-ikon: #d6455d;
+}
+
+[data-theme="dark"] .pk-kpi-green {
+  --kpi-glow: rgba(52, 199, 136, 0.2);
+  --kpi-ubin: rgba(52, 199, 136, 0.14);
+  --kpi-garis: rgba(52, 199, 136, 0.26);
+  --kpi-ikon: #5bdba4;
+}
+
+[data-theme="dark"] .pk-kpi-blue {
+  --kpi-glow: rgba(90, 140, 255, 0.2);
+  --kpi-ubin: rgba(90, 140, 255, 0.16);
+  --kpi-garis: rgba(90, 140, 255, 0.28);
+  --kpi-ikon: #7fa8ff;
+}
+
+[data-theme="dark"] .pk-kpi-amber {
+  --kpi-glow: rgba(242, 196, 109, 0.18);
+  --kpi-ubin: rgba(242, 196, 109, 0.14);
+  --kpi-garis: rgba(242, 196, 109, 0.26);
+  --kpi-ikon: #f2c46d;
+}
+
+[data-theme="dark"] .pk-kpi-rose {
+  --kpi-glow: rgba(255, 179, 192, 0.16);
+  --kpi-ubin: rgba(255, 179, 192, 0.14);
+  --kpi-garis: rgba(255, 179, 192, 0.26);
+  --kpi-ikon: #ffb3c0;
+}
+
+/* Tabel data tetap padat: kartu pembungkus dan tabelnya tidak transparan. */
+.app-kaca .card:has(table),
+.pk-kaca-kartu:has(table) {
+  background: var(--padat);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.pk-tbl {
+  background: var(--padat);
+}
+
+/* Modal: permukaan padat — panel popup memakai warna putih penuh tanpa
+   efek kaca (tanpa transparansi maupun blur di belakangnya). */
+.modal-kaca,
+.tirai-kaca > div {
+  background: var(--padat);
+  border: 1px solid var(--kaca-garis);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 30px 80px -30px rgba(7, 20, 18, 0.55);
+}
+
+.tirai-kaca {
+  background: rgba(7, 20, 18, 0.45);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Notifikasi melayang juga padat: tidak ikut aturan kaca kartu. */
+.app-kaca .card.toast-masuk {
+  background: var(--padat);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Halaman masuk & daftar: hijau segar sesuai referensi (#3CBE89).
+   Token di-scope ke halaman auth saja agar tema panel lain tidak berubah. */
+.auth-hijau {
+  --brand: #3cbe89;
+  --brand-hover: #31b07e;
+  --brand-solid: #3cbe89;
+  --brand-solid-hover: #31b07e;
+  --brand-light: #7fd8b4;
+  --brand-ink: #16724f;
+  --brand-soft: #e8f8f0;
+}
+
+/* === Transisi masuk ↔ daftar ===========================================
+   Navigasi antara /login dan /register memakai View Transitions: halaman
+   lama keluar cepat, halaman tujuan masuk dari sisi yang berlawanan. Masuk →
+   daftar bergerak ke kiri, daftar → masuk ke kanan, jadi arah perpindahan
+   selalu terasa konsisten. Tanpa dukungan browser, halaman berganti biasa. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.auth-keluar-kiri) {
+  animation:
+    170ms ease-in both auth-fade-keluar,
+    320ms cubic-bezier(0.4, 0, 0.2, 1) both auth-geser-kiri;
+}
+
+::view-transition-new(.auth-masuk-kanan) {
+  animation:
+    220ms ease-out both auth-fade-masuk,
+    380ms cubic-bezier(0.22, 1, 0.36, 1) both auth-geser-dari-kanan;
+}
+
+::view-transition-old(.auth-keluar-kanan) {
+  animation:
+    170ms ease-in both auth-fade-keluar,
+    320ms cubic-bezier(0.4, 0, 0.2, 1) both auth-geser-kanan;
+}
+
+::view-transition-new(.auth-masuk-kiri) {
+  animation:
+    220ms ease-out both auth-fade-masuk,
+    380ms cubic-bezier(0.22, 1, 0.36, 1) both auth-geser-dari-kiri;
+}
+
+@keyframes auth-fade-keluar {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes auth-fade-masuk {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes auth-geser-kiri {
+  to {
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes auth-geser-kanan {
+  to {
+    transform: translateX(24px);
+  }
+}
+
+@keyframes auth-geser-dari-kanan {
+  from {
+    transform: translateX(24px);
+  }
+}
+
+@keyframes auth-geser-dari-kiri {
+  from {
+    transform: translateX(-24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* Tombol: floating pill — sudut penuh dengan angkatan halus. */
+.btn {
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgba(14, 42, 32, 0.06);
+}
+
+.btn-primary {
+  box-shadow:
+    0 1px 2px rgba(14, 42, 32, 0.08),
+    0 12px 22px -14px rgba(31, 154, 100, 0.75);
+}
+
+.btn-ghost {
+  border-color: var(--kaca-garis);
+}
+
+.btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Landing page: hijau referensi (#32B07F) menggantikan aksen teal lama.
+   Skala teal/emerald dipetakan ulang hanya di dalam .landing-page agar panel
+   lain yang juga memakai lapisan .cupertino (mis. laporan) tidak berubah.
+   Nuansa 50–400 tetap tint muda untuk latar/border; 800 dipakai tombol dan
+   ubin ikon sehingga memakai warna acuan; 900–950 sengaja lebih pekat untuk
+   hover dan permukaan gelap seperti footer. */
+.cupertino.landing-page {
+  --color-teal-50: #edf9f4;
+  --color-teal-100: #dbf5ea;
+  --color-teal-200: #b4ecd7;
+  --color-teal-300: #8ce2c1;
+  --color-teal-400: #64d0a6;
+  --color-teal-500: #32b07f;
+  --color-teal-600: #2a9b6f;
+  --color-teal-700: #238a63;
+  --color-teal-800: #32b07f;
+  --color-teal-900: #1d7454;
+  --color-teal-950: #0b3326;
+
+  --color-emerald-50: #edf9f4;
+  --color-emerald-100: #dbf5ea;
+  --color-emerald-200: #b4ecd7;
+  --color-emerald-300: #8ce2c1;
+  --color-emerald-400: #64d0a6;
+  --color-emerald-500: #32b07f;
+  --color-emerald-600: #2a9b6f;
+  --color-emerald-700: #238a63;
+  --color-emerald-800: #32b07f;
+  --color-emerald-900: #1d7454;
+  --color-emerald-950: #0b3326;
+}
+
+[data-theme="light"] .cupertino.landing-page {
+  --brand: #32b07f;
+  --brand-hover: #2a9b6f;
+  --brand-solid: #32b07f;
+  --brand-solid-hover: #2a9b6f;
+  --brand-light: #64d0a6;
+  --brand-ink: #16724f;
+  --brand-soft: #e9f7f1;
+  --primary: #32b07f;
+  --primary-soft: #e9f7f1;
+  --teks-mid: #32b07f;
+  --teks-end: #32b07f;
+  --nada-green-bg: #e9f7f1;
+  --nada-green-ink: #16724f;
+  --nada-teal-bg: #e9f7f1;
+  --nada-teal-ink: #16724f;
+}
+
+[data-theme="dark"] .cupertino.landing-page {
+  --brand: #32b07f;
+  --brand-hover: #48c995;
+  --brand-solid: #32b07f;
+  --brand-solid-hover: #2a9b6f;
+  --brand-light: #7fe2bb;
+  --brand-ink: #8fe7c2;
+  --brand-soft: #173a2d;
+  --primary: #32b07f;
+  --teks-mid: #7fe2bb;
+  --teks-end: #32b07f;
+}
+
+/* === Landing: tampilan kartu putih selaras panel super admin ============
+   Referensi menampilkan latar mint lembut dengan tiap seksi sebagai kartu
+   putih berbingkai tipis. Lapisan kaca Cupertino dilepas khusus landing tema
+   terang agar tidak ada gradien kaca atau blur di permukaan kartu; tema gelap
+   tetap memakai resep kacanya sendiri. */
+[data-theme="light"] .cupertino.landing-page {
+  background-color: #edf7f3;
+  background-image:
+    radial-gradient(
+      920px 560px at 88% -6%,
+      color-mix(in srgb, #32b07f 20%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      760px 520px at -4% 34%,
+      color-mix(in srgb, #32b07f 10%, transparent),
+      transparent 62%
+    ),
+    linear-gradient(180deg, #f5fcf8 0%, #e9f5ef 100%);
+  background-attachment: fixed;
+}
+
+/* Seksi tidak lagi dibungkus kartu: latar, garis, sudut, dan bayangan panel
+   lama dilepas sehingga konten mengalir langsung di atas latar halaman.
+   Lebar tetap dibatasi agar kolom seksi sejajar; kartu di dalam seksi tetap.
+   Berlaku di tema terang maupun gelap. */
+[data-theme="light"] .cupertino.landing-page .landing-hero,
+[data-theme="light"] .cupertino.landing-page section:not(.landing-hero),
+[data-theme="dark"] .cupertino.landing-page .landing-hero,
+[data-theme="dark"] .cupertino.landing-page section:not(.landing-hero) {
+  width: min(100% - 1.5rem, 1180px);
+  max-width: min(100% - 1.5rem, 1180px);
+  min-height: 0 !important;
+  margin-inline: auto;
+  margin-block: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+/* Beranda mengisi satu layar penuh: section berikutnya baru muncul setelah
+   pengguna menggulir, sehingga tampilan awal hanya berisi hero. Konten yang
+   lebih tinggi dari layar (mis. ponsel) tetap tumbuh melebihi 100svh. */
+[data-theme="light"] .cupertino.landing-page .landing-hero,
+[data-theme="dark"] .cupertino.landing-page .landing-hero {
+  min-height: 100svh !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+[data-theme="light"] .cupertino.landing-page .landing-hero-grid {
+  display: none;
+}
+
+[data-theme="light"] .cupertino.landing-page .landing-hero-glow {
+  background: radial-gradient(
+    520px 340px at 18% 72%,
+    rgb(60 190 137 / 0.14),
+    transparent 72%
+  );
+}
+
+/* Kartu isi: putih pekat, sudut 14px, garis tipis, tanpa blur. */
+[data-theme="light"] .cupertino.landing-page .card,
+[data-theme="light"] .cupertino.landing-page .card-raised {
+  border-radius: 14px;
+  border: 1px solid var(--kaca-garis);
+  background: #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 1px 2px rgba(7, 20, 18, 0.04);
+}
+
+[data-theme="light"] .cupertino.landing-page .card-raised:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--brand) 32%, var(--kaca-garis));
+  box-shadow: 0 20px 34px -28px rgba(7, 20, 18, 0.45);
+}
+
+/* Baris jadwal dan panel kecil: permukaan putih bertint hijau, bukan kaca. */
+[data-theme="light"] .cupertino.landing-page .kaca {
+  border-color: var(--kaca-garis);
+  background: #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* Navbar tetap pil melayang, tetapi permukaannya putih bersih. */
+[data-theme="light"] .cupertino.landing-page .kaca-nav {
+  border: 1px solid var(--kaca-garis);
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 30px -24px rgba(7, 20, 18, 0.45);
+}
+
+[data-theme="light"] .cupertino.landing-page .landing-search {
+  border: 1px solid var(--kaca-garis);
+  background: #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 12px 28px -26px rgba(7, 20, 18, 0.5);
+}
+
+/* Tipografi: sans tebal seperti panel admin, frasa aksen hijau pekat (bukan
+   serif miring bergradien). */
+[data-theme="light"] .cupertino.landing-page .judul-editorial {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: -0.032em;
+}
+
+[data-theme="light"] .cupertino.landing-page .landing-gradient-text,
+[data-theme="light"] .cupertino.landing-page .landing-hero-aksen {
+  background-image: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--brand-ink);
+  -webkit-text-fill-color: var(--brand-ink);
+  font-style: normal;
+}
+
+[data-theme="light"] .cupertino.landing-page .teks-kedalaman .landing-gradient-text {
+  background-image: none;
+}
+
+/* === Fitur orbit (opsi 4): inti, garis, dan efek hover ==================== */
+.fitur-orbit-garis line {
+  stroke: #8bd4b7;
+  stroke-width: 0.35;
+  stroke-dasharray: 1.4 1.6;
+  animation: fitur-garis-mengalir 24s linear infinite;
+}
+.fitur-orbit-garis circle {
+  fill: #67cba4;
+}
+@keyframes fitur-garis-mengalir {
+  to {
+    stroke-dashoffset: -45;
+  }
+}
+
+.fitur-orbit-inti {
+  animation: fitur-inti-melayang 7s ease-in-out infinite;
+}
+@keyframes fitur-inti-melayang {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.fitur-orbit-cincin {
+  animation: fitur-cincin-putar 32s linear infinite;
+}
+@keyframes fitur-cincin-putar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fitur-orbit-denyut {
+  animation: fitur-denyut 4.5s ease-in-out infinite;
+}
+@keyframes fitur-denyut {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 0.85;
+  }
+}
+
+.fitur-orbit-kartu,
+.fitur-orbit-ikon {
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+.fitur-orbit-kartu:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--brand-solid) 45%, transparent);
+  box-shadow: 0 22px 40px -26px rgb(15 23 42 / 0.42);
+}
+.fitur-orbit-kartu:hover .fitur-orbit-ikon {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fitur-orbit-garis line,
+  .fitur-orbit-inti,
+  .fitur-orbit-cincin,
+  .fitur-orbit-denyut {
+    animation: none !important;
+  }
+  .fitur-orbit-kartu,
+  .fitur-orbit-ikon {
+    transition: none !important;
+  }
+  .fitur-orbit-kartu:hover {
+    transform: none;
+  }
+}
+
+/* === Penyempurnaan visual landing ======================================
+   Sentuhan akhir yang menyatukan seluruh halaman: label bagian berbentuk pil,
+   cincin dekoratif di belakang komposisi sampul, kilau tipis saat sampul
+   disorot, serta detail kartu dan panel. Semua warna diturunkan dari token
+   merek agar tetap senada bila admin mengganti warna dasar. */
+
+/* Label kecil di atas judul section: pil mint dengan satu titik merek.
+   Sebelumnya tiap section menulis labelnya sendiri dengan gaya berbeda. */
+.cupertino.landing-page .label-bagian {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.55rem;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  background: color-mix(in srgb, var(--brand-solid) 11%, transparent);
+  color: var(--brand-ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--brand-solid) 16%, transparent);
+}
+
+.cupertino.landing-page .label-bagian::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--brand-solid);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--brand-solid) 18%, transparent);
+}
+
+/* Cincin tipis di belakang rak sampul: memberi kedalaman tanpa mengganggu
+   gambar buku. Cincin dalam lebih pudar sebagai lapisan kedua. */
+.landing-art-ring {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: 0;
+  inline-size: 88%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border: 1px dashed color-mix(in srgb, var(--brand-solid) 30%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.landing-art-ring::after {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border: 1px solid color-mix(in srgb, var(--brand-solid) 16%, transparent);
+  border-radius: 50%;
+}
+
+/* Kilau lembut menyapu sampul saat kursor berhenti di atasnya. Efeknya hanya
+   lapisan cahaya transparan, jadi judul dan gambar tetap utuh. */
+.landing-cover::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgb(255 255 255 / 0.3) 48%,
+    transparent 58%
+  );
+  transform: translateX(-70%);
+  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
+.landing-cover:hover::after {
+  transform: translateX(70%);
+}
+
+/* Nomor langkah: cincin mint tipis menggantikan bayangan hijau tajam. */
+[data-theme="light"]
+  .cupertino.landing-page
+  .landing-nomor {
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--brand-solid) 9%, #ffffff),
+    0 10px 20px -12px color-mix(in srgb, var(--brand-solid) 65%, transparent);
+}
+
+/* Garis aksen halus di tepi atas kartu langkah saat disorot. */
+.landing-langkah::before {
+  content: "";
+  position: absolute;
+  inset-inline: 2rem;
+  top: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--brand-solid) 55%, transparent),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.landing-langkah:hover::before {
+  opacity: 1;
+}
+
+/* Panel testimoni: semburat mint dari sudut kanan atas agar tidak terasa
+   seperti kotak putih kosong. */
+[data-theme="light"] .cupertino.landing-page .landing-testimoni {
+  background:
+    radial-gradient(
+      520px 260px at 100% 0%,
+      color-mix(in srgb, var(--brand-solid) 10%, transparent),
+      transparent 70%
+    ),
+    #ffffff;
+  border-color: color-mix(in srgb, var(--brand-solid) 14%, #e6f0ea);
+}
+
+/* Kartu fitur: gradien putih ke mint sangat tipis untuk arah cahaya. */
+[data-theme="light"] .cupertino.landing-page .fitur-orbit-kartu {
+  background: linear-gradient(155deg, #ffffff 56%, #f4fbf8 100%);
+}
+
+[data-theme="light"] .cupertino.landing-page .fitur-orbit-kartu:hover {
+  background: linear-gradient(155deg, #ffffff 38%, #eaf8f1 100%);
+  box-shadow: 0 24px 44px -28px rgb(7 20 18 / 0.45);
+}
+
+/* Item FAQ: bingkai ikut menghijau saat disorot, bukan hanya saat terbuka. */
+[data-theme="light"] .cupertino.landing-page .landing-faq-item:not([open]):hover {
+  border-color: color-mix(in srgb, var(--brand-solid) 26%, #e6f0ea);
+  background: #fbfefc;
+}
+
+/* Kolom newsletter di footer: pil putih di atas kartu mint, jadi cincin fokus
+   memakai hijau tua agar tetap terlihat terang dan tidak menyatu. */
+.landing-newsletter {
+  box-shadow: 0 14px 30px -24px rgb(9 70 51 / 0.55);
+  transition:
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.landing-newsletter:focus-within {
+  box-shadow:
+    0 0 0 3px rgb(11 58 45 / 0.14),
+    0 18px 38px -26px rgb(9 70 51 / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-cover::after,
+  .landing-newsletter {
+    transition: none !important;
+  }
+  .landing-langkah::before {
+    transition: none !important;
+  }
+}

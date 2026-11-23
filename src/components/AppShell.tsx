@@ -6,13 +6,13 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { LibraryProvider, useLibrary } from "@/lib/library-context";
 import { AuthProvider, useAuth, type Peran } from "@/lib/auth";
 import {
+  bolehRute,
   DAFTAR_IZIN,
   INFO_PERAN,
   cekIzin,
   cariIzinRute,
   cariPeranRute,
   peranEfektif,
-  petugas,
   RUTE_TERBUKA,
   tujuanRumah,
   type PeranAkses,
@@ -20,8 +20,12 @@ import {
 import { useSistem } from "@/lib/sistem";
 import { ToastProvider } from "@/components/toast";
 import { Avatar } from "@/components/ui";
+import { LogoMerek } from "@/components/LogoMerek";
 import { PanelLeftClose } from "@/components/animate-ui/icons/panel-left-close";
+import { Moon, Sun } from "lucide-react";
+import { langgananTema, temaAktif, terapkanTema, type Tema } from "@/lib/tema";
 import { useKebijakan } from "@/lib/kebijakan";
+import GulirLembut from "@/components/GulirLembut";
 // Pemetaan rute → izin, matriks peran, dan tujuan rumah semuanya mengikuti
 // kebijakan di src/lib/akses.ts — mengubahnya lewat /admin/akses langsung
 // menutup/membuka halaman, tombol, dan mutasi tanpa menyentuh kode.
@@ -56,24 +60,25 @@ const NAV: {
   hanyaPeran?: PeranAkses[];
   grup: string;
 }[] = [
-  // Grup tampil berurutan; grup tanpa izin terpenuhi otomatis disembunyikan.
+  // Urutan grup ditentukan URUTAN_GRUP di bawah; grup tanpa izin terpenuhi
+  // otomatis disembunyikan.
   {
-    grup: "MENU UTAMA",
+    grup: "Menu Utama",
     href: "/panel",
     label: "Beranda",
     icon: "M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10",
     izin: "panel.lihat",
   },
   {
-    grup: "Utama",
+    grup: "Ringkasan",
     href: "/dashboard",
     label: "Dashboard",
     icon: "M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10",
     izin: "dashboard.lihat",
   },
   {
-    grup: "Utama",
-    grupUser: "MENU UTAMA",
+    grup: "Manajemen Buku",
+    grupUser: "Menu Utama",
     href: "/katalog",
     label: "Katalog Buku",
     // Staf mengelola katalog sekaligus inventaris lewat tab di halaman ini,
@@ -83,7 +88,7 @@ const NAV: {
     izin: "katalog.lihat",
   },
   {
-    grup: "MENU UTAMA",
+    grup: "Menu Utama",
     href: "/panel/pinjaman",
     label: "Peminjaman Saya",
     icon: "M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01",
@@ -93,7 +98,7 @@ const NAV: {
   // dijadikan halaman sendiri sesuai menu panel anggota.
 
   {
-    grup: "MENU UTAMA",
+    grup: "Menu Utama",
     href: "/anggota/kartu",
     label: "Kartu Anggota",
     icon: "M2 7h20M4 5h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2z M6 15h4",
@@ -101,14 +106,14 @@ const NAV: {
     hanyaPeran: ["user"],
   },
   {
-    grup: "Utama",
+    grup: "Layanan",
     href: "/sirkulasi",
     label: "Peminjaman & Pengembalian",
     icon: "M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15",
     izin: "sirkulasi.lihat",
   },
   {
-    grup: "Utama",
+    grup: "Layanan",
     href: "/anggota",
     label: "Data Anggota",
     icon: "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2 M9 11a4 4 0 100-8 4 4 0 000 8 M22 21v-2a4 4 0 00-3-3.87 M16 3.13a4 4 0 010 7.75",
@@ -155,7 +160,7 @@ const NAV: {
   // rutenya dijaga izin laporan.lihat (RUTE_IZIN di src/lib/akses.ts) dan tampil
   // dengan sidebar yang sama seperti halaman admin lainnya.
   {
-    grup: "MENU UTAMA",
+    grup: "Menu Utama",
     href: "/panel/profil",
     label: "Profil Saya",
     icon: "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2 M9 11a4 4 0 100-8 4 4 0 000 8z M19 16m-2 0a2 2 0 104 0a2 2 0 10-4 0 M19 12.5v1 M19 18.5v1 M15.5 16h1 M21.5 16h1",
@@ -163,7 +168,7 @@ const NAV: {
     hanyaPeran: ["user"],
   },
   {
-    grup: "LAYANAN",
+    grup: "Layanan",
     href: "/panel/bantuan",
     label: "Bantuan",
     icon: "M12 22a10 10 0 100-20 10 10 0 000 20z M12 16v-4 M12 8h.01",
@@ -172,61 +177,20 @@ const NAV: {
   },
 ];
 
+// Urutan grup di sidebar. Grup yang belum terdaftar (mis. menu baru) tetap
+// tampil di urutan terakhir agar tidak pernah hilang dari navigasi.
+const URUTAN_GRUP = [
+  "Menu Utama",
+  "Ringkasan",
+  "Manajemen Buku",
+  "Layanan",
+  "Analitik",
+  "Sistem",
+] as const;
+
 function Logo() {
-  const sistem = useSistem();
-
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-[0.875rem] bg-[var(--brand)] shadow-[var(--sh-1)]">
-        <svg
-          width="29"
-          height="29"
-          viewBox="0 0 32 32"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          {/* Bentuk buku */}
-          <path
-            d="M4 8.5C8.5 7 12.5 8 16 11V26C12.5 23 8.5 22 4 23.5V8.5Z"
-            fill="white"
-            fillOpacity="0.96"
-          />
-          <path
-            d="M28 8.5C23.5 7 19.5 8 16 11V26C19.5 23 23.5 22 28 23.5V8.5Z"
-            fill="white"
-            fillOpacity="0.72"
-          />
-
-          {/* Simbol P */}
-          <path
-            d="M11 20V12.5H17.5C20 12.5 21.5 14 21.5 16C21.5 18 20 19.5 17.5 19.5H13"
-            style={{ stroke: "var(--brand)" }}
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Garis tengah buku */}
-          <path
-            d="M16 11V26"
-            style={{ stroke: "var(--brand)" }}
-            strokeWidth="1.2"
-            strokeOpacity="0.65"
-          />
-        </svg>
-      </div>
-
-      <div className="min-w-0 leading-tight">
-        <div className="truncate text-[15px] font-bold text-[var(--navy)]">
-          {sistem.nama}
-        </div>
-        <div className="mt-1 truncate text-[11px] text-[var(--text-secondary)]">
-          {sistem.tagline}
-        </div>
-      </div>
-    </div>
-  );
+  // Logo sidebar dipakai bersama halaman masuk/daftar (lihat LogoMerek).
+  return <LogoMerek />;
 }
 
 function NavItem({
@@ -248,22 +212,31 @@ function NavItem({
       aria-current={active ? "page" : undefined}
       title={collapsed ? label : undefined}
       className={`
-        group relative flex min-h-[44px] items-center rounded-[0.75rem]
-        transition-colors duration-200 ease-out
-        ${collapsed ? "justify-center px-2" : "gap-3 px-3"}
+        group relative flex min-h-[44px] items-center rounded-[14px]
+        transition-[background-color,box-shadow,transform] duration-200 ease-out
+        active:scale-[0.99]
+        ${collapsed ? "justify-center px-2" : "gap-3 px-3.5"}
         ${
           active
-            ? "bg-[color-mix(in_srgb,var(--brand)_12%,transparent)] text-[var(--brand-ink)]"
+            ? "text-white shadow-[0_12px_24px_-10px_rgba(31,154,100,0.65)]"
             : "text-[var(--text-secondary)] hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)]"
         }
       `}
+      style={
+        active
+          ? {
+              backgroundImage:
+                "linear-gradient(180deg, var(--navon1), var(--navon2))",
+            }
+          : undefined
+      }
     >
       {/* Area ikon */}
       <span
         className={`
-          grid h-9 w-9 shrink-0 place-items-center rounded-[0.625rem]
+          grid h-6 w-6 shrink-0 place-items-center
           transition-colors duration-200
-          ${active ? "text-[var(--brand-ink)]" : "text-current"}
+          ${active ? "text-white" : "text-current"}
         `}
       >
         <svg
@@ -272,7 +245,7 @@ function NavItem({
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.7"
+          strokeWidth="1.8"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
@@ -283,14 +256,14 @@ function NavItem({
 
       {/* Label menu */}
       {!collapsed && (
-        <span className="min-w-0 truncate text-[13px] font-semibold">
+        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold leading-tight">
           {label}
         </span>
       )}
 
       {/* Penanda menu aktif */}
       {!collapsed && active && (
-        <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[var(--brand)]" />
+        <span className="ml-auto h-1.5 w-1.5 rounded-full bg-white/80" />
       )}
     </Link>
   );
@@ -327,20 +300,27 @@ function Sidebar({
   const labelItem = (n: (typeof NAV)[number]) =>
     peran !== "user" && n.labelAdmin ? n.labelAdmin : n.label;
 
-  const grupTampil = Array.from(new Set(items.map(labelGrup)));
+  // Urutan grup eksplisit: perubahan urutan NAV tidak boleh mengacak sidebar.
+  const grupTampil = Array.from(new Set(items.map(labelGrup))).sort((a, b) => {
+    const posisi = (nama: string) => {
+      const i = URUTAN_GRUP.indexOf(nama as (typeof URUTAN_GRUP)[number]);
+      return i === -1 ? URUTAN_GRUP.length : i;
+    };
+    return posisi(a) - posisi(b);
+  });
 
-  // Kaca sidebar sengaja lebih bening dari panel lain agar pendar cangkang
-  // di belakangnya terlihat — menegaskan efek kaca, bukan panel putih.
+  // Sidebar mengikuti rancangan: satu permukaan datar penuh tinggi dengan
+  // garis pemisah tipis, bukan panel kaca mengambang.
   return (
     <aside
-      className={`kaca-panel sticky top-4 flex h-[calc(100vh-2rem)] shrink-0 flex-col overflow-hidden rounded-[1.5rem] transition-[width] duration-300 [--kaca-atas:0.42] [--kaca-bawah:0.18] [--kaca-blur:28px] ${
-        collapsed ? "w-[88px]" : "w-[260px]"
+      className={`pk-kaca-sidebar flex h-full shrink-0 flex-col overflow-hidden rounded-[26px] border transition-[width] duration-300 ${
+        collapsed ? "w-[88px]" : "w-[240px]"
       }`}
     >
       {/* HEADER LOGO DAN TOGGLE SIDEBAR */}
       <div
-        className={`flex h-[84px] shrink-0 items-center border-b border-[var(--border)] ${
-          collapsed ? "justify-center gap-1 px-2" : "justify-between gap-2 px-5"
+        className={`flex h-20 shrink-0 items-center border-b border-[var(--border)] ${
+          collapsed ? "justify-center gap-1 px-2" : "justify-between gap-2 px-4"
         }`}
       >
         <div className="min-w-0 flex-1">
@@ -364,16 +344,21 @@ function Sidebar({
       </div>
 
       {/* MENU NAVIGASI */}
-      <div className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+      {/* data-lenis-prevent: roda mouse di atas sidebar menggulir sidebar,
+          bukan halaman di belakangnya. */}
+      <div
+        data-lenis-prevent
+        className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
+      >
         {grupTampil.map((g) => (
           <div key={g}>
             {!collapsed && (
-              <div className="px-3 pb-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+              <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)] opacity-80">
                 {g}
               </div>
             )}
 
-            <nav aria-label={g} className="space-y-1">
+            <nav aria-label={g} className="space-y-1.5">
               {items
                 .filter((n) => labelGrup(n) === g)
                 .map((n) => (
@@ -412,7 +397,7 @@ function Sidebar({
       {/* FOOTER SIDEBAR */}
       {peran === "user" ? (
         <div
-          className={`m-3 flex items-center gap-3 rounded-2xl border border-white/60 bg-[var(--brand-soft)]/60 p-3 backdrop-blur-sm ${
+          className={`mt-auto flex items-center gap-3 border-t border-[var(--border)] px-3 pb-5 pt-3 ${
             collapsed ? "justify-center" : ""
           }`}
           title={collapsed ? (sedangMasuk?.nama ?? "Anggota") : undefined}
@@ -439,7 +424,7 @@ function Sidebar({
         </div>
       ) : (
         <div
-          className={`m-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] p-3.5 ${
+          className={`mt-auto border-t border-[var(--border)] px-4 pb-6 pt-4 ${
             collapsed ? "flex justify-center" : ""
           }`}
           title={collapsed ? "Basis Data" : undefined}
@@ -473,18 +458,117 @@ function Sidebar({
   );
 }
 
-function StatusPill() {
-  const { buku, anggota, peminjaman } = useLibrary();
-  const aktif = peminjaman.filter((p) => p.status === "Dipinjam").length;
+// Pintasan berikon di header: ubin bergradasi dengan label kecil di bawahnya
+// (Upgrade, Panduan). Disembunyikan di layar sempit agar header tetap ringkas.
+function PintasanIkon({
+  href,
+  label,
+  ikon,
+  gradien,
+}: {
+  href: string;
+  label: string;
+  ikon: string;
+  gradien: string;
+}) {
   return (
-    <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-      <span className="hidden sm:inline">{buku.length} buku</span>
-      <span className="hidden sm:inline">·</span>
-      <span className="hidden sm:inline">{anggota.length} anggota</span>
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)] px-2.5 py-1 font-semibold">
-        <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand)]" />
-        {aktif} dipinjam
+    <Link
+      href={href}
+      title={label}
+      className="hidden flex-col items-center gap-1 rounded-2xl px-1.5 py-1 transition-colors hover:bg-[var(--surface-soft)] sm:flex"
+    >
+      <span
+        aria-hidden
+        className="grid h-9 w-9 place-items-center rounded-[11px] text-white shadow-[0_10px_18px_-12px_rgba(14,42,32,0.75)]"
+        style={{ backgroundImage: gradien }}
+      >
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={ikon} />
+        </svg>
       </span>
+      <span className="text-[10px] font-semibold leading-none text-[var(--text-secondary)]">
+        {label}
+      </span>
+    </Link>
+  );
+}
+
+// "Switch Apps": pil putih berisi ubin empat titik hijau; membuka daftar
+// menu utama yang boleh dibuka peran ini.
+function SwitchApps({
+  daftar,
+}: {
+  daftar: { href: string; label: string }[];
+}) {
+  const [buka, setBuka] = useState(false);
+
+  return (
+    <div className="relative hidden md:block">
+      <button
+        type="button"
+        onClick={() => setBuka((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={buka}
+        className="flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-1.5 pr-2.5 shadow-[var(--sh-1)] transition-colors hover:bg-[var(--surface-soft)]"
+      >
+        <span
+          aria-hidden
+          className="grid h-7 w-7 place-items-center rounded-[8px] bg-[linear-gradient(160deg,#3CCB86,#1F9A64)] text-white"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
+          </svg>
+        </span>
+        <span className="text-[12.5px] font-bold text-[var(--foreground)]">
+          Switch Apps
+        </span>
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className={`text-[var(--muted)] transition-transform ${buka ? "rotate-180" : ""}`}
+          aria-hidden
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+
+      {buka && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] py-1.5 shadow-[var(--sh-3)]"
+        >
+          <div className="px-3.5 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+            Pindah halaman
+          </div>
+          {daftar.map((n) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              role="menuitem"
+              onClick={() => setBuka(false)}
+              className="block px-3.5 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--fill)]"
+            >
+              {n.label}
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -492,8 +576,17 @@ function StatusPill() {
 function AkunMenu({ peran }: { peran: Peran }) {
   const { sedangMasuk, keluar } = useAuth();
   const { anggota } = useLibrary();
+  const sistem = useSistem();
   const router = useRouter();
   const [buka, setBuka] = useState(false);
+  // Pilihan tema pindah ke menu akun agar deret aksi header tetap ringkas.
+  // useSyncExternalStore membaca atribut yang sudah dipasang script pra-paint.
+  const tema = useSyncExternalStore<Tema>(
+    langgananTema,
+    temaAktif,
+    () => "light",
+  );
+  const gelap = tema === "dark";
   if (!sedangMasuk) return null;
   // Kartu anggota sesi ini — foto profil tampil di chip akun.
   const kartu =
@@ -521,23 +614,23 @@ function AkunMenu({ peran }: { peran: Peran }) {
   return (
     <div className="relative">
       <button
-        className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] py-1.5 pl-1.5 pr-3 transition-shadow hover:shadow-[var(--sh-1)]"
+        className="flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] py-1 pl-1 pr-2 shadow-[var(--sh-1)] transition-colors hover:bg-[var(--surface-soft)]"
         onClick={() => setBuka((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={buka}
-        title={`Akun ${sedangMasuk.nama}`}
+        title={`Akun ${sedangMasuk.nama} — ${INFO_PERAN[peran].label}`}
       >
         <Avatar
           nama={sedangMasuk.nama}
           foto={kartu?.foto}
-          className="h-8 w-8 rounded-lg text-sm"
+          className="h-9 w-9 rounded-full text-[13px]"
         />
-        <span className="hidden sm:block leading-tight text-left">
-          <span className="block max-w-[9rem] truncate text-[13px] font-semibold">
+        <span className="hidden leading-tight text-left sm:block">
+          <span className="block max-w-[8.5rem] truncate text-[12.5px] font-bold text-[var(--foreground)]">
             {sedangMasuk.nama}
           </span>
-          <span className="block text-[10px] uppercase tracking-wide text-[var(--muted)]">
-            {INFO_PERAN[peran].label}
+          <span className="block max-w-[8.5rem] truncate text-[10.5px] text-[var(--text-secondary)]">
+            {sistem.nama}
           </span>
         </span>
         <svg
@@ -558,11 +651,24 @@ function AkunMenu({ peran }: { peran: Peran }) {
           role="menu"
           className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] py-1 shadow-[var(--sh-3)]"
         >
+          <button
+            role="menuitem"
+            className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm hover:bg-[var(--fill)]"
+            onClick={() => terapkanTema(gelap ? "light" : "dark")}
+          >
+            {gelap ? (
+              <Sun size={15} aria-hidden />
+            ) : (
+              <Moon size={15} aria-hidden />
+            )}
+            {gelap ? "Tema terang" : "Tema gelap"}
+          </button>
+          <div className="my-1 h-px bg-[var(--border)]" />
           {bisaProfil && (
             <>
               <button
                 role="menuitem"
-                className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm hover:bg-slate-100"
+                className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm hover:bg-[var(--fill)]"
                 onClick={keprofil}
               >
                 <svg
@@ -586,7 +692,7 @@ function AkunMenu({ peran }: { peran: Peran }) {
           )}
           <button
             role="menuitem"
-            className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50"
+            className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-[var(--nada-rose-ink)] hover:bg-[var(--nada-rose-bg)]"
             onClick={keluarsekarang}
           >
             <svg
@@ -610,12 +716,6 @@ function AkunMenu({ peran }: { peran: Peran }) {
   );
 }
 
-// Langganan tanpa efek — dipakai useSyncExternalStore sebagai penanda
-// "sudah di klien" (nilai snapshot klien tidak pernah berubah lagi).
-function langgananKosong() {
-  return () => {};
-}
-
 // Layar "akses ditolak": peran ini tidak memiliki izin untuk rute tersebut.
 // Menolak secara eksplisit (tanpa redirect) membuat kebijakan terlihat jelas.
 function TolakAkses({ peran, izin }: { peran: PeranAkses; izin: string }) {
@@ -631,7 +731,7 @@ function TolakAkses({ peran, izin }: { peran: PeranAkses; izin: string }) {
   return (
     <div className="min-h-screen grid place-items-center p-6">
       <div className="card max-w-md w-full p-8 text-center">
-        <div className="mx-auto h-14 w-14 rounded-2xl bg-rose-50 text-rose-500 grid place-items-center">
+        <div className="mx-auto h-14 w-14 rounded-2xl bg-[var(--nada-rose-bg)] text-rose-500 grid place-items-center">
           <svg
             width="26"
             height="26"
@@ -648,9 +748,9 @@ function TolakAkses({ peran, izin }: { peran: PeranAkses; izin: string }) {
         </div>
         <h1 className="mt-4 text-xl font-bold">Akses Ditolak</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Peran <b className="text-slate-700">{INFO_PERAN[peran].label}</b>{" "}
+          Peran <b className="text-[var(--foreground)]">{INFO_PERAN[peran].label}</b>{" "}
           tidak memiliki izin{" "}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">
+          <code className="rounded bg-[var(--fill)] px-1.5 py-0.5 font-mono text-xs">
             {izin}
           </code>
           {daftar ? (
@@ -678,7 +778,7 @@ function TolakAkses({ peran, izin }: { peran: PeranAkses; izin: string }) {
 function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { sedangMasuk } = useAuth();
+  const { sedangMasuk, siap: sesiTerbaca } = useAuth();
   const sistem = useSistem();
   const kebijakan = useKebijakan();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -702,7 +802,11 @@ function Shell({ children }: { children: React.ReactNode }) {
   // bawah mengikuti kebijakan, bukan daftar rute statis.
   const peran: PeranAkses = peranEfektif(sedangMasuk?.peran);
   const izinRute = cariIzinRute(pathname);
-  const ruteSelaluBuka = RUTE_TERBUKA.includes(pathname);
+  // Samakan dengan bolehRute(): rute terbuka mencakup turunannya
+  // (mis. /kunjungan/checkin), bukan hanya kecocokan persis.
+  const ruteSelaluBuka = RUTE_TERBUKA.some(
+    (r) => pathname === r || pathname.startsWith(r + "/"),
+  );
   // Pintasan peran di luar matriks izin: /admin/akses khusus Super Admin.
   // (Permintaan: hapus kendali "Kontrol akses" dari matriks — halaman jadi
   // gerbang peran; salah peran dialihkan, tanpa layar "Akses Ditolak".)
@@ -712,39 +816,14 @@ function Shell({ children }: { children: React.ReactNode }) {
   const diizinkan =
     (izinRute === undefined || cekIzin(kebijakan, peran, izinRute)) &&
     peranCocok;
-  const menuAktif = NAV.find((n) => n.href === pathname);
-  const judul =
-    (menuAktif && peran !== "user" && menuAktif.labelAdmin
-      ? menuAktif.labelAdmin
-      : menuAktif?.label) ??
-    JUDUL_SUB[pathname] ??
-    sistem.tagline;
-  const hariIni = new Date().toLocaleDateString("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-
-  // Tahan semua redirect sampai hydration selesai (sesi dari localStorage
-  // sempat dibaca). Tanpa ini, setiap muat ulang rute privat melewati /login
-  // dulu (efek jalan saat snapshot sesi masih kosong), sehingga deep-link
-  // seperti /sirkulasi terlempar ke /dashboard oleh fallback login.
-  // Pola useSyncExternalStore: snapshot server = false, snapshot klien = true
-  // — konsisten dengan store lain, tanpa setState di dalam effect.
-  const sesiSiap = useSyncExternalStore(
-    langgananKosong,
-    () => true,
-    () => false,
-  );
-
   useEffect(() => {
-    // Halaman check-in merupakan halaman publik.
-    // Tidak memerlukan sesi login atau izin panel admin.
-    if (pathname === "/kunjungan/checkin") return;
-
-    // Tunggu sesi terbaca dulu supaya tidak ada redirect yang salah sasaran.
-    if (!sesiSiap) return;
+    // Tunggu hasil /api/auth/sesi. Snapshot awal selalu kosong walaupun cookie
+    // sesi masih berlaku; tanpa penantian ini rute privat terlempar ke /login
+    // saat muat ulang penuh, lalu kembali lagi setelah sesi termuat.
+    // Ini juga menahan efek sampai hidrasi selesai: pembacaan sesi baru
+    // dimulai setelah komponen ter-mount (langganan store), jadi `sesiTerbaca`
+    // tidak mungkin true sebelum hidrasi.
+    if (!sesiTerbaca) return;
     // Tamu di rute yang butuh izin (katalog dsb.): ke halaman masuk dulu —
     // setelah masuk, izin perannya yang menentukan.
     if (!sedangMasuk && !ruteSelaluBuka && !diizinkan) {
@@ -762,20 +841,23 @@ function Shell({ children }: { children: React.ReactNode }) {
       return;
     }
     // Sudah masuk, membuka /login atau /register: langsung ke tujuan.
-    // Hormati deep-link ?dari= bila nilainya aman (path internal, bukan /login).
+    // Hormati deep-link ?dari= bila aman (path internal) DAN boleh dibuka
+    // peran ini — aturan yang sama dengan form masuk (bolehRute), supaya
+    // anggota tidak dilempar ke halaman petugas lalu berakhir di layar tolak.
     if (pathname === "/login" || pathname === "/register") {
       const dari = new URLSearchParams(window.location.search).get("dari");
       const aman =
-        dari &&
+        !!dari &&
         dari.startsWith("/") &&
         !dari.startsWith("//") &&
         dari !== "/login" &&
-        dari !== "/register";
+        dari !== "/register" &&
+        bolehRute(kebijakan, peran, dari);
       // tujuanRumah selalu memilih halaman yang masih diizinkan kebijakan.
       router.replace(aman && dari ? dari : tujuanRumah(kebijakan, peran));
     }
   }, [
-    sesiSiap,
+    sesiTerbaca,
     sedangMasuk,
     ruteSelaluBuka,
     diizinkan,
@@ -848,6 +930,17 @@ function Shell({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
+  // Sesi belum diketahui (muat ulang): jangan tampilkan ajakan masuk atau
+  // header tamu, karena cookie sesi mungkin masih berlaku dan pengguna akan
+  // tetap di halaman ini. Penjagaan ini harus mendahului cabang tamu.
+  if (!sesiTerbaca) {
+    return (
+      <div className="min-h-screen grid place-items-center text-[var(--muted)] text-sm">
+        Memuat sesi…
+      </div>
+    );
+  }
+
   // Belum masuk tapi membuka rute yang masih diizinkan untuk tamu (katalog):
   // navbar publik, konten read-only.
   if (!sedangMasuk && diizinkan) {
@@ -881,7 +974,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
             </Link>
-            <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+            <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--muted)]">
               <Link href="/" className="hover:text-[var(--brand-ink)]">
                 Beranda
               </Link>
@@ -944,8 +1037,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-kaca flex min-h-screen">
       <div
-        className={`hidden shrink-0 p-4 transition-[width] duration-300 md:block ${
-          sidebarCollapsed ? "w-[120px]" : "w-[292px]"
+        className={`sticky top-3 hidden h-[calc(100vh-1.5rem)] shrink-0 pl-3 md:block ${
+          sidebarCollapsed ? "w-[112px]" : "w-[264px]"
         }`}
       >
         <Sidebar
@@ -956,49 +1049,55 @@ function Shell({ children }: { children: React.ReactNode }) {
       </div>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 shrink-0 px-4 pt-4 sm:px-6">
-          <div className="kaca-panel flex min-h-[68px] items-center justify-between gap-4 rounded-[1rem] px-4 sm:px-6">
-            {/* Judul halaman */}
-            <div className="flex min-w-0 items-center gap-3">
-              <h1 className="truncate text-lg font-bold tracking-tight">
-                {judul}
-              </h1>
-
+        <header className="sticky top-3 z-30 shrink-0 px-3">
+          <div className="pk-kaca-header flex h-[74px] items-center justify-between gap-3 rounded-full pl-3 pr-2.5 sm:pl-4 sm:pr-3">
+            {/* Merek + identitas perpustakaan (pengganti judul halaman) */}
+            <Link
+              href={tujuanRumah(kebijakan, peran)}
+              className="flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-2 transition-colors hover:bg-[var(--surface-soft)] sm:gap-3"
+            >
               <span
                 aria-hidden
-                className="hidden h-4 w-px bg-[var(--border)] sm:block"
-              />
-
-              <span className="hidden truncate text-xs text-[var(--muted)] sm:block">
-                {petugas(peran) ? "Operasional perpustakaan" : "Panel Anggota"}
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-[linear-gradient(160deg,#5BDBA4,#1F9A64)] text-[17px] font-extrabold text-white shadow-[0_10px_20px_-12px_rgba(31,154,100,0.8)]"
+              >
+                Q
               </span>
-            </div>
-
-            {/* Informasi dan akun */}
-            <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-              {petugas(peran) ? (
-                <div className="hidden lg:block">
-                  <StatusPill />
-                </div>
-              ) : (
-                <span className="hidden items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs text-[var(--muted)] md:flex">
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden
-                  >
-                    <rect x="3" y="4" width="18" height="18" rx="2" />
-                    <path d="M16 2v4M8 2v4M3 10h18" />
-                  </svg>
-                  {hariIni}
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-[13.5px] font-extrabold uppercase tracking-[0.05em] text-[var(--foreground)]">
+                  {sistem.nama}
                 </span>
+                <span className="mt-0.5 block truncate text-[11px] text-[var(--text-secondary)]">
+                  {sistem.tagline}
+                </span>
+              </span>
+            </Link>
+
+            {/* Aksi cepat + akun */}
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+              {cekIzin(kebijakan, peran, "pengaturan.kelola") && (
+                <PintasanIkon
+                  href="/admin/pengaturan"
+                  label="Upgrade"
+                  gradien="linear-gradient(160deg,#F8C04A,#E89A22)"
+                  ikon="M3 7l4.5 4L12 5l4.5 6L21 7v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"
+                />
               )}
+
+              {cekIzin(kebijakan, peran, "panel.bantuan") && (
+                <PintasanIkon
+                  href="/panel/bantuan"
+                  label="Panduan"
+                  gradien="linear-gradient(160deg,#9A7BFF,#6D4AE0)"
+                  ikon="M4 19.5A2.5 2.5 0 016.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"
+                />
+              )}
+
+              <SwitchApps
+                daftar={nav.slice(0, 5).map((n) => ({
+                  href: n.href,
+                  label: peran !== "user" && n.labelAdmin ? n.labelAdmin : n.label,
+                }))}
+              />
 
               <AkunMenu peran={sedangMasuk.peran} />
             </div>
@@ -1006,7 +1105,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         </header>
         {/* Navigasi versi mobile. top-[88px] = tinggi header sticky (pt-4 +
             min-h-[72px]); dengan top-16 chip menu tertutup sebagian header. */}
-        <div className="kaca-panel md:hidden sticky top-[88px] z-20 px-3 py-2 flex gap-1.5 overflow-x-auto tanpa-scrollbar">
+        <div className="pk-kaca-bar-mobile md:hidden sticky top-[78px] z-20 mx-3 mt-3 flex gap-1.5 overflow-x-auto rounded-full px-2 py-2 tanpa-scrollbar">
           {nav.map((n) => (
             <Link
               key={n.href}
@@ -1030,7 +1129,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         </div>
         <main
           key={pathname}
-          className="anim-halaman w-full flex-1 p-4 sm:p-6 lg:p-7"
+          className="anim-halaman w-full flex-1 px-4 pb-6 pt-5 sm:px-6 lg:px-7"
         >
           {children}
         </main>
@@ -1041,12 +1140,14 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <LibraryProvider>
-          <Shell>{children}</Shell>
-        </LibraryProvider>
-      </AuthProvider>
-    </ToastProvider>
+    <GulirLembut>
+      <ToastProvider>
+        <AuthProvider>
+          <LibraryProvider>
+            <Shell>{children}</Shell>
+          </LibraryProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </GulirLembut>
   );
 }

@@ -43,10 +43,10 @@ export function Pagination({
 
   return (
     <nav
-      className={`flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 sm:flex-row ${className}`}
+      className={`flex flex-col items-center justify-between gap-3 rounded-[var(--radius-kartu)] border border-[var(--border)] bg-[var(--glass-surface)] px-4 py-3 backdrop-blur-xl sm:flex-row ${className}`}
       aria-label={label}
     >
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-[var(--muted)]">
         Menampilkan {mulai + 1}–{akhir} dari {total} {satuan}
       </p>
 
@@ -55,7 +55,7 @@ export function Pagination({
           type="button"
           onClick={() => onPilih(halaman - 1)}
           disabled={halaman === 1}
-          className="h-9 rounded-lg px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-9 rounded-full px-3 text-sm font-semibold text-[var(--text-secondary)] transition-colors duration-[var(--durasi-cepat)] hover:bg-[var(--fill)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           Sebelumnya
         </button>
@@ -63,7 +63,7 @@ export function Pagination({
         {nomor.map((n, i) => (
           <Fragment key={n}>
             {i > 0 && n - nomor[i - 1] > 1 && (
-              <span className="px-1 text-xs text-slate-400" aria-hidden>
+              <span className="px-1 text-xs text-[var(--text-muted)]" aria-hidden>
                 …
               </span>
             )}
@@ -72,10 +72,10 @@ export function Pagination({
               type="button"
               onClick={() => onPilih(n)}
               aria-current={n === halaman ? "page" : undefined}
-              className={`h-9 min-w-9 rounded-lg px-2 text-sm font-semibold transition ${
+              className={`h-9 min-w-9 rounded-full px-2 text-sm font-semibold transition-colors duration-[var(--durasi-cepat)] ${
                 n === halaman
-                  ? "bg-teal-800 text-white"
-                  : "text-slate-600 hover:bg-slate-100"
+                  ? "bg-[var(--brand-solid)] text-white shadow-[var(--sh-1)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--fill)]"
               }`}
             >
               {n}
@@ -87,7 +87,7 @@ export function Pagination({
           type="button"
           onClick={() => onPilih(halaman + 1)}
           disabled={halaman === totalHalaman}
-          className="h-9 rounded-lg px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-9 rounded-full px-3 text-sm font-semibold text-[var(--text-secondary)] transition-colors duration-[var(--durasi-cepat)] hover:bg-[var(--fill)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           Berikutnya
         </button>

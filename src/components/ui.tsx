@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLenis } from "lenis/react";
 import type { Buku } from "@/lib/types";
 
 // Komponen UI kecil yang dipakai lintas halaman.
@@ -131,12 +132,17 @@ export function StatCard({
   /** Path stroke SVG (viewBox 24) — ikon opsional di sudut kanan atas. */
   ikon?: string;
 }) {
+  // Nada memakai token status, bukan skala Tailwind, agar versi gelap ikut
+  // terbaca tanpa mengubah props atau struktur kartu.
   const tones: Record<string, string> = {
-    brand: "bg-[var(--brand-soft)] text-[var(--brand-ink)]",
-    amber: "bg-amber-100 text-amber-700",
-    rose: "bg-rose-100 text-rose-700",
-    sky: "bg-sky-100 text-sky-700",
-    slate: "bg-slate-100 text-slate-700",
+    brand:
+      "bg-[var(--nada-teal-bg)] text-[var(--nada-teal-ink)]",
+    amber:
+      "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]",
+    rose: "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]",
+    sky: "bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]",
+    slate:
+      "bg-[var(--nada-slate-bg)] text-[var(--nada-slate-ink)]",
   };
   return (
     <div className="card card-raised relative overflow-hidden p-5">
@@ -166,12 +172,12 @@ export type BadgeTone = "teal" | "green" | "amber" | "rose" | "sky" | "slate";
 
 export function Badge({ children, tone = "slate" }: { children: React.ReactNode; tone?: BadgeTone }) {
   const tones: Record<BadgeTone, string> = {
-    teal: "bg-teal-100 text-teal-700",
-    green: "bg-emerald-100 text-emerald-700",
-    amber: "bg-amber-100 text-amber-700",
-    rose: "bg-rose-100 text-rose-700",
-    sky: "bg-sky-100 text-sky-700",
-    slate: "bg-slate-100 text-slate-600",
+    teal: "bg-[var(--nada-teal-bg)] text-[var(--nada-teal-ink)]",
+    green: "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]",
+    amber: "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]",
+    rose: "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]",
+    sky: "bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]",
+    slate: "bg-[var(--nada-slate-bg)] text-[var(--nada-slate-ink)]",
   };
   return (
     <span
@@ -193,6 +199,10 @@ let overflowSemula = "";
 let paddingKananSemula = "";
 
 export function useKunciScroll(aktif: boolean) {
+  // Lenis memegang kendali roda mouse; `body{overflow:hidden}` saja tidak
+  // menghentikannya. Hentikan juga inersia gulir selama dialog terbuka.
+  const lenis = useLenis();
+
   useEffect(() => {
     if (!aktif) return;
 
@@ -212,6 +222,8 @@ export function useKunciScroll(aktif: boolean) {
       if (lebarScrollbar > 0) {
         body.style.paddingRight = `${lebarScrollbar}px`;
       }
+
+      lenis?.stop();
     }
 
     jumlahKunciScroll += 1;
@@ -222,9 +234,10 @@ export function useKunciScroll(aktif: boolean) {
       if (jumlahKunciScroll === 0) {
         body.style.overflow = overflowSemula;
         body.style.paddingRight = paddingKananSemula;
+        lenis?.start();
       }
     };
-  }, [aktif]);
+  }, [aktif, lenis]);
 }
 
 export function Modal({
@@ -254,19 +267,21 @@ export function Modal({
 
   if (!open) return null;
 
+  // Dirender ke <body> lewat portal, jadi isi dialog wajib memakai token
+  // (--card, --border, --foreground, dst.) agar tetap benar di mode gelap.
   const dialog = (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 pt-8 tirai-masuk">
+    <div className="tirai-kaca fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 pt-8 tirai-masuk">
       {/* Tinggi dialog dikunci ke viewport: header dan tombol aksi tetap di
           tempat, dan pada layar pendek hanya isi dialog yang bergulir — bukan
           seluruh halaman di belakangnya. */}
       <div
-        className={`card modal-masuk flex max-h-[calc(100vh-3rem)] w-full flex-col ${width} shadow-2xl`}
+        className={`card modal-kaca modal-masuk flex max-h-[calc(100vh-3rem)] w-full flex-col rounded-[var(--radius-panel)] ${width}`}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-5 py-3">
           <h3 className="font-bold">{title}</h3>
           <button
             onClick={onClose}
-            className="rounded-md p-1 text-[var(--muted)] hover:bg-slate-100"
+            className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--fill)]"
             aria-label="Tutup"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -302,7 +317,7 @@ export function ConfirmDialog({
 }) {
   return (
     <Modal open={open} onClose={onClose} title={title} width="max-w-md">
-      <p className="text-sm text-slate-600">{message}</p>
+      <p className="text-sm text-[var(--text-secondary)]">{message}</p>
       <div className="mt-5 flex justify-end gap-2">
         <button className="btn btn-ghost" onClick={onClose}>
           Batal
@@ -336,7 +351,7 @@ export function EmptyState({
 }) {
   return (
     <div className={kartu ? "card p-10 text-center" : "p-10 text-center"}>
-      <div className="mx-auto mb-3 h-12 w-12 rounded-full bg-slate-100 grid place-items-center text-[var(--muted)]">
+      <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-[var(--fill)] text-[var(--muted)]">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
@@ -366,7 +381,7 @@ export function InputIkon({
     <div className="relative">
       <span
         aria-hidden
-        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d={ikon} />
@@ -388,7 +403,7 @@ export function InputSandi({
     <div className="relative">
       <span
         aria-hidden
-        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d={ikon} />
@@ -403,7 +418,7 @@ export function InputSandi({
         type="button"
         onClick={() => setLihat((v) => !v)}
         aria-label={lihat ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition-colors hover:text-slate-600"
+        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d={lihat ? IKON_MATA_TUTUP : IKON_MATA} />
@@ -435,7 +450,7 @@ export function Avatar({
   }
   return (
     <span
-      className={`grid shrink-0 place-items-center grad-brand font-bold text-white ${className}`}
+      className={`grid shrink-0 place-items-center grad-brand font-bold text-white shadow-[var(--sh-1)] ${className}`}
       aria-hidden
     >
       {inisial}
@@ -498,7 +513,7 @@ export function SampulBuku({
 
   if (sumber && !gagal) {
     return (
-      <div className={`relative overflow-hidden ${rounded} bg-slate-100 ${className}`}>
+      <div className={`relative overflow-hidden ${rounded} bg-[var(--fill)] ${className}`}>
         <Image
           src={sumber}
           alt={`Sampul ${buku.judul}`}

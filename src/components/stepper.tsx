@@ -59,16 +59,16 @@ export function Stepper<T extends string>({
           iniAktif
             ? "border-[var(--brand-solid)] bg-[var(--brand-solid)] text-white shadow-sm"
             : selesai
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-slate-200 bg-white text-slate-400"
+              ? "border-[var(--border)] bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+              : "border-[var(--border)] bg-[var(--card)] text-[var(--muted)]"
         }`;
 
         const teks = `truncate text-xs font-semibold ${
           iniAktif
             ? "text-[var(--brand-ink)]"
             : selesai
-              ? "text-slate-600"
-              : "text-slate-400"
+              ? "text-[var(--muted)]"
+              : "text-[var(--muted)]"
         }`;
 
         const isi = (
@@ -124,7 +124,7 @@ export function Stepper<T extends string>({
               <span
                 aria-hidden="true"
                 className={`mx-0.5 h-0.5 min-w-3 flex-1 rounded-full ${
-                  selesai ? "bg-[var(--brand)]" : "bg-slate-200"
+                  selesai ? "bg-[var(--brand)]" : "bg-[var(--fill-strong)]"
                 }`}
               />
             )}
