@@ -17,6 +17,10 @@ interface BarisKunjunganRPC {
   status: "baru" | "sudah-tercatat";
   nama: string;
   nomor_anggota: string | null;
+  /** Jalur pengenalan anggota oleh RPC: nomor kartu, kartu RFID, atau NIS. */
+  dicocokkan?: "nomor" | "kartu" | "nis" | null;
+  nis?: string | null;
+  kelas?: string | null;
   tanggal: string;
   waktu_masuk: string;
 }
@@ -96,11 +100,12 @@ export async function POST(request: Request) {
           : "";
 
       if (!nomor) {
-        throw new GalatApi("Nomor anggota wajib diisi.");
+        throw new GalatApi("Nomor anggota, NIS, atau kartu wajib diisi.");
       }
 
-      if (nomor.length > 30 || !/^[A-Za-z0-9 ./_-]+$/.test(nomor)) {
-        throw new GalatApi("Format nomor anggota tidak valid.");
+      // 40 karakter: batas yang sama dengan constraint anggota.nis.
+      if (nomor.length > 40 || !/^[A-Za-z0-9 ./_-]+$/.test(nomor)) {
+        throw new GalatApi("Format nomor anggota/NIS tidak valid.");
       }
 
       const hasil = await supabase.rpc("catat_kunjungan", {
@@ -148,6 +153,9 @@ export async function POST(request: Request) {
         jenisPengunjung: jenis,
         nama: r.nama,
         nomorAnggota: r.nomor_anggota ?? null,
+        nis: r.nis ?? null,
+        kelas: r.kelas ?? null,
+        dicocokkan: r.dicocokkan ?? null,
         tanggal: r.tanggal,
         waktuMasuk: r.waktu_masuk,
       },

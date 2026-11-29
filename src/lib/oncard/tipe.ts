@@ -14,7 +14,7 @@ export interface AnggotaOnCard {
   email?: string | null;
   telepon?: string | null;
   alamat?: string | null;
-  /** Kelas/rombel, mis. "XI IPA 2". Belum ada kolomnya di tabel anggota. */
+  /** Kelas/rombel, mis. "XI IPA 2". Disalin ke anggota.kelas saat sinkron. */
   kelas?: string | null;
   /** Peran di OnCard: "Pelajar", "Guru", "Staf", dsb. */
   jenis?: string | null;
@@ -80,10 +80,17 @@ export interface RingkasanTulis {
   identitas: { diterapkan: number; dilewati: number };
 }
 
+/** Hasil penyegaran kolom akademik anggota (NIS, kelas, status siswa). */
+export interface RingkasanAkademik {
+  diperbarui: number;
+  dilewati: number;
+  gagal: number;
+}
+
 export interface RingkasanSinkron {
   /** true = tidak ada perubahan yang ditulis (mode pratinjau atau data contoh). */
   pratinjau: boolean;
-  sumber: "oncard" | "mock";
+  sumber: "oncard" | "mock" | "http";
   diambilPada: string;
   total: number;
   /** true bila daftar baris dipotong agar respons tetap ringan. */
@@ -91,6 +98,8 @@ export interface RingkasanSinkron {
   ringkasan: Record<StatusSinkron, number>;
   /** Angka dari RPC pemetaan; null bila tidak ada penulisan. */
   ditulis: RingkasanTulis | null;
+  /** Hasil penyegaran NIS/kelas/status siswa; null bila tidak ada penulisan. */
+  akademik: RingkasanAkademik | null;
   baris: BarisPratinjau[];
   catatan: string[];
 }

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   useLibrary,
   useHelper,
@@ -9,8 +9,12 @@ import {
   PESAN_KONDISI_KEMBALI,
   type KondisiKembali,
 } from "@/lib/library-context";
-import { useBoleh } from "@/lib/auth";
-import type { Peminjaman } from "@/lib/types";
+import { useAuth, useBoleh } from "@/lib/auth";
+import type {
+  MetodeBayarDenda,
+  PembayaranDenda,
+  Peminjaman,
+} from "@/lib/types";
 import type { BarisEksemplar } from "@/lib/supabase/peta";
 import { useSistem } from "@/lib/sistem";
 import {
@@ -29,8 +33,9 @@ import { AngkaHitung, NaikBertahap } from "@/components/gerak";
 import { useToast } from "@/components/toast";
 import { PeminjamanBarcode } from "@/components/peminjaman-barcode";
 import { apiFetch } from "@/lib/api";
+import { cetakHTML, eskapHTML } from "@/lib/cetak";
 
-type Tab = "Semua" | "Aktif" | "Selesai";
+type Tab = "Semua" | "Menunggu" | "Aktif" | "Selesai";
 
 // Ikon statistik (path stroke viewBox 24).
 const IKON_STAT = {
@@ -46,6 +51,39 @@ const NADA_STAT: Record<string, string> = {
   sky: "bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]",
 };
 
+// Empat tahap pinjaman. Urutannya sama untuk badge, segmen progres, dan
+// tindakan petugas sehingga satu status tidak pernah ditafsirkan berbeda.
+const TAHAP_PINJAM = ["Pengajuan", "Dipinjam", "Verifikasi", "Selesai"] as const;
+
+function indeksTahap(status: Peminjaman["status"]): number {
+  if (status === "Menunggu Konfirmasi") return 0;
+  if (status === "Dipinjam") return 1;
+  if (status === "Menunggu Verifikasi Pengembalian") return 2;
+  return 3;
+}
+
+/** Progres kecil di bawah pil status — terlihat di tabel maupun kartu HP. */
+function TahapPinjam({ status }: { status: Peminjaman["status"] }) {
+  const aktif = indeksTahap(status);
+
+  return (
+    <div
+      aria-label={`Tahap ${aktif + 1} dari 4: ${TAHAP_PINJAM[aktif]}`}
+      className="mt-1 flex items-center gap-1"
+    >
+      {TAHAP_PINJAM.map((tahap, i) => (
+        <span
+          key={tahap}
+          title={tahap}
+          className={`h-1 w-5 rounded-full ${
+            i <= aktif ? "bg-[var(--brand-solid)]" : "bg-[var(--fill-strong)]"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
 // Pil status bergaya referensi: latar lembut + titik warna.
 const PIL_TONE: Record<string, string> = {
   teal: "bg-[var(--nada-teal-bg)] text-[var(--nada-teal-ink)]",
@@ -55,6 +93,58 @@ const PIL_TONE: Record<string, string> = {
   sky: "bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]",
   slate: "bg-[var(--nada-slate-bg)] text-[var(--nada-slate-ink)]",
 };
+
+// Ikon di dalam tombol aksi mengikuti acuan tombol pil: 16px, garis 2.
+// Kalender untuk Perpanjang, panah kembali untuk Proses Kembali.
+function IkonTombol({
+  bentuk,
+}: {
+  bentuk: "kalender" | "kembali" | "dompet" | "silang" | "dokumen";
+}) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {bentuk === "kalender" && (
+        <>
+          <rect x="3.5" y="5" width="17" height="16" rx="3" />
+          <path d="M8 3v4M16 3v4M3.5 10h17" />
+          <path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01" />
+        </>
+      )}
+      {bentuk === "kembali" && (
+        <>
+          <path d="M4 10a8 8 0 0 1 13.7-4.3L20 8" />
+          <path d="M20 4v4h-4" />
+          <path d="M20 14a8 8 0 0 1-13.7 4.3L4 16" />
+          <path d="M4 20v-4h4" />
+        </>
+      )}
+      {bentuk === "dompet" && (
+        <>
+          <path d="M3.5 8.5A2.5 2.5 0 0 1 6 6h12a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z" />
+          <path d="M3.5 10h17" />
+          <path d="M16 14h1.6" />
+        </>
+      )}
+      {bentuk === "dokumen" && (
+        <>
+          <path d="M6 3h8l4 4v14H6z" />
+          <path d="M14 3v4h4M9 12h6M9 16h6" />
+        </>
+      )}
+      {bentuk === "silang" && <path d="M6 6l12 12M18 6L6 18" />}
+    </svg>
+  );
+}
 
 function StatusPil({ label, tone }: { label: string; tone: BadgeTone }) {
   return (
@@ -70,6 +160,15 @@ function StatusPil({ label, tone }: { label: string; tone: BadgeTone }) {
 function statusBadge(
   p: Peminjaman
 ): { label: string; tone: BadgeTone } {
+  // Dua tahap menunggu tidak pernah "terlambat": bukunya belum berjalan
+  // atau sudah diserahkan dan tinggal diperiksa.
+  if (p.status === "Menunggu Konfirmasi") {
+    return { label: "Menunggu Konfirmasi", tone: "amber" };
+  }
+  if (p.status === "Menunggu Verifikasi Pengembalian") {
+    return { label: "Menunggu Verifikasi", tone: "sky" };
+  }
+
   const telat = hariTerlambat(p.tanggalKembali);
 
   // Denda lunas → pinjaman dianggap selesai walau status lama "Terlambat".
@@ -125,16 +224,23 @@ export default function SirkulasiPage() {
   const {
     peminjaman,
     siap,
+    konfirmasiPinjam,
+    tolakPinjam,
     kembalikanBuku,
     perpanjangPinjam,
-    lunasiDenda,
     bayarDenda,
+    batalkanPembayaran,
+    ajukanKembali,
+    verifikasiKembali,
+    tolakKembali,
   } = useLibrary();
 
   const { cariBuku, cariAnggota, ajuanMenunggu } = useHelper();
   const sistem = useSistem();
   const toast = useToast();
   const bolehKelola = useBoleh("sirkulasi.kelola");
+  const bolehKelolaKas = useBoleh("keuangan.kelola");
+  const { sedangMasuk } = useAuth();
 
   const [tab, setTab] = useState<Tab>("Semua");
   const [q, setQ] = useState("");
@@ -152,23 +258,20 @@ export default function SirkulasiPage() {
   const [salinanKembali, setSalinanKembali] = useState("");
   const [salinanBuku, setSalinanBuku] = useState<BarisEksemplar[]>([]);
 
-  // Pengembalian cepat: pindai nomor inventaris, bukan cari baris manual.
-  const [kodeKembali, setKodeKembali] = useState("");
-  const [mencariKembali, setMencariKembali] = useState(false);
-  const [pesanKembali, setPesanKembali] = useState<{
-    nada: "ok" | "galat";
-    teks: string;
-  } | null>(null);
-  // Fokus dikembalikan ke kolom ini setiap modal pengembalian ditutup, supaya
-  // pindai buku berikutnya langsung masuk tanpa klik (scanner = keyboard).
-  const scanRef = useRef<HTMLInputElement>(null);
-
   // Denda & cicilan: modal dibuka per pinjaman. Yang disimpan hanya id, agar
   // riwayat selalu memakai data terbaru dari konteks setelah pembayaran.
   const [dendaId, setDendaId] = useState<string | null>(null);
   const [nominalBayar, setNominalBayar] = useState("");
   const [catatanBayar, setCatatanBayar] = useState("");
+  const [metodeBayar, setMetodeBayar] = useState<MetodeBayarDenda>("tunai");
+  const [referensiBayar, setReferensiBayar] = useState("");
   const [sedangBayar, setSedangBayar] = useState(false);
+  // Kwitansi hasil pembayaran terakhir; ditampilkan sebelum modal ditutup.
+  const [kwitansi, setKwitansi] = useState<PembayaranDenda | null>(null);
+  // Pembatalan penerimaan: satu form alasan untuk baris yang dipilih.
+  const [batalId, setBatalId] = useState<string | null>(null);
+  const [alasanBatal, setAlasanBatal] = useState("");
+  const [sedangBatal, setSedangBatal] = useState(false);
 
   useEffect(() => {
     if (!konfirmasiKembali || konfirmasiKembali.nomorInventaris) return;
@@ -210,6 +313,14 @@ export default function SirkulasiPage() {
   const daftar = useMemo(() => {
     let list = peminjaman.slice();
 
+    if (tab === "Menunggu") {
+      list = list.filter(
+        (p) =>
+          p.status === "Menunggu Konfirmasi" ||
+          p.status === "Menunggu Verifikasi Pengembalian",
+      );
+    }
+
     if (tab === "Aktif") {
       list = list.filter((p) => p.status === "Dipinjam");
     }
@@ -231,6 +342,7 @@ export default function SirkulasiPage() {
 
         return (
           p.kodePinjam.toLowerCase().includes(kata) ||
+          (p.nomorInventaris ?? "").toLowerCase().includes(kata) ||
           (b?.judul.toLowerCase().includes(kata) ?? false) ||
           (a?.nama.toLowerCase().includes(kata) ?? false)
         );
@@ -238,12 +350,20 @@ export default function SirkulasiPage() {
     }
 
     return list.sort((a, b) => {
-      // "Terlambat" berarti sudah dikembalikan (tanggal kembali aktual terisi),
-      // jadi hanya "Dipinjam" yang dianggap masih aktif — sama dengan tab Aktif.
-      const aktifA = a.status === "Dipinjam";
-      const aktifB = b.status === "Dipinjam";
+      // Urutan kerja petugas: pengajuan yang perlu dikonfirmasi lebih dulu,
+      // lalu yang menunggu verifikasi, lalu pinjaman berjalan.
+      const bobot = (s: string) =>
+        s === "Menunggu Konfirmasi"
+          ? 0
+          : s === "Menunggu Verifikasi Pengembalian"
+            ? 1
+            : s === "Dipinjam"
+              ? 2
+              : 3;
+      const aktifA = bobot(a.status);
+      const aktifB = bobot(b.status);
 
-      if (aktifA !== aktifB) return aktifA ? -1 : 1;
+      if (aktifA !== aktifB) return aktifA - aktifB;
 
       if (a.tanggalKembali === b.tanggalKembali) return 0;
       return a.tanggalKembali < b.tanggalKembali ? -1 : 1;
@@ -260,68 +380,16 @@ export default function SirkulasiPage() {
     setDendaId(p.id);
     setNominalBayar(String(sisaDenda(p.denda, p.dendaDibayar)));
     setCatatanBayar("");
+    setMetodeBayar("tunai");
+    setReferensiBayar("");
+    setKwitansi(null);
+    setBatalId(null);
+    setAlasanBatal("");
   }
 
-  /** Tutup modal pengembalian dan siapkan kolom scan untuk buku berikutnya. */
+  /** Tutup modal pengembalian. */
   function tutupKembali() {
     setKonfirmasiKembali(null);
-    window.requestAnimationFrame(() => scanRef.current?.focus());
-  }
-
-  /**
-   * Pindai label salinan yang dikembalikan: cari salinan lewat API eksemplar
-   * yang sudah ada, temukan pinjaman aktifnya, lalu buka modal kondisi.
-   */
-  async function pindaiKembali(kodeRaw?: string) {
-    if (!bolehKelola) return;
-    const kode = (kodeRaw ?? kodeKembali).trim().toUpperCase();
-    if (!kode || mencariKembali) return;
-
-    setMencariKembali(true);
-    setPesanKembali(null);
-    try {
-      const hasil = await apiFetch<{
-        eksemplar: { id: string; nomorInventaris: string; status: string };
-      }>(`/api/eksemplar/cari?kode=${encodeURIComponent(kode)}`);
-
-      // Pinjaman lama bisa belum tertaut ke salinan fisik; nomor inventaris
-      // dipakai sebagai cadangan agar buku itu tetap bisa diproses.
-      const pinjaman = peminjaman.find(
-        (p) =>
-          p.status === "Dipinjam" &&
-          (p.eksemplarId === hasil.eksemplar.id ||
-            (!p.eksemplarId &&
-              p.nomorInventaris === hasil.eksemplar.nomorInventaris)),
-      );
-
-      if (!pinjaman) {
-        setPesanKembali({
-          nada: "galat",
-          teks: `Salinan ${hasil.eksemplar.nomorInventaris} tidak sedang dipinjam. Periksa daftar di bawah atau cari manual.`,
-        });
-        setKodeKembali("");
-        return;
-      }
-
-      setKondisiKembali("");
-      setSalinanBuku([]);
-      setSalinanKembali(hasil.eksemplar.id);
-      setKonfirmasiKembali(pinjaman);
-      setPesanKembali({
-        nada: "ok",
-        teks: `Peminjaman ${pinjaman.kodePinjam} · ${hasil.eksemplar.nomorInventaris} — periksa kondisi buku.`,
-      });
-      setKodeKembali("");
-    } catch (e) {
-      setPesanKembali({
-        nada: "galat",
-        teks: e instanceof Error ? e.message : "Barcode gagal dibaca.",
-      });
-      // Kosongkan kolom agar kode yang gagal tidak tertinggal.
-      setKodeKembali("");
-    } finally {
-      setMencariKembali(false);
-    }
   }
 
   async function kirimPembayaranDenda(nominal: number) {
@@ -331,23 +399,87 @@ export default function SirkulasiPage() {
       toast.gagal(galat);
       return;
     }
+    if (metodeBayar !== "tunai" && referensiBayar.trim().length < 4) {
+      toast.gagal(
+        "Nomor referensi/bukti wajib diisi (minimal 4 karakter) untuk transfer atau QRIS.",
+      );
+      return;
+    }
 
     setSedangBayar(true);
     const hasil = await bayarDenda(
       dendaAktif.id,
       nominal,
       catatanBayar.trim() || undefined,
+      metodeBayar,
+      referensiBayar.trim() || undefined,
     );
     setSedangBayar(false);
 
     if (hasil.ok) {
       toast.sukses(`Pembayaran ${rupiah(nominal)} dicatat.`);
-      setDendaId(null);
+      setKwitansi(hasil.data?.pembayaran ?? null);
       setNominalBayar("");
       setCatatanBayar("");
+      setReferensiBayar("");
     } else {
       toast.gagal(hasil.pesan);
     }
+  }
+
+  async function batalkanPenerimaan() {
+    if (!batalId) return;
+    if (alasanBatal.trim().length < 3) {
+      toast.gagal("Alasan pembatalan wajib diisi (minimal 3 karakter).");
+      return;
+    }
+
+    setSedangBatal(true);
+    const hasil = await batalkanPembayaran(batalId, alasanBatal.trim());
+    setSedangBatal(false);
+
+    if (hasil.ok) {
+      toast.sukses("Pembayaran dibatalkan dan sisa denda diperbarui.");
+      setBatalId(null);
+      setAlasanBatal("");
+      setKwitansi(null);
+    } else {
+      toast.gagal(hasil.pesan);
+    }
+  }
+
+  function cetakKwitansi(bayar: PembayaranDenda) {
+    if (!dendaAktif) return;
+    const buku = cariBuku(dendaAktif.bukuId);
+    const anggota = cariAnggota(dendaAktif.anggotaId);
+    const sisa = sisaDenda(dendaAktif.denda, dendaAktif.dendaDibayar);
+    const waktu = new Date(bayar.dibuatPada).toLocaleString("id-ID", {
+      dateStyle: "long",
+      timeStyle: "short",
+    });
+
+    cetakHTML(
+      `<h2 style="margin:0 0 4px">Kwitansi Pembayaran Denda</h2>
+       <p style="margin:0 0 16px;color:#555">${eskapHTML(sistem.nama)}</p>
+       <table style="width:100%;border-collapse:collapse;font-size:12px">
+         <tr><td style="padding:4px 0;color:#555">No. Kwitansi</td><td style="text-align:right;font-weight:600">${eskapHTML(bayar.nomorKwitansi ?? "-")}</td></tr>
+         <tr><td style="padding:4px 0;color:#555">Tanggal</td><td style="text-align:right">${eskapHTML(waktu)}</td></tr>
+         <tr><td style="padding:4px 0;color:#555">Anggota</td><td style="text-align:right">${eskapHTML(anggota?.nomorAnggota ?? "-")} · ${eskapHTML(anggota?.nama ?? "-")}</td></tr>
+         <tr><td style="padding:4px 0;color:#555">Buku</td><td style="text-align:right">${eskapHTML(buku?.judul ?? "-")}</td></tr>
+         <tr><td style="padding:4px 0;color:#555">Kode pinjam</td><td style="text-align:right">${eskapHTML(dendaAktif.kodePinjam)}</td></tr>
+         <tr><td style="padding:4px 0;color:#555">Metode</td><td style="text-align:right;text-transform:capitalize">${eskapHTML(bayar.metode ?? "tunai")}</td></tr>
+         ${bayar.nomorReferensi ? `<tr><td style="padding:4px 0;color:#555">No. referensi</td><td style="text-align:right">${eskapHTML(bayar.nomorReferensi)}</td></tr>` : ""}
+         <tr><td style="padding:4px 0;color:#555">Petugas</td><td style="text-align:right">${eskapHTML(bayar.petugasNama ?? "-")}</td></tr>
+       </table>
+       <hr style="margin:16px 0;border:0;border-top:1px solid #ddd" />
+       <table style="width:100%;border-collapse:collapse;font-size:13px">
+         <tr><td style="padding:4px 0">Jumlah dibayar</td><td style="text-align:right;font-weight:700">${rupiah(bayar.nominal)}</td></tr>
+         <tr><td style="padding:4px 0;color:#555">Sisa denda</td><td style="text-align:right">${rupiah(sisa)}</td></tr>
+       </table>
+       ${bayar.catatan ? `<p style="margin-top:12px;font-size:11px;color:#555">Catatan: ${eskapHTML(bayar.catatan)}</p>` : ""}
+       <p style="margin-top:24px;font-size:10px;color:#777">Kwitansi ini dicetak dari ${eskapHTML(sistem.nama)}. Simpan sebagai bukti penerimaan kas.</p>`,
+      `Kwitansi ${bayar.nomorKwitansi ?? dendaAktif.kodePinjam}`,
+    );
   }
 
   if (!siap) {
@@ -359,7 +491,11 @@ export default function SirkulasiPage() {
   }
 
   const totalDendaBelum = peminjaman
-    .filter((p) => p.status === "Dipinjam")
+    .filter(
+      (p) =>
+        p.status === "Dipinjam" ||
+        p.status === "Menunggu Verifikasi Pengembalian",
+    )
     .reduce(
       (total, p) =>
         total +
@@ -370,6 +506,12 @@ export default function SirkulasiPage() {
 
   const jumlahAktif = peminjaman.filter(
     (p) => p.status === "Dipinjam"
+  ).length;
+
+  const jumlahMenunggu = peminjaman.filter(
+    (p) =>
+      p.status === "Menunggu Konfirmasi" ||
+      p.status === "Menunggu Verifikasi Pengembalian",
   ).length;
 
   const jumlahSelesai = peminjaman.filter(
@@ -395,7 +537,7 @@ export default function SirkulasiPage() {
 
         {bolehKelola && (
           <button
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--brand-solid)] px-5 py-3 text-[13px] font-bold text-white shadow-[0_12px_22px_-14px_rgba(31,154,100,0.75)] transition hover:-translate-y-0.5 hover:bg-[var(--brand-solid-hover)] focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
+            className="pil-utama inline-flex h-12 shrink-0 items-center justify-center gap-2.5 rounded-full px-6 text-[14.5px] transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
             onClick={() => {
               setOpenPinjam(true);
             }}
@@ -472,72 +614,11 @@ export default function SirkulasiPage() {
         ))}
       </NaikBertahap>
 
-      {/* Pengembalian cepat: pindai label salinan lalu modal kondisi langsung
-          terbuka. Hanya untuk petugas yang boleh mengelola sirkulasi. */}
-      {bolehKelola && (
-        <section className="rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <label
-                htmlFor="scan-kembali"
-                className="text-[12.5px] font-semibold text-[var(--foreground)]"
-              >
-                Scan buku yang dikembalikan
-              </label>
-              <p className="mt-0.5 text-xs text-[var(--muted)]">
-                Pindai label nomor inventaris pada buku. Pinjaman aktifnya
-                langsung dibuka untuk diproses.
-              </p>
-            </div>
-
-            <div className="flex gap-2 sm:w-[360px]">
-              <input
-                id="scan-kembali"
-                ref={scanRef}
-                className="input w-full font-mono uppercase"
-                value={kodeKembali}
-                onChange={(e) => setKodeKembali(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void pindaiKembali(e.currentTarget.value);
-                  }
-                }}
-                placeholder="INV-2026-0001"
-                autoComplete="off"
-                disabled={mencariKembali}
-              />
-              <button
-                type="button"
-                className="btn btn-primary shrink-0"
-                onClick={() => void pindaiKembali()}
-                disabled={mencariKembali}
-              >
-                {mencariKembali ? "..." : "Scan"}
-              </button>
-            </div>
-          </div>
-
-          {pesanKembali && (
-            <p
-              role="status"
-              className={`mt-3 rounded-lg px-3 py-2 text-xs font-semibold ${
-                pesanKembali.nada === "ok"
-                  ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
-                  : "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]"
-              }`}
-            >
-              {pesanKembali.teks}
-            </p>
-          )}
-        </section>
-      )}
-
       {/* Tab, pencarian, dan denda */}
       <section className="space-y-4">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="inline-flex w-fit items-center gap-1 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-1">
-            {(["Semua", "Aktif", "Selesai"] as Tab[]).map(
+          <div className="pil-trek pil-trek-melayang inline-flex w-fit items-center gap-1 rounded-full">
+            {(["Semua", "Menunggu", "Aktif", "Selesai"] as Tab[]).map(
               (t) => {
                 const aktif = tab === t;
 
@@ -550,18 +631,18 @@ export default function SirkulasiPage() {
                     }}
                     className={`rounded-full px-4 py-[7px] text-[13px] font-semibold transition ${
                       aktif
-                        ? "bg-[var(--surface)] text-[var(--foreground)] shadow-[0_2px_8px_rgba(14,42,32,0.12)] ring-1 ring-[var(--kaca-garis)]"
-                        : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                        ? "pil-trek-aktif"
+                        : "pil-trek-idle hover:text-[var(--brand-ink)]"
                     }`}
                   >
                     {t}
-                    {t === "Aktif" && (
+                    {(t === "Aktif" || t === "Menunggu") && (
                       <span
                         className={`ml-1.5 text-[11.5px] font-bold ${
                           aktif ? "text-[var(--brand-ink)]" : "text-[var(--text-muted)]"
                         }`}
                       >
-                        {jumlahAktif}
+                        {t === "Aktif" ? jumlahAktif : jumlahMenunggu}
                       </span>
                     )}
                   </button>
@@ -586,8 +667,8 @@ export default function SirkulasiPage() {
               </svg>
 
               <input
-                className="w-full rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] py-2.5 pl-10 pr-4 text-[13px] text-[var(--foreground)] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--brand-solid)] focus:ring-4 focus:ring-[var(--brand-soft)]"
-                placeholder="Cari peminjaman..."
+                className="pil-putih w-full rounded-full py-2.5 pl-10 pr-4 text-[13px] outline-none transition placeholder:text-[var(--text-muted)] focus:ring-4 focus:ring-[var(--brand-soft)]"
+                placeholder="Cari peminjaman, nomor inventaris..."
                 value={q}
                 onChange={(e) => {
                   setQ(e.target.value);
@@ -670,6 +751,10 @@ export default function SirkulasiPage() {
                     const telat = hariTerlambat(p.tanggalKembali);
                     const sb = statusBadge(p);
                     const masihAktif = p.status === "Dipinjam";
+                    const menungguKonfirmasi =
+                      p.status === "Menunggu Konfirmasi";
+                    const menungguVerifikasi =
+                      p.status === "Menunggu Verifikasi Pengembalian";
 
                     return (
                       <tr
@@ -750,6 +835,7 @@ export default function SirkulasiPage() {
 
                         <td className="px-5 py-4">
                           <StatusPil tone={sb.tone} label={sb.label} />
+                          <TahapPinjam status={p.status} />
                           {ajuanMenunggu(p.id) && (
                             <p className="mt-1 whitespace-nowrap text-[11px] font-semibold text-[var(--nada-amber-ink)]">
                               Diajukan kembali
@@ -759,10 +845,69 @@ export default function SirkulasiPage() {
 
                         <td className="px-5 py-4 sm:px-6">
                           <div className="flex items-center justify-end gap-2">
+                            {menungguKonfirmasi && bolehKelola && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="tombol-pil tombol-pil-utama whitespace-nowrap"
+                                  onClick={async () => {
+                                    const hasil = await konfirmasiPinjam(p.id);
+                                    if (hasil.ok) toast.sukses(hasil.pesan);
+                                    else toast.gagal(hasil.pesan);
+                                  }}
+                                >
+                                  Konfirmasi Pinjam
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className="tombol-pil whitespace-nowrap"
+                                  onClick={async () => {
+                                    const hasil = await tolakPinjam(p.id);
+                                    if (hasil.ok) toast.sukses(hasil.pesan);
+                                    else toast.gagal(hasil.pesan);
+                                  }}
+                                >
+                                  Tolak
+                                </button>
+                              </>
+                            )}
+
+                            {menungguVerifikasi && bolehKelola && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="tombol-pil tombol-pil-utama whitespace-nowrap"
+                                  onClick={() => {
+                                    setKondisiKembali("");
+                                    setSalinanKembali("");
+                                    setSalinanBuku([]);
+                                    setKonfirmasiKembali(p);
+                                  }}
+                                >
+                                  <IkonTombol bentuk="kembali" />
+                                  Verifikasi
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className="tombol-pil whitespace-nowrap"
+                                  onClick={async () => {
+                                    const hasil = await tolakKembali(p.id);
+                                    if (hasil.ok) toast.sukses(hasil.pesan);
+                                    else toast.gagal(hasil.pesan);
+                                  }}
+                                >
+                                  Tolak
+                                </button>
+                              </>
+                            )}
+
                             {masihAktif && bolehKelola && (
                               <>
                                 <button
-                                  className="whitespace-nowrap rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-4 py-1.5 text-[12px] font-semibold text-[var(--foreground)] transition hover:border-[var(--brand-light)] hover:bg-[var(--surface-soft)] hover:text-[var(--brand-ink)]"
+                                  type="button"
+                                  className="tombol-pil whitespace-nowrap"
                                   onClick={async () => {
                                     const hasil =
                                       await perpanjangPinjam(p.id);
@@ -776,11 +921,13 @@ export default function SirkulasiPage() {
                                     }
                                   }}
                                 >
+                                  <IkonTombol bentuk="kalender" />
                                   Perpanjang
                                 </button>
 
                                 <button
-                                  className="whitespace-nowrap rounded-full bg-[var(--brand-solid)] px-4 py-1.5 text-[12px] font-semibold text-white shadow-[0_10px_18px_-14px_rgba(31,154,100,0.8)] transition hover:bg-[var(--brand-solid-hover)] focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
+                                  type="button"
+                                  className="tombol-pil tombol-pil-utama whitespace-nowrap"
                                   onClick={() => {
                                     setKondisiKembali("");
                                     setSalinanKembali("");
@@ -788,25 +935,37 @@ export default function SirkulasiPage() {
                                     setKonfirmasiKembali(p);
                                   }}
                                 >
+                                  <IkonTombol bentuk="kembali" />
                                   Proses Kembali
                                 </button>
                               </>
                             )}
 
                             {masihAktif && !bolehKelola && (
-                              <span className="text-xs text-[var(--text-muted)]">
-                                Tidak ada izin
-                              </span>
+                              <button
+                                type="button"
+                                className="tombol-pil whitespace-nowrap"
+                                onClick={async () => {
+                                  const hasil = await ajukanKembali(p.id);
+                                  if (hasil.ok) toast.sukses(hasil.pesan);
+                                  else toast.gagal(hasil.pesan);
+                                }}
+                              >
+                                <IkonTombol bentuk="kembali" />
+                                Ajukan Kembali
+                              </button>
                             )}
 
                             {!masihAktif &&
                               (p.denda > 0 && sisaDenda(p.denda, p.dendaDibayar) > 0 ? (
                                 bolehKelola ? (
                                   <button
-                                    className="whitespace-nowrap rounded-full bg-[var(--nada-rose-bg)] px-4 py-1.5 text-[12px] font-semibold text-[var(--nada-rose-ink)] transition hover:brightness-95 focus:outline-none focus:ring-4 focus:ring-[var(--nada-rose-bg)]"
+                                    type="button"
+                                    className="tombol-pil tombol-pil-utama whitespace-nowrap"
                                     title="Catat pembayaran denda (boleh dicicil)"
                                     onClick={() => bukaDenda(p)}
                                   >
+                                    <IkonTombol bentuk="dompet" />
                                     Bayar {rupiah(sisaDenda(p.denda, p.dendaDibayar))}
                                   </button>
                                 ) : (
@@ -853,6 +1012,10 @@ export default function SirkulasiPage() {
                 const telat = hariTerlambat(p.tanggalKembali);
                 const sb = statusBadge(p);
                 const masihAktif = p.status === "Dipinjam";
+                const menungguKonfirmasi =
+                  p.status === "Menunggu Konfirmasi";
+                const menungguVerifikasi =
+                  p.status === "Menunggu Verifikasi Pengembalian";
 
                 return (
                   <li key={p.id} className="p-4">
@@ -875,6 +1038,9 @@ export default function SirkulasiPage() {
 
                       <div className="shrink-0 text-right">
                         <StatusPil tone={sb.tone} label={sb.label} />
+                        <div className="flex justify-end">
+                          <TahapPinjam status={p.status} />
+                        </div>
                         {ajuanMenunggu(p.id) && (
                           <p className="mt-1 text-[11px] font-semibold text-[var(--nada-amber-ink)]">
                             Diajukan kembali
@@ -945,17 +1111,90 @@ export default function SirkulasiPage() {
                       sisaDenda(p.denda, p.dendaDibayar) > 0 &&
                       bolehKelola && (
                         <button
-                          className="btn mt-3 w-full !py-2 text-xs !bg-[var(--nada-rose-bg)] !text-[var(--nada-rose-ink)]"
+                          type="button"
+                          className="tombol-pil tombol-pil-utama mt-3 w-full"
                           onClick={() => bukaDenda(p)}
                         >
+                          <IkonTombol bentuk="dompet" />
                           Bayar denda {rupiah(sisaDenda(p.denda, p.dendaDibayar))}
                         </button>
                       )}
 
+                    {menungguKonfirmasi && bolehKelola && (
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          type="button"
+                          className="tombol-pil tombol-pil-utama flex-1"
+                          onClick={async () => {
+                            const hasil = await konfirmasiPinjam(p.id);
+                            if (hasil.ok) toast.sukses(hasil.pesan);
+                            else toast.gagal(hasil.pesan);
+                          }}
+                        >
+                          Konfirmasi
+                        </button>
+                        <button
+                          type="button"
+                          className="tombol-pil flex-1"
+                          onClick={async () => {
+                            const hasil = await tolakPinjam(p.id);
+                            if (hasil.ok) toast.sukses(hasil.pesan);
+                            else toast.gagal(hasil.pesan);
+                          }}
+                        >
+                          Tolak
+                        </button>
+                      </div>
+                    )}
+
+                    {menungguVerifikasi && bolehKelola && (
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          type="button"
+                          className="tombol-pil tombol-pil-utama flex-1"
+                          onClick={() => {
+                            setKondisiKembali("");
+                            setSalinanKembali("");
+                            setSalinanBuku([]);
+                            setKonfirmasiKembali(p);
+                          }}
+                        >
+                          Verifikasi
+                        </button>
+                        <button
+                          type="button"
+                          className="tombol-pil flex-1"
+                          onClick={async () => {
+                            const hasil = await tolakKembali(p.id);
+                            if (hasil.ok) toast.sukses(hasil.pesan);
+                            else toast.gagal(hasil.pesan);
+                          }}
+                        >
+                          Tolak
+                        </button>
+                      </div>
+                    )}
+
+                    {masihAktif && !bolehKelola && (
+                      <button
+                        type="button"
+                        className="tombol-pil mt-3 w-full"
+                        onClick={async () => {
+                          const hasil = await ajukanKembali(p.id);
+                          if (hasil.ok) toast.sukses(hasil.pesan);
+                          else toast.gagal(hasil.pesan);
+                        }}
+                      >
+                        <IkonTombol bentuk="kembali" />
+                        Ajukan Kembali
+                      </button>
+                    )}
+
                     {masihAktif && bolehKelola && (
                       <div className="mt-3 flex gap-2">
                         <button
-                          className="btn btn-ghost flex-1 !py-2 text-xs"
+                          type="button"
+                          className="tombol-pil flex-1"
                           onClick={async () => {
                             const hasil = await perpanjangPinjam(p.id);
 
@@ -968,11 +1207,13 @@ export default function SirkulasiPage() {
                             }
                           }}
                         >
+                          <IkonTombol bentuk="kalender" />
                           Perpanjang
                         </button>
 
                         <button
-                          className="btn btn-primary flex-1 !py-2 text-xs"
+                          type="button"
+                          className="tombol-pil tombol-pil-utama flex-1"
                           onClick={() => {
                             setKondisiKembali("");
                             setSalinanKembali("");
@@ -980,6 +1221,7 @@ export default function SirkulasiPage() {
                             setKonfirmasiKembali(p);
                           }}
                         >
+                          <IkonTombol bentuk="kembali" />
                           Proses Kembali
                         </button>
                       </div>
@@ -989,21 +1231,6 @@ export default function SirkulasiPage() {
               })}
             </ul>
 
-            <div className="flex flex-col gap-2 border-t border-[var(--kaca-garis)] px-5 py-3.5 text-[11.5px] text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <span>
-                Menampilkan{" "}
-                <strong className="text-[var(--foreground)]">
-                  {daftar.length}
-                </strong>{" "}
-                transaksi peminjaman total
-              </span>
-              <span>
-                Lama pinjam standar:{" "}
-                <strong className="text-[var(--foreground)]">
-                  {sistem.lamaPinjam} hari
-                </strong>
-              </span>
-            </div>
           </div>
         )}
 
@@ -1016,6 +1243,14 @@ export default function SirkulasiPage() {
           satuan="transaksi"
           onPilih={setHalaman}
           label="Navigasi halaman peminjaman"
+          awalan={
+            <>
+              Lama pinjam standar:{" "}
+              <strong className="font-semibold text-[var(--foreground)]">
+                {sistem.lamaPinjam} hari
+              </strong>
+            </>
+          }
         />
       </section>
 
@@ -1031,21 +1266,42 @@ export default function SirkulasiPage() {
       <Modal
         open={!!konfirmasiKembali}
         onClose={tutupKembali}
-        title="Konfirmasi Pengembalian"
+        title={
+          konfirmasiKembali?.status === "Menunggu Verifikasi Pengembalian"
+            ? "Verifikasi Pengembalian"
+            : "Konfirmasi Pengembalian"
+        }
         width="max-w-md"
       >
         {konfirmasiKembali && (
           <div className="space-y-4 text-sm">
             <p className="leading-6 text-[var(--muted)]">
-              Apakah Anda yakin ingin mengembalikan buku{" "}
-              <strong className="text-[var(--foreground)]">
-                {cariBuku(konfirmasiKembali.bukuId)?.judul}
-              </strong>{" "}
-              milik{" "}
-              <strong className="text-[var(--foreground)]">
-                {cariAnggota(konfirmasiKembali.anggotaId)?.nama}
-              </strong>
-              ?
+              {konfirmasiKembali.status ===
+              "Menunggu Verifikasi Pengembalian" ? (
+                <>
+                  Anggota{" "}
+                  <strong className="text-[var(--foreground)]">
+                    {cariAnggota(konfirmasiKembali.anggotaId)?.nama}
+                  </strong>{" "}
+                  sudah mengajukan pengembalian buku{" "}
+                  <strong className="text-[var(--foreground)]">
+                    {cariBuku(konfirmasiKembali.bukuId)?.judul}
+                  </strong>
+                  . Periksa fisik buku lalu pilih kondisinya.
+                </>
+              ) : (
+                <>
+                  Apakah Anda yakin ingin mengembalikan buku{" "}
+                  <strong className="text-[var(--foreground)]">
+                    {cariBuku(konfirmasiKembali.bukuId)?.judul}
+                  </strong>{" "}
+                  milik{" "}
+                  <strong className="text-[var(--foreground)]">
+                    {cariAnggota(konfirmasiKembali.anggotaId)?.nama}
+                  </strong>
+                  ?
+                </>
+              )}
             </p>
 
             {(() => {
@@ -1191,14 +1447,17 @@ export default function SirkulasiPage() {
 
             <div className="flex justify-end gap-2 pt-2">
               <button
-                className="btn btn-ghost"
+                type="button"
+                className="tombol-pil"
                 onClick={tutupKembali}
               >
+                <IkonTombol bentuk="silang" />
                 Batal
               </button>
 
               <button
-                className="btn btn-primary"
+                type="button"
+                className="tombol-pil tombol-pil-utama"
                 disabled={!kondisiKembali}
                 onClick={async () => {
                   if (!kondisiKembali) {
@@ -1211,7 +1470,14 @@ export default function SirkulasiPage() {
                     cariBuku(konfirmasiKembali.bukuId)?.judul ??
                     konfirmasiKembali.kodePinjam;
 
+                  // Verifikasi memakai salinan yang sudah tertaut pada
+                  // pinjaman, jadi petugas tidak perlu memilih ulang.
+                  const lewatVerifikasi =
+                    konfirmasiKembali.status ===
+                    "Menunggu Verifikasi Pengembalian";
+
                   if (
+                    !lewatVerifikasi &&
                     !konfirmasiKembali.nomorInventaris &&
                     salinanBuku.length > 0 &&
                     !salinanKembali
@@ -1227,25 +1493,28 @@ export default function SirkulasiPage() {
                     Boolean(konfirmasiKembali.nomorInventaris) ||
                     Boolean(salinanKembali);
 
-                  const hasil = await kembalikanBuku(
-                    konfirmasiKembali.id,
-                    kondisi,
-                    salinanKembali || undefined,
-                  );
+                  const hasil = lewatVerifikasi
+                    ? await verifikasiKembali(konfirmasiKembali.id, kondisi)
+                    : await kembalikanBuku(
+                        konfirmasiKembali.id,
+                        kondisi,
+                        salinanKembali || undefined,
+                      );
 
                   tutupKembali();
 
                   if (hasil.ok) {
                     toast.sukses(
-                      !punyaSalinan
-                        ? `Pengembalian "${judul}" dicatat — judul ini belum punya salinan fisik, kondisi belum tercatat.`
-                        : `Pengembalian "${judul}" dicatat — ${PESAN_KONDISI_KEMBALI[kondisi]}.`,
+                      lewatVerifikasi || punyaSalinan
+                        ? hasil.pesan
+                        : `Pengembalian "${judul}" dicatat — judul ini belum punya salinan fisik, kondisi belum tercatat.`,
                     );
                   } else {
                     toast.gagal(hasil.pesan);
                   }
                 }}
               >
+                <IkonTombol bentuk="kembali" />
                 Ya, Kembalikan
               </button>
             </div>
@@ -1296,6 +1565,50 @@ export default function SirkulasiPage() {
               </dl>
             </div>
 
+            {kwitansi && (
+              <div className="rounded-xl border border-[var(--nada-green-bg)] bg-[var(--nada-green-bg)] p-3.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--nada-green-ink)]">
+                      Pembayaran diterima
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-semibold text-[var(--foreground)]">
+                      {kwitansi.nomorKwitansi ?? "Kwitansi"}
+                    </p>
+                    <p className="text-xs text-[var(--muted)]">
+                      {rupiah(kwitansi.nominal)} · {kwitansi.metode ?? "tunai"} ·{" "}
+                      {kwitansi.petugasNama ?? "-"}
+                    </p>
+                    {kwitansi.nomorReferensi && (
+                      <p className="text-xs text-[var(--muted)]">
+                        Ref. {kwitansi.nomorReferensi}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      className="tombol-pil"
+                      onClick={() => cetakKwitansi(kwitansi)}
+                    >
+                      <IkonTombol bentuk="dokumen" />
+                      Cetak kwitansi
+                    </button>
+                    <button
+                      type="button"
+                      className="tombol-pil tombol-pil-utama"
+                      onClick={() => {
+                        setDendaId(null);
+                        setKwitansi(null);
+                      }}
+                    >
+                      Selesai
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div>
               <p className="label">Riwayat pembayaran</p>
               {(dendaAktif.pembayaranDenda ?? []).length === 0 ? (
@@ -1305,29 +1618,116 @@ export default function SirkulasiPage() {
               ) : (
                 <ul className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
                   {(dendaAktif.pembayaranDenda ?? []).map((b) => (
-                    <li
-                      key={b.id}
-                      className="flex items-start justify-between gap-3 px-3 py-2"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs text-[var(--muted)]">
-                          {new Date(b.dibuatPada).toLocaleString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </p>
-                        {b.catatan && (
-                          <p className="truncate text-xs text-[var(--muted)]" title={b.catatan}>
-                            {b.catatan}
+                    <li key={b.id} className="px-3 py-2">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-[var(--foreground)]">
+                            {b.nomorKwitansi ?? "Kwitansi lama"}
+                            <span className="ml-1.5 font-normal text-[var(--muted)]">
+                              · {b.metode ?? "tunai"}
+                              {b.petugasNama ? ` · ${b.petugasNama}` : ""}
+                              {b.nomorReferensi ? ` · ref ${b.nomorReferensi}` : ""}
+                            </span>
                           </p>
-                        )}
+                          <p className="text-xs text-[var(--muted)]">
+                            {new Date(b.dibuatPada).toLocaleString("id-ID", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </p>
+                          {b.catatan && (
+                            <p className="truncate text-xs text-[var(--muted)]" title={b.catatan}>
+                              {b.catatan}
+                            </p>
+                          )}
+                          {b.dibatalkanPada && (
+                            <p className="mt-1 text-xs text-rose-600">
+                              Dibatalkan{" "}
+                              {new Date(b.dibatalkanPada).toLocaleDateString("id-ID", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                              {b.alasanBatal ? ` — ${b.alasanBatal}` : ""}
+                            </p>
+                          )}
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <span
+                            className={`text-sm font-semibold ${
+                              b.dibatalkanPada
+                                ? "text-[var(--muted)] line-through"
+                                : "text-[var(--nada-green-ink)]"
+                            }`}
+                          >
+                            {rupiah(b.nominal)}
+                          </span>
+                          {!b.dibatalkanPada &&
+                            bolehKelolaKas &&
+                            b.diterimaOleh !== sedangMasuk?.id && (
+                            <button
+                              type="button"
+                              className="mt-1 block w-full text-[11px] font-medium text-rose-600 underline-offset-2 hover:underline"
+                              onClick={() => {
+                                setBatalId(batalId === b.id ? null : b.id);
+                                setAlasanBatal("");
+                              }}
+                            >
+                              Batalkan
+                            </button>
+                          )}
+                          {!b.dibatalkanPada &&
+                            b.diterimaOleh === sedangMasuk?.id && (
+                              <p className="mt-1 text-[10px] text-[var(--muted)]">
+                                Diterima oleh Anda
+                              </p>
+                            )}
+                        </div>
                       </div>
-                      <span className="shrink-0 text-sm font-semibold text-[var(--nada-green-ink)]">
-                        {rupiah(b.nominal)}
-                      </span>
+
+                      {batalId === b.id && (
+                        <div className="mt-2 rounded-lg bg-rose-50 p-2.5">
+                          <label
+                            className="text-[11px] font-medium text-rose-700"
+                            htmlFor={`alasan-batal-${b.id}`}
+                          >
+                            Alasan pembatalan (wajib)
+                          </label>
+                          <input
+                            id={`alasan-batal-${b.id}`}
+                            type="text"
+                            className="input mt-1"
+                            maxLength={300}
+                            placeholder="mis. nominal tertukar dengan anggota lain"
+                            value={alasanBatal}
+                            onChange={(e) => setAlasanBatal(e.target.value)}
+                          />
+                          <div className="mt-2 flex justify-end gap-2">
+                            <button
+                              type="button"
+                              className="tombol-pil"
+                              onClick={() => {
+                                setBatalId(null);
+                                setAlasanBatal("");
+                              }}
+                            >
+                              Batal
+                            </button>
+                            <button
+                              type="button"
+                              className="tombol-pil bg-rose-600 text-white"
+                              disabled={sedangBatal}
+                              onClick={() => void batalkanPenerimaan()}
+                            >
+                              <IkonTombol bentuk="silang" />
+                              {sedangBatal ? "Memproses…" : "Batalkan penerimaan"}
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -1342,7 +1742,27 @@ export default function SirkulasiPage() {
                   void kirimPembayaranDenda(Number(nominalBayar));
                 }}
               >
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="label" htmlFor="metode-denda">
+                      Metode
+                    </label>
+                    <select
+                      id="metode-denda"
+                      className="input"
+                      value={metodeBayar}
+                      onChange={(e) => {
+                        const metode = e.target.value as MetodeBayarDenda;
+                        setMetodeBayar(metode);
+                        // Referensi non-tunai tidak boleh terbawa ke tunai.
+                        if (metode === "tunai") setReferensiBayar("");
+                      }}
+                    >
+                      <option value="tunai">Tunai</option>
+                      <option value="transfer">Transfer</option>
+                      <option value="qris">QRIS</option>
+                    </select>
+                  </div>
                   <div>
                     <label className="label" htmlFor="nominal-denda">
                       Nominal diterima (Rp)
@@ -1373,40 +1793,72 @@ export default function SirkulasiPage() {
                       onChange={(e) => setCatatanBayar(e.target.value)}
                     />
                   </div>
+                  {metodeBayar !== "tunai" && (
+                    <div className="sm:col-span-3">
+                      <label className="label" htmlFor="referensi-denda">
+                        Nomor referensi / bukti
+                      </label>
+                      <input
+                        id="referensi-denda"
+                        type="text"
+                        className="input"
+                        minLength={4}
+                        maxLength={120}
+                        required
+                        placeholder="mis. nomor transfer, ID transaksi QRIS, atau nomor bukti"
+                        value={referensiBayar}
+                        onChange={(e) => setReferensiBayar(e.target.value)}
+                      />
+                      <p className="mt-1 text-[11px] text-[var(--muted)]">
+                        Wajib untuk transfer/QRIS agar penerimaan bisa ditelusuri
+                        ke mutasi.
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
-                    className="btn btn-ghost"
+                    className="tombol-pil"
                     onClick={() => setDendaId(null)}
                   >
+                    <IkonTombol bentuk="silang" />
                     Tutup
                   </button>
                   <button
                     type="button"
-                    className="btn btn-ghost"
+                    className="tombol-pil"
                     disabled={sedangBayar}
-                    onClick={async () => {
-                      const hasil = await lunasiDenda(dendaAktif.id);
-                      if (hasil.ok) {
-                        toast.sukses(
-                          `Sisa denda ${rupiah(sisaDendaAktif)} dilunasi.`,
-                        );
-                        setDendaId(null);
-                      } else {
-                        toast.gagal(hasil.pesan);
-                      }
-                    }}
+                    onClick={() =>
+                      void kirimPembayaranDenda(sisaDendaAktif)
+                    }
                   >
+                    <IkonTombol bentuk="dompet" />
                     Lunasi sisa
                   </button>
                   <button
                     type="submit"
-                    className="btn btn-primary"
+                    className={`tombol-pil tombol-pil-utama ${
+                      sedangBayar ? "tombol-pil-proses" : ""
+                    }`}
                     disabled={sedangBayar}
+                    aria-busy={sedangBayar || undefined}
                   >
-                    {sedangBayar ? "Menyimpan..." : "Catat pembayaran"}
+                    {sedangBayar ? (
+                      <>
+                        <span
+                          aria-hidden
+                          className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                        />
+                        Memproses…
+                      </>
+                    ) : (
+                      <>
+                        <IkonTombol bentuk="dompet" />
+                        Catat pembayaran
+                      </>
+                    )}
                   </button>
                 </div>
               </form>
@@ -1416,9 +1868,11 @@ export default function SirkulasiPage() {
                   Denda pinjaman ini sudah lunas.
                 </p>
                 <button
-                  className="btn btn-ghost"
+                  type="button"
+                  className="tombol-pil"
                   onClick={() => setDendaId(null)}
                 >
+                  <IkonTombol bentuk="silang" />
                   Tutup
                 </button>
               </div>

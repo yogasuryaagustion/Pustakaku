@@ -28,6 +28,8 @@ import type {
 // memilikinya secara bawaan; admin lain hanya bila dicentang di Kontrol Akses.
 
 interface StatusIntegrasi {
+  /** Penyedia aktif dari env AKADEMIK_PENYEDIA (oncard | http). */
+  penyedia?: string;
   mock: boolean;
   siap: boolean;
   baseUrl: string | null;
@@ -306,7 +308,13 @@ export default function IntegrasiOnCardPage() {
 
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
           <Chip
-            teks={status?.mock ? "Mode data contoh (tidak menulis)" : "Sumber: API OnCard"}
+            teks={
+              status?.mock
+                ? "Mode data contoh (tidak menulis)"
+                : status?.penyedia === "http"
+                  ? "Sumber: API akademik"
+                  : "Sumber: API OnCard"
+            }
             tone={status?.mock ? "amber" : "teal"}
           />
           <Chip
@@ -442,7 +450,13 @@ export default function IntegrasiOnCardPage() {
                 {hasil.pratinjau ? "Pratinjau — tidak ada yang ditulis" : "Sudah ditulis"}
               </Badge>
               <span className="text-[var(--muted)]">
-                {hasil.total} baris dari {hasil.sumber === "mock" ? "data contoh" : "OnCard"} ·
+                {hasil.total} baris dari{" "}
+                {hasil.sumber === "mock"
+                  ? "data contoh"
+                  : hasil.sumber === "http"
+                    ? "API akademik"
+                    : "OnCard"}{" "}
+                ·
                 diambil {waktu(hasil.diambilPada)}
               </span>
             </div>

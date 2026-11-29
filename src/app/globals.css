@@ -443,6 +443,28 @@ section[class*="landing"]:not([class*="landing-hero"]):not(
   backdrop-filter: blur(10px);
 }
 
+/* Nama merek berganti: QRION ⇄ PUSTAKAKU di headbar dan sidebar.
+   Kata baru naik lembut dari bawah sambil memudar masuk; kata lama sudah
+   disembunyikan lewat opacity sehingga tidak ada tumpang tindih teks. */
+@keyframes nama-berganti-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.nama-berganti {
+  animation: nama-berganti-masuk 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nama-berganti {
+    animation: none;
+  }
+}
+
 .grad-soft {
   background-image: linear-gradient(
     to bottom right,
@@ -462,6 +484,28 @@ section[class*="landing"]:not([class*="landing-hero"]):not(
 html {
   scroll-behavior: auto;
   scroll-padding-top: 0;
+}
+
+/* === Lenis (gulir halus) =====================================================
+   Lenis 1.3 tidak menyuntikkan CSS-nya sendiri. Tanpa aturan ini, `h-full`
+   pada <html> (layout.tsx) mengunci tinggi dokumen: Lenis salah menghitung
+   batas gulir sehingga halaman panjang berhenti sebelum ujung isi. Ditulis
+   di luar @layer agar menang atas utility Tailwind. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
 }
 
 /* Semua kelas komponen berada di @layer components agar utility Tailwind
@@ -1720,19 +1764,19 @@ html {
 /* Kelas tren dipakai di halaman Laporan (Cupertino) dan dashboard, jadi
    sengaja tidak di-scope ke .cupertino. */
 .tren-sumbu-garis {
-  stroke: color-mix(in srgb, var(--brand) 16%, transparent);
+  stroke: color-mix(in srgb, var(--brand) 14%, transparent);
   stroke-width: 1;
 }
 
 .tren-sumbu-teks {
   fill: #94a3b8;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .tren-bulan-teks {
   fill: #64748b;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -1784,7 +1828,7 @@ html {
 }
 
 .tren-areas {
-  stroke-width: 2.4;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1;
@@ -1809,7 +1853,7 @@ html {
 /* Titik data: putih berbingkai warna serinya, membesar saat bulan aktif. */
 .tren-titik {
   fill: #ffffff;
-  stroke-width: 2;
+  stroke-width: 2.4;
   transform-box: fill-box;
   transform-origin: center;
   transition: r 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -2245,7 +2289,10 @@ html {
       color-mix(in srgb, var(--brand) 20%, transparent),
       transparent 68%
     );
-  background-attachment: fixed;
+  /* CATATAN KINERJA: `background-attachment: fixed` dihapus. Di Chrome/Edge
+     Windows, tiga gradasi besar yang dipaku ke viewport memaksa repaint tiap
+     frame sehingga gulir (termasuk Lenis) tersendat di halaman panjang.
+     Gradasi kini ikut dokumen seperti latar biasa. */
   background-repeat: no-repeat;
 
   --surface: rgba(255, 255, 255, 0.38);
@@ -3054,45 +3101,52 @@ html {
 }
 
 /* Sidebar: floating glass — tembus pandang dengan blur kuat. */
+/* Sidebar: permukaan putih penuh tinggi yang menempel ke tepi kiri. */
 .pk-kaca-sidebar {
-  background: var(--kaca-bg);
-  border-color: var(--kaca-garis);
-  -webkit-backdrop-filter: blur(26px) saturate(165%);
-  backdrop-filter: blur(26px) saturate(165%);
-  box-shadow: var(--kaca-sorot), var(--kaca-bayang);
+  background: #ffffff;
+  border: 0;
+  border-right: 1px solid #e6eef1;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
-/* Header: liquid glass — lebih bening, kilau di tepi atas. */
+[data-theme="dark"] .pk-kaca-sidebar {
+  background: #0f231f;
+  border-right-color: rgba(230, 255, 244, 0.08);
+}
+
+/* Header: bilah kaca tembus pandang di atas latar bergradasi.
+   Memakai permukaan kaca yang lebih pekat (--kaca-bg-kuat) supaya teks
+   merek dan tagline tetap terbaca saat konten bergulir di bawahnya,
+   dengan garis rambut dan sorotan atas seperti kartu kaca lain. */
 .pk-kaca-header {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.22)),
-    var(--kaca-bg);
-  border: 1px solid var(--kaca-garis);
-  -webkit-backdrop-filter: blur(22px) saturate(200%);
-  backdrop-filter: blur(22px) saturate(200%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(14, 42, 32, 0.04),
-    var(--kaca-bayang);
+  background: var(--kaca-bg-kuat);
+  border: 0;
+  border-bottom: 1px solid var(--kaca-garis);
+  box-shadow: var(--kaca-sorot);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
 }
 
 [data-theme="dark"] .pk-kaca-header {
-  background:
-    linear-gradient(180deg, rgba(230, 255, 244, 0.08), rgba(230, 255, 244, 0.02)),
-    var(--kaca-bg-kuat);
-  box-shadow:
-    inset 0 1px 0 rgba(230, 255, 244, 0.12),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
-    var(--kaca-bayang);
+  background: var(--kaca-bg-kuat);
+  border-bottom-color: var(--kaca-garis);
+  box-shadow: var(--kaca-sorot);
 }
 
-/* Strip menu mobile: pil kaca, sejenis sidebar. */
+/* Strip menu mobile: permukaan putih yang sama dengan sidebar. */
 .pk-kaca-bar-mobile {
-  background: var(--kaca-bg-kuat);
-  border: 1px solid var(--kaca-garis);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  backdrop-filter: blur(22px) saturate(170%);
-  box-shadow: var(--kaca-sorot), var(--kaca-bayang);
+  background: #ffffff;
+  border: 1px solid #e6eef1;
+  box-shadow: 0 6px 18px -12px rgba(14, 42, 32, 0.35);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-theme="dark"] .pk-kaca-bar-mobile {
+  background: #0f231f;
+  border-color: rgba(230, 255, 244, 0.08);
 }
 
 /* Kartu dashboard: frosted glass. */
@@ -3787,4 +3841,572 @@ html {
   .landing-langkah::before {
     transition: none !important;
   }
+}
+
+/* === Latar halaman masuk/daftar di tema gelap ==========================
+   .auth-hijau memasang palet merek terang (--brand-soft: #e8f8f0) dan
+   dideklarasikan setelah token [data-theme="dark"], sehingga di tema gelap
+   nilai terang itu menang. Akibatnya tiga lingkaran blur dekoratif di
+   halaman login/daftar tampil sebagai pendar putih di atas latar gelap.
+   Kembalikan token yang dipakai latar & ikon ke versi gelapnya. */
+[data-theme="dark"] .auth-hijau {
+  --brand-soft: rgba(8, 127, 114, 0.24);
+  --brand-ink: #7fe6d8;
+  --brand-light: #6fe0d1;
+}
+
+/* === Latar area kerja ==================================================
+   Biru langit muda di kepala halaman, melebur perlahan ke mint, lalu tiga
+   lapis gelombang pipih di kaki halaman. Gelombang berupa SVG agar tepinya
+   halus di semua lebar layar; tingginya hanya sekitar seperlima layar. */
+.pk-latar-kerja {
+  background-color: #e5f6f0;
+  background-image:
+    url("/gelombang.svg"),
+    linear-gradient(
+      180deg,
+      #eaf5fd 0%,
+      #e4f2fb 8%,
+      #e7f5f7 34%,
+      #e5f6f0 56%,
+      #e2f6ed 82%,
+      #dff5e9 100%
+    );
+  background-repeat: no-repeat, no-repeat;
+  background-position: bottom center, top left;
+  background-size: 100% auto, 100% 100%;
+}
+
+[data-theme="dark"] .pk-latar-kerja {
+  background-color: #0b1c19;
+  background-image:
+    url("/gelombang-gelap.svg"),
+    linear-gradient(180deg, #0a1a24 0%, #0b1c19 56%, #0b1e17 100%);
+}
+
+/* === Pil aksi & filter =================================================
+   Satu bahasa bentuk untuk seluruh halaman: tombol utama hijau bergradien,
+   tombol sekunder putih tanpa garis, dan trek segmen dengan pil putih aktif. */
+.pil-utama {
+  border: 0;
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, #47cb90 0%, #2eb27a 100%);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 10px 22px -14px rgba(31, 154, 100, 0.8);
+}
+.pil-utama:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #55d79c 0%, #33bd81 100%);
+}
+.pil-utama:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Pil hijau rata (tanpa gradien) untuk aksi utama ringkas pada bilah alat. */
+.pil-hijau {
+  border: 0;
+  border-radius: 999px;
+  background: #2f9e6b;
+  color: #ffffff;
+  font-weight: 700;
+}
+.pil-hijau:hover:not(:disabled) {
+  background: #2a8f60;
+}
+.pil-hijau:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Pasangan tombol pil: utama bergradien hijau "Pinjam Buku", sekunder
+   bergaris tepi, dan varian bahaya merah penuh. Ukuran, radius, dan posisi
+   ikon tetap sama di keadaan normal maupun nonaktif — hanya warna yang
+   berubah. Dipakai panel ekspor laporan dan halaman profil. */
+.tombol-pil {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(14, 42, 32, 0.04);
+  transition:
+    background-color 0.18s ease,
+    background-image 0.18s ease,
+    box-shadow 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+.tombol-pil:hover:not(:disabled) {
+  background: var(--fill);
+}
+.tombol-pil-utama {
+  padding: 0 24px;
+  border-color: transparent;
+  background-image: linear-gradient(180deg, #47cb90 0%, #2eb27a 100%);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 10px 22px -14px rgba(31, 154, 100, 0.8);
+}
+.tombol-pil-utama:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #55d79c 0%, #33bd81 100%);
+  transform: translateY(-1px);
+}
+
+/* Tema gelap: gradien hijau terang di atas teks putih hanya mencapai 2,06:1
+   (atas) dan 2,70:1 (bawah), gagal AA. Varian pekat .profil-utama menurunkan
+   luminansi hijau sehingga teks putih tetap ≥4,5:1 tanpa mengubah tema
+   terang. Hover juga dijaga tetap ≥4,5:1, bukan sekadar dicerahkan. */
+[data-theme="dark"] .tombol-pil-utama.profil-utama {
+  background-image: linear-gradient(180deg, #158050 0%, #0e6b43 100%);
+  box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.85);
+}
+[data-theme="dark"] .tombol-pil-utama.profil-utama:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #1a7f4f 0%, #116b44 100%);
+}
+
+/* Tombol "Keluar" di dasar sidebar — pil merah bergradien dengan empat
+   keadaan mengikuti acuan: diam, hover (lebih terang + pendar), ditekan
+   (lebih pekat + turun 1 px), dan fokus (cincin di luar pil). Warna acuan
+   yang lebih muda hanya 3:1 untuk teks putih; gradien ini dipekatkan agar
+   teks putih tetap ≥4,5:1 di semua keadaan, termasuk saat hover. */
+.tombol-keluar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, #d91e3c 0%, #bf1230 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 8px 18px -12px rgba(191, 18, 48, 0.8);
+  transition:
+    background-image 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.12s ease;
+}
+.tombol-keluar:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #e02745 0%, #cf1b3b 100%);
+  box-shadow: 0 12px 24px -12px rgba(207, 27, 59, 0.85);
+}
+.tombol-keluar:active:not(:disabled) {
+  background-image: linear-gradient(180deg, #c41533 0%, #a80f26 100%);
+  box-shadow: 0 4px 10px -8px rgba(168, 15, 38, 0.9);
+  transform: translateY(1px);
+}
+.tombol-keluar:focus-visible,
+.tombol-keluar:focus {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 5px rgba(228, 42, 72, 0.45),
+    0 12px 24px -12px rgba(207, 27, 59, 0.85);
+}
+/* Tombol Keluar di dasar sidebar memakai bentuk CTA dashboard
+   (.tombol-pinjam): pil setinggi 48 px, teks 14 px, jarak ikon 12 px.
+   Tombol Keluar di menu akun tetap 40 px agar sejajar "Profil Saya". */
+.tombol-keluar.tombol-keluar-besar {
+  gap: 12px;
+  height: 48px;
+  font-size: 14px;
+}
+.tombol-keluar.tombol-keluar-besar.h-10 {
+  height: 40px;
+}
+
+/* Baris pagination admin: pita hijau muda bergradasi, ringkasan di kiri,
+   lalu pil Sebelumnya/Berikutnya dan nomor halaman bulat di kanan. Nomor
+   aktif memakai hijau pekat agar angka putih tetap lolos AA. */
+.paginasi {
+  border-radius: 18px;
+  padding: 12px 16px;
+  background-image: linear-gradient(100deg, #e4f7ed 0%, #d3f0e1 55%, #cdeedd 100%);
+}
+[data-theme="dark"] .paginasi {
+  background-image: linear-gradient(100deg, #17291f 0%, #14251d 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.paginasi-tombol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(14, 42, 32, 0.06);
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.paginasi-tombol:hover:not(:disabled) {
+  box-shadow: 0 6px 16px -8px rgba(14, 42, 32, 0.35);
+}
+.paginasi-tombol:focus-visible {
+  outline: 2px solid var(--brand-ink);
+  outline-offset: 2px;
+}
+/* Tombol yang tidak berlaku tetap terlihat sebagai pil pucat, tetapi teksnya
+   tetap ≥4,5:1 di atas latar pita. */
+.paginasi-tombol:disabled {
+  background: rgba(255, 255, 255, 0.5);
+  color: #4f6f61;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+[data-theme="dark"] .paginasi-tombol {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e8f5ef;
+  box-shadow: none;
+}
+[data-theme="dark"] .paginasi-tombol:disabled {
+  background: rgba(255, 255, 255, 0.04);
+  color: #9db5ab;
+}
+.paginasi-angka,
+.paginasi-angka-aktif {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.paginasi-angka {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 2px 10px rgba(14, 42, 32, 0.06);
+}
+.paginasi-angka:hover {
+  box-shadow: 0 6px 16px -8px rgba(14, 42, 32, 0.35);
+}
+.paginasi-angka-aktif {
+  background: #18805a;
+  color: #ffffff;
+  box-shadow: 0 6px 14px -8px rgba(15, 110, 77, 0.9);
+}
+.paginasi-angka:focus-visible,
+.paginasi-angka-aktif:focus-visible {
+  outline: 2px solid var(--brand-ink);
+  outline-offset: 2px;
+}
+[data-theme="dark"] .paginasi-angka {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e8f5ef;
+  box-shadow: none;
+}
+
+/* Tombol "Upgrade" di header: pil kuning dengan ikon mahkota dan teks
+   hijau tua. Teks gelap di atas kuning mencapai ~9:1, jadi aman AA. */
+.tombol-upgrade {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, #ffd33a 0%, #f0bf10 100%);
+  color: #17331f;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -12px rgba(214, 164, 8, 0.9);
+  transition:
+    background-image 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+.tombol-upgrade:hover {
+  background-image: linear-gradient(180deg, #ffdc57 0%, #f5c722 100%);
+  box-shadow: 0 12px 22px -12px rgba(214, 164, 8, 0.95);
+  transform: translateY(-1px);
+}
+.tombol-upgrade:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+/* Aksi hijau di menu akun ("Profil Saya"). Bentuknya mengikuti pil merah
+   di bawahnya; gradiennya dipekatkan agar teks putih 700 tetap ≥4,5:1 —
+   gradien hijau acuan yang lebih terang hanya mencapai ~3:1. Hover dan
+   keadaan ditekan menggelap, bukan mencerah, supaya kontras tetap lolos. */
+.tombol-profil-menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, #0d8352 0%, #0a6d45 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 8px 18px -12px rgba(10, 109, 69, 0.85);
+  transition:
+    background-image 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.12s ease;
+}
+.tombol-profil-menu:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #0b7a4c 0%, #086039 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 12px 24px -12px rgba(8, 96, 57, 0.9);
+}
+.tombol-profil-menu:active:not(:disabled) {
+  background-image: linear-gradient(180deg, #0a6d45 0%, #075434 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transform: translateY(1px);
+}
+.tombol-profil-menu:focus-visible,
+.tombol-profil-menu:focus {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 5px rgba(13, 131, 82, 0.4);
+}
+.tombol-pil-bahaya {
+  padding: 0 24px;
+  border-color: transparent;
+  background-image: linear-gradient(180deg, #e5443a 0%, #cf2419 100%);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 10px 22px -14px rgba(207, 36, 25, 0.8);
+}
+.tombol-pil-bahaya:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #ef5247 0%, #dc2f24 100%);
+  transform: translateY(-1px);
+}
+.tombol-pil:disabled {
+  background-image: none;
+  color: var(--muted);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+.tombol-pil-utama:disabled,
+.tombol-pil-bahaya:disabled {
+  border-color: transparent;
+  background: var(--fill);
+}
+.tombol-pil:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--brand-soft);
+}
+/* Keadaan sedang memproses: tombol tetap hijau dengan spinner putih (tidak
+   ikut memudar seperti nonaktif biasa), tetapi tetap disabled agar aksi tidak
+   terkirim dua kali. Spesifisitas lebih tinggi dari :disabled di atas. */
+.tombol-pil-utama.tombol-pil-proses:disabled {
+  background: transparent;
+  background-image: linear-gradient(180deg, #47cb90 0%, #2eb27a 100%);
+  color: #ffffff;
+  cursor: progress;
+}
+
+/* CTA pil merah dengan lencana panah — tombol "Buka Peminjaman" di dashboard.
+   Tiga keadaan: normal bergradien merah, hover lebih pekat, dan fokus dengan
+   cincin gelap di luar pil (outline, bukan border) agar ukurannya tetap. */
+.tombol-pinjam {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 6px 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, #d0362f 0%, #b3221f 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 12px 24px -16px rgba(163, 31, 26, 0.85);
+  transition:
+    background-image 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+.tombol-pinjam:hover {
+  background-image: linear-gradient(180deg, #c22d27 0%, #9f1c19 100%);
+  transform: translateY(-1px);
+}
+.tombol-pinjam:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+/* Lencana bulat berisi panah di sisi kanan pil. */
+.tombol-pinjam-lencana {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  color: #ffffff;
+}
+
+.pil-putih {
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--navy);
+  font-weight: 700;
+  box-shadow: 0 2px 10px -6px rgba(14, 42, 32, 0.3);
+  transition:
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+.pil-putih:hover {
+  box-shadow: 0 6px 16px -8px rgba(14, 42, 32, 0.35);
+}
+.pil-putih:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pil-trek {
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  padding: 5px;
+  box-shadow: inset 0 1px 2px rgba(14, 42, 32, 0.05);
+}
+/* Varian untuk pil yang berdiri langsung di atas latar halaman (tanpa kartu
+   putih): bayangan luar tipis menjaga trek tetap terbaca dan terpisah. */
+.pil-trek-melayang {
+  box-shadow:
+    inset 0 1px 2px rgba(14, 42, 32, 0.05),
+    0 6px 18px -14px rgba(14, 42, 32, 0.45);
+}
+.pil-trek-aktif {
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--brand-ink);
+  font-weight: 700;
+  box-shadow: 0 2px 8px -4px rgba(14, 42, 32, 0.3);
+}
+.pil-trek-idle {
+  color: #4f6b63;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .pil-putih {
+  background: #16302c;
+  color: var(--navy);
+}
+[data-theme="dark"] .pil-trek {
+  background: rgba(255, 255, 255, 0.07);
+}
+[data-theme="dark"] .pil-trek-aktif {
+  background: #1e3c35;
+  color: #7fe6d8;
+}
+[data-theme="dark"] .pil-trek-idle {
+  color: #9fb8b1;
+}
+
+/* Tombol utama global memakai gradien yang sama dengan .pil-utama. */
+.btn-primary {
+  background-image: linear-gradient(180deg, #47cb90 0%, #2eb27a 100%);
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 999px;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(14, 42, 32, 0.08), 0 12px 22px -14px rgba(31, 154, 100, 0.78);
+}
+.btn-primary:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #55d79c 0%, #33bd81 100%);
+}
+
+/* Formulir "Tambah judul baru": bidang isian bergaris tipis di atas putih
+   (bukan isian abu-abu global), label kecil tebal, dan CTA hijau pekat agar
+   teks putih tetap lolos AA. Semua aturan di-scope ke formulir ini saja. */
+.form-judul .label {
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+.form-judul .input {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.56rem 0.75rem;
+  font-size: 12.5px;
+  box-shadow: none;
+}
+.form-judul .input::placeholder {
+  color: var(--text-muted);
+}
+.form-judul .input:hover:not(:focus) {
+  background: var(--card);
+  border-color: var(--kaca-garis);
+}
+/* Kolom berawalan "Rp": beri ruang kiri agar prefix tidak menimpa isian.
+   Aturan .form-judul .input memakai shorthand padding, jadi padding kiri
+   harus dinaikkan lewat aturan yang sama spesifiknya. */
+.form-judul .input.input-rp {
+  padding-left: 2.4rem;
+}
+.form-judul .input:focus {
+  background: var(--card);
+  border-color: color-mix(in srgb, var(--brand) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent);
+}
+/* Angka diisi lewat stepper sendiri; spinner bawaan browser disembunyikan. */
+.form-judul .input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.form-judul .input[type="number"]::-webkit-outer-spin-button,
+.form-judul .input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.form-judul .btn-primary {
+  background-image: linear-gradient(180deg, #0d8352 0%, #0a6d45 100%);
+  box-shadow: 0 8px 18px -12px rgba(10, 109, 69, 0.75);
+}
+.form-judul .btn-primary:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #0b7a4c 0%, #086039 100%);
+}
+
+/* === Kartu dasbor ======================================================
+   Permukaan putih pekat di atas latar bergelombang, sudut besar, dan
+   bayangan tipis — pengganti panel kaca pada widget dasbor. */
+.kartu-putih {
+  background: #ffffff;
+  border: 0;
+  border-radius: 24px;
+  box-shadow:
+    0 1px 2px rgba(14, 42, 32, 0.04),
+    0 18px 40px -34px rgba(14, 42, 32, 0.45);
+}
+
+[data-theme="dark"] .kartu-putih {
+  background: #122a27;
 }

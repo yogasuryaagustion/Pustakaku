@@ -30,11 +30,18 @@ import {
   json,
   konteksRoute,
 } from "@/lib/supabase/konteks";
+import { GalatOnCard } from "@/lib/oncard/klien";
+// Adapter akademik: route bekerja dengan kontrak PenyediaAkademik, bukan
+// langsung dengan satu vendor (OnCard atau API HTTP generik).
 import {
-  GalatOnCard,
-  konfigurasiOnCard,
-  tarikAnggotaOnCard,
-} from "@/lib/oncard/klien";
+  GalatAkademik,
+  penyediaAkademik,
+  statusSiswaDariAktif,
+} from "@/lib/akademik";
+import {
+  konteksLayanan,
+  tokenTerjadwalSah,
+} from "@/lib/akademik/terjadwal";
 import {
   keCalonAnggota,
   normalisasiEmail,
@@ -50,6 +57,7 @@ import type {
   AnggotaOnCard,
   BarisPratinjau,
   HasilIdentitas,
+  RingkasanAkademik,
   RingkasanSinkron,
   RingkasanTulis,
   StatusSinkron,
@@ -171,7 +179,7 @@ export async function GET() {
     // peran Super Admin: superadmin hanya pemegang izin ini karena nilai
     // bawaan/ migrasi, dan admin lain bisa diberi izin tanpa naik peran.
     const k = await konteksRoute({ wajibMasuk: true, wajibIzin: "integrasi.kelola" });
-    const konf = konfigurasiOnCard();
+    const konf = penyediaAkademik().konfigurasi();
 
     const { count, error: galatHitung } = await k.supabase
       .from("anggota_oncard")
@@ -186,14 +194,15 @@ export async function GET() {
       .maybeSingle();
     pastikanPemetaanAda(galatTerakhir);
 
-    const siap = konf.mock || Boolean(konf.baseUrl && konf.kunci);
+    const siap = konf.siap;
 
     return json({
       integrasi: {
+        penyedia: konf.penyedia,
         mock: konf.mock,
         siap,
         baseUrl: konf.baseUrl || null,
-        punyaKunci: Boolean(konf.kunci),
+        punyaKunci: konf.punyaKunci,
         batasHalaman: konf.batasHalaman,
         maksHalaman: konf.maksHalaman,
         // Data contoh tidak pernah ditulis ke database sungguhan.
@@ -206,14 +215,23 @@ export async function GET() {
   });
 }
 
-/** POST — tarik OnCard, cocokkan lewat pemetaan, lalu tulis pemetaan. */
+/**
+ * POST — tarik data akademik, cocokkan lewat pemetaan, lalu tulis pemetaan.
+ *
+ * Dua jalur akses:
+ *   * sesi pengguna dengan izin `integrasi.kelola` (tombol di halaman admin);
+ *   * Bearer AKADEMIK_SYNC_TOKEN untuk penjadwal tanpa cookie. Token hanya
+ *     berlaku bila env itu diisi; RPC sudah mengizinkan peran service_role.
+ */
 export async function POST(request: Request) {
   return jalankan(async () => {
-    // Akses ditentukan matriks kebijakan (`integrasi.kelola`), bukan gerbang
-    // peran Super Admin: superadmin hanya pemegang izin ini karena nilai
-    // bawaan/ migrasi, dan admin lain bisa diberi izin tanpa naik peran.
-    const k = await konteksRoute({ wajibMasuk: true, wajibIzin: "integrasi.kelola" });
-    const konf = konfigurasiOnCard();
+    // Jalur penjadwal memakai service role; jalur pengguna tetap tunduk pada
+    // matriks kebijakan (`integrasi.kelola`), bukan sekadar peran Super Admin.
+    const k = tokenTerjadwalSah(request)
+      ? konteksLayanan()
+      : await konteksRoute({ wajibMasuk: true, wajibIzin: "integrasi.kelola" });
+    const penyedia = penyediaAkademik();
+    const konf = penyedia.konfigurasi();
 
     const isi = (await request.json().catch(() => ({}))) as {
       maksHalaman?: unknown;
@@ -273,9 +291,11 @@ export async function POST(request: Request) {
 
     let tarikan;
     try {
-      tarikan = await tarikAnggotaOnCard(konf, { maksHalaman, updatedSince });
+      tarikan = await penyedia.tarik({ maksHalaman, updatedSince });
     } catch (e) {
-      if (e instanceof GalatOnCard) throw new GalatApi(e.message, e.status);
+      if (e instanceof GalatOnCard || e instanceof GalatAkademik) {
+        throw new GalatApi(e.message, e.status);
+      }
       throw e;
     }
 
@@ -283,7 +303,7 @@ export async function POST(request: Request) {
     // dipilih otomatis — petugas yang memutuskan kartu mana yang berlaku.
     const hitungNis = new Map<string, number>();
     const hitungId = new Map<string, number>();
-    for (const a of tarikan.anggota) {
+    for (const a of tarikan.siswa) {
       const nis = normalisasiTeks(a.nis);
       if (nis) hitungNis.set(nis, (hitungNis.get(nis) ?? 0) + 1);
       const id = normalisasiTeks(a.id);
@@ -473,10 +493,11 @@ export async function POST(request: Request) {
       }
     };
 
-    for (const a of tarikan.anggota) periksa(a);
+    for (const a of tarikan.siswa) periksa(a);
 
     // ---- Penulisan pemetaan -------------------------------------------------
     let ditulis: RingkasanTulis | null = null;
+    let akademik: RingkasanAkademik | null = null;
 
     if (bolehTulis && (antrean.length > 0 || antreanBuat.length > 0)) {
       const total: RingkasanTulis = {
@@ -598,6 +619,69 @@ export async function POST(request: Request) {
         }
       }
 
+      // ---- Kolom akademik: NIS, kelas, status siswa ----------------------
+      // Pemetaan sudah tersimpan; sekarang segarkan kolom denormalisasi di
+      // tabel anggota supaya pencarian NIS & halaman anggota tidak perlu
+      // membaca tabel pemetaan. Hanya baris yang benar-benar punya anggota.
+      const siswaPerId = new Map<string, AnggotaOnCard>();
+      for (const a of tarikan.siswa) siswaPerId.set(normalisasiTeks(a.id), a);
+
+      const antreanAkademik: {
+        anggota_id: string;
+        nis: string;
+        kelas: string;
+        status_siswa: string;
+      }[] = [];
+
+      for (const b of baris) {
+        if (!b.anggotaId || b.status === "gagal" || b.status === "bentrok") continue;
+        const a = siswaPerId.get(b.oncardId);
+        antreanAkademik.push({
+          anggota_id: b.anggotaId,
+          nis: normalisasiTeks(a?.nis),
+          kelas: normalisasiTeks(a?.kelas),
+          status_siswa: statusSiswaDariAktif(a?.aktif !== false),
+        });
+      }
+
+      if (antreanAkademik.length > 0) {
+        const angka: RingkasanAkademik = { diperbarui: 0, dilewati: 0, gagal: 0 };
+
+        for (let mulai = 0; mulai < antreanAkademik.length; mulai += BATAS_RPC) {
+          const potongan = antreanAkademik.slice(mulai, mulai + BATAS_RPC);
+          const { data, error } = await k.supabase.rpc(
+            "perbarui_akademik_anggota",
+            { p_baris: potongan },
+          );
+
+          if (error) {
+            // Kolom akademik belum ada (migrasi belum dijalankan): pemetaan
+            // tetap tersimpan, jadi jangan gagalkan seluruh permintaan.
+            angka.gagal += potongan.length;
+            catatan.push(
+              `NIS/kelas belum disimpan: ${error.message} Jalankan migrasi 202611280001_anggota_akademik.sql lebih dulu.`,
+            );
+            break;
+          }
+
+          const hasil = (data ?? {}) as {
+            diperbarui?: number;
+            dilewati?: number;
+            gagal?: number;
+          };
+          angka.diperbarui += hasil.diperbarui ?? 0;
+          angka.dilewati += hasil.dilewati ?? 0;
+          angka.gagal += hasil.gagal ?? 0;
+        }
+
+        akademik = angka;
+        if (angka.diperbarui > 0) {
+          catatan.push(
+            `Data akademik: ${angka.diperbarui} anggota disegarkan (NIS, kelas, status siswa).`,
+          );
+        }
+      }
+
       ditulis = total;
     }
 
@@ -643,10 +727,11 @@ export async function POST(request: Request) {
       pratinjau: !bolehTulis,
       sumber: tarikan.sumber,
       diambilPada: new Date().toISOString(),
-      total: tarikan.anggota.length,
+      total: tarikan.siswa.length,
       terpotong,
       ringkasan,
       ditulis,
+      akademik,
       baris: baris.slice(0, BATAS_BARIS),
       catatan,
     };

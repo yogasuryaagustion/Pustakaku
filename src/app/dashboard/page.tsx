@@ -32,7 +32,11 @@ function statusBadge(
   status: string,
   telat: number,
 ): { label: string; tone: keyof typeof PIL } {
-  if (status === "Dikembalikan") return { label: "Dikembalikan", tone: "green" };
+  if (status === "Menunggu Konfirmasi")
+    return { label: "Menunggu Konfirmasi", tone: "amber" };
+  if (status === "Menunggu Verifikasi Pengembalian")
+    return { label: "Menunggu Verifikasi", tone: "sky" };
+  if (status === "Dikembalikan") return { label: "Dikembalikan", tone: "slate" };
   if (status === "Terlambat" || telat > 0)
     return { label: telat > 0 ? `Terlambat ${telat} hr` : "Terlambat", tone: "rose" };
   return { label: "Dipinjam", tone: "sky" };
@@ -124,6 +128,25 @@ const IKON_JEJAK: Record<JenisJejak, string> = {
     "M16 20v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2 M9 10a4 4 0 100-8 4 4 0 000 8 M22 20v-2a4 4 0 00-3-3.87",
   akun: "M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z",
   sistem: "M12 15a3 3 0 100-6 3 3 0 000 6z M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51h.01a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z",
+  denda:
+    "M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6",
+  keuangan:
+    "M3.5 8.5A2.5 2.5 0 016 6h12a2.5 2.5 0 012.5 2.5v9A2.5 2.5 0 0118 20H6a2.5 2.5 0 01-2.5-2.5z M3.5 10h17 M16 14h1.6",
+};
+
+// Label bahasa Indonesia untuk setiap jenis jejak — dipakai di filter dan
+// baris aktivitas agar tipe baru (denda/keuangan) tidak tampil sebagai kode.
+const LABEL_JEJAK: Record<JenisJejak, string> = {
+  masuk: "Masuk",
+  pinjam: "Peminjaman",
+  kembali: "Pengembalian",
+  perpanjang: "Perpanjangan",
+  buku: "Katalog",
+  anggota: "Anggota",
+  akun: "Akun",
+  sistem: "Sistem",
+  denda: "Denda",
+  keuangan: "Keuangan",
 };
 
 // Enam warna kategori: hijau, biru, teal, ungu, merah, oranye (artefak).
@@ -163,12 +186,22 @@ export default function DashboardAdminPage() {
   const jejak = useJejak();
   // Rentang grafik tren: 6 bulan terakhir (default) atau 12 bulan.
   const [rentangTren, setRentangTren] = useState<6 | 12>(6);
+  const [filterJejak, setFilterJejak] = useState<"Semua" | JenisJejak>(
+    "Semua",
+  );
 
   if (!siap) {
     return <div className="p-6 text-[var(--muted)]">Memuat data…</div>;
   }
 
   const dipinjam = peminjaman.filter((p) => p.status === "Dipinjam");
+  // Pengajuan mandiri & pengembalian yang belum diverifikasi tetap terlihat
+  // di dashboard lewat keterangan kartu, walau belum berstatus "Dipinjam".
+  const menunggu = peminjaman.filter(
+    (p) =>
+      p.status === "Menunggu Konfirmasi" ||
+      p.status === "Menunggu Verifikasi Pengembalian",
+  ).length;
   const terlambat = dipinjam.filter((p) => hariTerlambat(p.tanggalKembali) > 0);
   const totalStok = buku.reduce((s, b) => s + b.stok, 0);
   const totalDendaBelum = terlambat.reduce(
@@ -215,7 +248,13 @@ export default function DashboardAdminPage() {
   ).sort((a, b) => b[1] - a[1]);
   const totalJudul = buku.length || 1;
 
-  const jejakTerkini = jejak.slice(0, 6);
+  // Filter diterapkan ke seluruh jejak yang dimuat, bukan hanya enam yang
+  // tampil, supaya entri keuangan lama tetap bisa ditemukan lewat filter.
+  const jejakTersaring =
+    filterJejak === "Semua"
+      ? jejak
+      : jejak.filter((j) => j.jenis === filterJejak);
+  const jejakTerkini = jejakTersaring.slice(0, 6);
   const namaDepan = (sedangMasuk?.nama ?? "Pengguna").split(" ")[0];
 
   return (
@@ -269,11 +308,22 @@ export default function DashboardAdminPage() {
               lewat menu Peminjaman.
             </div>
           </div>
-          <Link
-            href="/sirkulasi"
-            className="shrink-0 rounded-full bg-[var(--nada-rose-bg)] px-5 py-2.5 text-[13px] font-bold text-[var(--nada-rose-ink)] transition hover:brightness-95"
-          >
+          <Link href="/sirkulasi" className="tombol-pinjam shrink-0">
             Buka Peminjaman
+            <span className="tombol-pinjam-lencana" aria-hidden>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 12h15M13 6l6 6-6 6" />
+              </svg>
+            </span>
           </Link>
         </div>
       )}
@@ -297,7 +347,9 @@ export default function DashboardAdminPage() {
         <KpiCard
           label="Sedang Dipinjam"
           value={dipinjam.length}
-          sub="belum kembali"
+          sub={
+            menunggu > 0 ? `${menunggu} menunggu tindakan` : "belum kembali"
+          }
           nada="amber"
           ikon="M4 8h13l-3-3M20 16H7l3 3"
         />
@@ -312,7 +364,7 @@ export default function DashboardAdminPage() {
 
       {/* Tren peminjaman + aktivitas terkini */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
-        <div className="pk-kaca-kartu rounded-[22px] border px-5 py-5 sm:px-6">
+        <div className="kartu-putih px-5 py-5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-[var(--brand-soft)] text-[var(--brand-ink)]">
@@ -334,7 +386,7 @@ export default function DashboardAdminPage() {
               <h2 className="text-[17px] font-extrabold">Tren Peminjaman</h2>
             </div>
 
-            <div className="inline-flex rounded-full bg-[var(--surface-soft)] p-1">
+            <div className="pil-trek inline-flex rounded-full">
               {([6, 12] as const).map((n) => (
                 <button
                   key={n}
@@ -343,8 +395,8 @@ export default function DashboardAdminPage() {
                   aria-pressed={rentangTren === n}
                   className={`rounded-full px-4 py-2 text-[12px] font-bold transition-colors ${
                     rentangTren === n
-                      ? "bg-[var(--surface)] text-[var(--brand-ink)] shadow-[0_2px_8px_rgba(14,42,32,0.12)]"
-                      : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                      ? "pil-trek-aktif"
+                      : "pil-trek-idle hover:text-[var(--brand-ink)]"
                   }`}
                 >
                   {n === 6 ? "6 bulan terakhir" : "Tahun ini"}
@@ -366,12 +418,29 @@ export default function DashboardAdminPage() {
           </div>
         </div>
 
-        <div className="pk-kaca-kartu rounded-[22px] border px-5 py-5">
-          <div className="mb-1.5 flex items-center justify-between gap-3">
+        <div className="kartu-putih px-5 py-5">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[17px] font-extrabold">Aktivitas Terkini</h2>
-            <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-1 text-[12px] font-semibold text-[var(--muted)]">
-              {jejak.length} jejak
-            </span>
+            <div className="flex items-center gap-2">
+              <select
+                value={filterJejak}
+                onChange={(e) =>
+                  setFilterJejak(e.target.value as "Semua" | JenisJejak)
+                }
+                aria-label="Filter jenis aktivitas"
+                className="min-h-8 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-3 text-[11.5px] font-semibold text-[var(--foreground)] outline-none focus:border-[var(--brand-solid)]"
+              >
+                <option value="Semua">Semua jenis</option>
+                {(Object.keys(LABEL_JEJAK) as JenisJejak[]).map((jenis) => (
+                  <option key={jenis} value={jenis}>
+                    {LABEL_JEJAK[jenis]}
+                  </option>
+                ))}
+              </select>
+              <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-1 text-[12px] font-semibold text-[var(--muted)]">
+                {jejakTersaring.length} jejak
+              </span>
+            </div>
           </div>
 
           {jejakTerkini.length === 0 ? (
@@ -393,10 +462,15 @@ export default function DashboardAdminPage() {
                 </svg>
               </span>
               <div>
-                <p className="text-sm font-bold">Belum ada aktivitas</p>
+                <p className="text-sm font-bold">
+                  {filterJejak === "Semua"
+                    ? "Belum ada aktivitas"
+                    : `Belum ada aktivitas ${LABEL_JEJAK[filterJejak]}`}
+                </p>
                 <p className="mt-1 text-[12px] leading-relaxed text-[var(--muted)]">
-                  Aksi seperti pinjam, kembali, atau simpan pengaturan akan
-                  tercatat di sini.
+                  {filterJejak === "Semua"
+                    ? "Aksi seperti pinjam, kembali, atau simpan pengaturan akan tercatat di sini."
+                    : "Coba pilih jenis lain atau tampilkan semua jenis."}
                 </p>
               </div>
             </div>
@@ -407,7 +481,7 @@ export default function DashboardAdminPage() {
                   key={j.id}
                   className="flex items-center gap-3 border-b border-[var(--border)] py-3 last:border-b-0"
                 >
-                  <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] bg-[var(--brand-soft)] text-[var(--brand-ink)]">
+                  <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)]">
                     <svg
                       width="18"
                       height="18"
@@ -419,7 +493,7 @@ export default function DashboardAdminPage() {
                       strokeLinejoin="round"
                       aria-hidden
                     >
-                      <path d={IKON_JEJAK[j.jenis]} />
+                      <path d={IKON_JEJAK[j.jenis] ?? IKON_JEJAK.sistem} />
                     </svg>
                   </span>
                   <div className="min-w-0 flex-1">
@@ -431,7 +505,8 @@ export default function DashboardAdminPage() {
                       </span>
                     </div>
                     <div className="mt-0.5 truncate text-[12px] text-[var(--muted)]">
-                      {j.aktor} ({j.peran}) · {relatif(j.waktu)}
+                      {j.aktor} ({j.peran}) · {LABEL_JEJAK[j.jenis] ?? j.jenis}{" "}
+                      · {relatif(j.waktu)}
                     </div>
                   </div>
                 </div>
@@ -443,7 +518,7 @@ export default function DashboardAdminPage() {
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
         {/* Peminjaman terbaru */}
-        <div className="overflow-hidden pk-kaca-kartu rounded-[22px] border pt-5">
+        <div className="kartu-putih overflow-hidden pt-5">
           <div className="flex items-center justify-between gap-3 px-5 pb-3 sm:px-6">
             <h2 className="text-[17px] font-extrabold">Peminjaman Terbaru</h2>
             <Link
@@ -466,10 +541,10 @@ export default function DashboardAdminPage() {
               <table className="pk-tbl">
                 <thead>
                   <tr>
-                    <th>Buku</th>
-                    <th>Anggota</th>
-                    <th>Jatuh Tempo</th>
-                    <th>Status</th>
+                    <th className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">Buku</th>
+                    <th className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">Anggota</th>
+                    <th className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">Jatuh Tempo</th>
+                    <th className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">Status</th>
                     <th />
                   </tr>
                 </thead>
@@ -492,12 +567,24 @@ export default function DashboardAdminPage() {
                           <Pil tone={sb.tone}>{sb.label}</Pil>
                         </td>
                         <td className="text-right">
-                          {p.status !== "Dikembalikan" && (
+                          {p.status === "Dipinjam" && (
                             <Link
                               href="/sirkulasi"
-                              className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-soft)]"
+                              className="inline-flex rounded-full bg-[var(--nada-green-bg)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--nada-green-ink)] transition hover:brightness-95"
                             >
                               Kembalikan
+                            </Link>
+                          )}
+                          {(p.status === "Menunggu Konfirmasi" ||
+                            p.status ===
+                              "Menunggu Verifikasi Pengembalian") && (
+                            <Link
+                              href="/sirkulasi"
+                              className="inline-flex rounded-full bg-[var(--nada-sky-bg)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--nada-sky-ink)] transition hover:brightness-95"
+                            >
+                              {p.status === "Menunggu Konfirmasi"
+                                ? "Konfirmasi"
+                                : "Verifikasi"}
                             </Link>
                           )}
                         </td>
@@ -513,7 +600,7 @@ export default function DashboardAdminPage() {
 
         {/* Kolom kanan: buku populer + distribusi kategori */}
         <div className="flex flex-col gap-4">
-          <div className="pk-kaca-kartu rounded-[22px] border px-5 py-5">
+          <div className="kartu-putih px-5 py-5">
             <div className="mb-1.5 flex items-center justify-between gap-3">
               <h2 className="text-[17px] font-extrabold">Buku Populer</h2>
               <Link
@@ -549,10 +636,10 @@ export default function DashboardAdminPage() {
           </div>
 
           {/* Distribusi kategori (batang) */}
-          <div className="pk-kaca-kartu rounded-[22px] border px-5 py-5">
+          <div className="kartu-putih px-5 py-5">
             <div className="mb-2.5 flex items-center justify-between gap-3">
               <h2 className="text-[17px] font-extrabold">Distribusi Kategori</h2>
-              <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-1 text-[12px] font-semibold text-[var(--muted)]">
+              <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">
                 {buku.length} judul
               </span>
             </div>
@@ -574,7 +661,7 @@ export default function DashboardAdminPage() {
                     <span className="w-[84px] shrink-0 truncate text-[13px] font-semibold">
                       {nama}
                     </span>
-                    <span className="h-2 flex-1 rounded-full bg-[var(--surface-soft)]">
+                    <span className="h-1.5 flex-1 rounded-full bg-[var(--surface-soft)]">
                       <span
                         className="block h-full rounded-full"
                         style={{

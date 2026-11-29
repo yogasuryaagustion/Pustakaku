@@ -10,14 +10,35 @@ import {
   useSyncExternalStore,
 } from "react";
 import { usePathname } from "next/navigation";
-import type { AjuanKembali, Anggota, Buku, Peminjaman } from "./types";
-import { DENDA_PER_HARI } from "./types";
+import type {
+  AjuanKembali,
+  Anggota,
+  Buku,
+  MetodeBayarDenda,
+  PembayaranDenda,
+  Peminjaman,
+} from "./types";
+import { DENDA_PER_HARI, STATUS_BELUM_SELESAI } from "./types";
 import { ApiError, apiFetch } from "./api";
 import { useToast } from "@/components/toast";
 
 export type Hasil = { ok: boolean; pesan: string };
 
+/** Hasil pembayaran denda: UI memakai kwitansi yang baru dibuat. */
+export type HasilBayarDenda = Hasil & {
+  data?: { peminjaman: Peminjaman; pembayaran: PembayaranDenda };
+};
+
 export type KunciData = "buku" | "anggota" | "peminjaman";
+
+/** Detail opsional untuk salinan yang dibuat bersama judul baru. */
+export interface DetailSalinan {
+  kondisi?: "layak" | "rusak_ringan" | "rusak_beda" | "hilang";
+  tanggal?: string;
+  keterangan?: string;
+  /** Nomor manual hanya berlaku bila salinan yang dibuat tepat satu. */
+  nomor?: string;
+}
 
 /** Kondisi fisik yang boleh dicatat petugas saat menerima pengembalian. */
 export type KondisiKembali = "layak" | "rusak_ringan" | "rusak_beda" | "hilang";
@@ -34,8 +55,7 @@ export const PESAN_KONDISI_KEMBALI: Record<KondisiKembali, string> = {
 const SEMUA_KUNCI: KunciData[] = ["buku", "anggota", "peminjaman"];
 
 // Halaman yang tidak perlu memuat semua data perpustakaan secara otomatis.
-// Landing page akan meminta data buku secara khusus melalui muatKatalogPublik.
-const RUTE_TANPA_DATA = ["/", "/login", "/register"];
+const RUTE_TANPA_DATA = ["/login"];
 
 interface Snapshot {
   buku: Buku[];
@@ -325,17 +345,22 @@ interface LibraryState {
   segarkanData: (kunci: KunciData[]) => void;
   muatKatalogPublik: () => Promise<void>;
 
-  tambahBuku: (b: Omit<Buku, "id" | "ditambahkanPada">) => Promise<Hasil>;
+  // `salinan` opsional: setelah judul tersimpan, sekian eksemplar fisik
+  // langsung dibuat dengan nomor inventaris berurutan. Stok katalog mengikuti
+  // jumlah salinan (trigger database), jadi stok tidak perlu diisi dua kali.
+  tambahBuku: (
+    b: Omit<Buku, "id" | "ditambahkanPada">,
+    salinan?: number,
+    detail?: DetailSalinan,
+  ) => Promise<Hasil & { bukuId?: string; salinanGagal?: string }>;
 
   ubahBuku: (id: string, patch: Partial<Buku>) => Promise<Hasil>;
 
   /** `diarsipkan` true bila buku beriwayat hanya disembunyikan dari katalog. */
   hapusBuku: (id: string) => Promise<Hasil & { diarsipkan?: boolean }>;
 
-  tambahAnggota: (
-    a: Omit<Anggota, "id" | "nomorAnggota" | "bergabungPada">,
-  ) => Promise<Hasil & { anggota?: Anggota }>;
-
+  // Penambahan anggota manual sudah dihapus; anggota baru hanya lahir dari
+  // sinkronisasi akademik (OnCard) di /api/integrasi/oncard/sync.
   ubahAnggota: (id: string, patch: Partial<Anggota>) => Promise<Hasil>;
 
   hapusAnggota: (id: string) => Promise<Hasil>;
@@ -349,6 +374,12 @@ interface LibraryState {
     /** Salinan fisik hasil pindai barcode; kosong = dipilih sistem. */
     eksemplarId?: string,
   ) => Promise<Hasil>;
+
+  /** Petugas menyetujui pengajuan peminjaman mandiri anggota. */
+  konfirmasiPinjam: (peminjamanId: string) => Promise<Hasil>;
+
+  /** Petugas menolak pengajuan; salinan kembali ke rak. */
+  tolakPinjam: (peminjamanId: string, alasan?: string) => Promise<Hasil>;
 
   kembalikanBuku: (
     peminjamanId: string,
@@ -383,7 +414,15 @@ interface LibraryState {
     peminjamanId: string,
     nominal: number,
     catatan?: string,
-  ) => Promise<Hasil>;
+    metode?: MetodeBayarDenda,
+    nomorReferensi?: string,
+  ) => Promise<HasilBayarDenda>;
+
+  /** Petugas membatalkan penerimaan yang salah; alasan wajib. */
+  batalkanPembayaran: (
+    pembayaranId: string,
+    alasan: string,
+  ) => Promise<Hasil & { data?: { peminjaman: Peminjaman } }>;
 }
 
 const LibraryContext = createContext<LibraryState | null>(null);
@@ -427,8 +466,12 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   }, [s.galat, toast]);
 
   const tambahBuku = useCallback(
-    (b: Omit<Buku, "id" | "ditambahkanPada">) =>
-      jalankan(
+    async (
+      b: Omit<Buku, "id" | "ditambahkanPada">,
+      salinan = 0,
+      detail?: DetailSalinan,
+    ): Promise<Hasil & { bukuId?: string; salinanGagal?: string }> => {
+      const hasil = await jalankan(
         () =>
           apiFetch<{ buku: Buku }>("/api/buku", {
             method: "POST",
@@ -436,7 +479,51 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           }),
         `Buku "${b.judul}" ditambahkan.`,
         ["buku"],
-      ),
+      );
+
+      if (!hasil.ok) return hasil;
+
+      const buku = hasil.data?.buku;
+      const jumlah = Math.max(0, Math.floor(salinan));
+
+      if (!buku || jumlah === 0) {
+        return { ok: true, pesan: hasil.pesan, bukuId: buku?.id };
+      }
+
+      // Judul sudah tersimpan; kegagalan membuat salinan tidak boleh membuat
+      // seluruh penyimpanan tampak gagal — petugas bisa menambahkannya lagi
+      // dari tab Inventaris.
+      try {
+        await apiFetch("/api/eksemplar", {
+          method: "POST",
+          body: {
+            buku_id: buku.id,
+            jumlah,
+            ...(detail?.kondisi ? { kondisi_fisik: detail.kondisi } : {}),
+            ...(detail?.tanggal ? { tanggal_pengadaan: detail.tanggal } : {}),
+            ...(detail?.keterangan ? { keterangan: detail.keterangan } : {}),
+            ...(detail?.nomor && jumlah === 1
+              ? { nomor_inventaris: detail.nomor }
+              : {}),
+          },
+        });
+        muatUlang(["buku"]);
+        return {
+          ok: true,
+          pesan: `Buku "${b.judul}" ditambahkan dengan ${jumlah} salinan.`,
+          bukuId: buku.id,
+        };
+      } catch (e) {
+        const alasan = pesanApi(e);
+        muatUlang(["buku"]);
+        return {
+          ok: true,
+          pesan: `Buku "${b.judul}" tersimpan, tetapi ${jumlah} salinan gagal dibuat (${alasan}). Tambahkan salinannya lewat tombol + Salinan di daftar buku.`,
+          bukuId: buku.id,
+          salinanGagal: alasan,
+        };
+      }
+    },
     [],
   );
 
@@ -473,33 +560,6 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const tambahAnggota = useCallback(
-    async (
-      a: Omit<Anggota, "id" | "nomorAnggota" | "bergabungPada">,
-    ): Promise<Hasil & { anggota?: Anggota }> => {
-      try {
-        const r = await apiFetch<{ anggota: Anggota }>("/api/anggota", {
-          method: "POST",
-          body: a,
-        });
-
-        muatUlang(["anggota"]);
-
-        return {
-          ok: true,
-          pesan: `Anggota "${a.nama}" ditambahkan.`,
-          anggota: r.anggota,
-        };
-      } catch (e) {
-        return {
-          ok: false,
-          pesan: pesanApi(e),
-        };
-      }
-    },
-    [],
-  );
-
   const ubahAnggota = useCallback(
     (id: string, patch: Partial<Anggota>) =>
       jalankan(
@@ -527,27 +587,68 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  // Pengajuan mandiri anggota berstatus "Menunggu Konfirmasi"; hanya
+  // pencatatan oleh petugas yang langsung menjadi "Dipinjam". Pesan sukses
+  // mengikuti status baris yang dikembalikan database.
   const pinjamBuku = useCallback(
-    (
+    async (
       bukuId: string,
       anggotaId: string,
       tanggalPinjam?: string,
       lamaHari?: number,
       eksemplarId?: string,
-    ) =>
+    ): Promise<Hasil> => {
+      try {
+        const r = await apiFetch<{ peminjaman: Peminjaman }>("/api/peminjaman", {
+          method: "POST",
+          body: {
+            bukuId,
+            anggotaId,
+            tanggalPinjam,
+            lamaHari,
+            eksemplarId,
+          },
+        });
+
+        muatUlang(["buku", "peminjaman"]);
+
+        const menunggu = r.peminjaman.status === "Menunggu Konfirmasi";
+        return {
+          ok: true,
+          pesan: menunggu
+            ? "Pengajuan peminjaman dikirim. Buku dipesan sampai petugas mengonfirmasi."
+            : "Peminjaman dicatat.",
+        };
+      } catch (e) {
+        return { ok: false, pesan: pesanApi(e) };
+      }
+    },
+    [],
+  );
+
+  const konfirmasiPinjam = useCallback(
+    (peminjamanId: string) =>
       jalankan(
         () =>
-          apiFetch<{ peminjaman: Peminjaman }>("/api/peminjaman", {
-            method: "POST",
-            body: {
-              bukuId,
-              anggotaId,
-              tanggalPinjam,
-              lamaHari,
-              eksemplarId,
-            },
-          }),
-        "Peminjaman dicatat.",
+          apiFetch<{ peminjaman: Peminjaman }>(
+            `/api/peminjaman/${peminjamanId}/konfirmasi`,
+            { method: "POST" },
+          ),
+        "Pengajuan peminjaman dikonfirmasi.",
+        ["peminjaman"],
+      ),
+    [],
+  );
+
+  const tolakPinjam = useCallback(
+    (peminjamanId: string, alasan?: string) =>
+      jalankan(
+        () =>
+          apiFetch<{ ok: boolean }>(
+            `/api/peminjaman/${peminjamanId}/tolak-pinjam`,
+            { method: "POST", body: alasan ? { alasan } : undefined },
+          ),
+        "Pengajuan peminjaman ditolak.",
         ["buku", "peminjaman"],
       ),
     [],
@@ -641,17 +742,42 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   );
 
   const bayarDenda = useCallback(
-    (peminjamanId: string, nominal: number, catatan?: string) =>
+    (
+      peminjamanId: string,
+      nominal: number,
+      catatan?: string,
+      metode: MetodeBayarDenda = "tunai",
+      nomorReferensi?: string,
+    ) =>
       jalankan(
         () =>
-          apiFetch<{ peminjaman: Peminjaman }>(
+          apiFetch<{ peminjaman: Peminjaman; pembayaran: PembayaranDenda }>(
             `/api/peminjaman/${peminjamanId}/bayar-denda`,
             {
               method: "POST",
-              body: { nominal, catatan: catatan ?? null },
+              body: {
+                nominal,
+                catatan: catatan ?? null,
+                metode,
+                nomorReferensi: nomorReferensi ?? null,
+              },
             },
           ),
         "Pembayaran denda dicatat.",
+        ["peminjaman"],
+      ),
+    [],
+  );
+
+  const batalkanPembayaran = useCallback(
+    (pembayaranId: string, alasan: string) =>
+      jalankan(
+        () =>
+          apiFetch<{ peminjaman: Peminjaman }>(
+            `/api/pembayaran-denda/${pembayaranId}/batal`,
+            { method: "POST", body: { alasan } },
+          ),
+        "Pembayaran denda dibatalkan.",
         ["peminjaman"],
       ),
     [],
@@ -697,11 +823,12 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       ubahBuku,
       hapusBuku,
 
-      tambahAnggota,
       ubahAnggota,
       hapusAnggota,
 
       pinjamBuku,
+      konfirmasiPinjam,
+      tolakPinjam,
       kembalikanBuku,
       ajukanKembali,
       verifikasiKembali,
@@ -709,6 +836,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       perpanjangPinjam,
       lunasiDenda,
       bayarDenda,
+      batalkanPembayaran,
     }),
     [
       s,
@@ -716,10 +844,11 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       tambahBuku,
       ubahBuku,
       hapusBuku,
-      tambahAnggota,
       ubahAnggota,
       hapusAnggota,
       pinjamBuku,
+      konfirmasiPinjam,
+      tolakPinjam,
       kembalikanBuku,
       ajukanKembali,
       verifikasiKembali,
@@ -727,6 +856,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       perpanjangPinjam,
       lunasiDenda,
       bayarDenda,
+      batalkanPembayaran,
     ],
   );
 
@@ -764,8 +894,10 @@ export function useHelper() {
   const jumlahDipinjam = useCallback(
     (bukuId: string) =>
       dipinjam[bukuId] ??
-      peminjaman.filter((p) => p.bukuId === bukuId && p.status === "Dipinjam")
-        .length,
+      peminjaman.filter(
+        (p) =>
+          p.bukuId === bukuId && STATUS_BELUM_SELESAI.includes(p.status),
+      ).length,
     [dipinjam, peminjaman],
   );
 

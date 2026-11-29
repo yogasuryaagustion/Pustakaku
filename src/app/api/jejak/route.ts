@@ -21,6 +21,8 @@ const JENIS: JenisJejak[] = [
   "anggota",
   "akun",
   "sistem",
+  "denda",
+  "keuangan",
 ];
 
 export async function GET() {

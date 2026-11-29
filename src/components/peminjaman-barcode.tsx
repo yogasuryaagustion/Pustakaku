@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Anggota, Peminjaman } from "@/lib/types";
+import { STATUS_BELUM_SELESAI, type Anggota, type Peminjaman } from "@/lib/types";
 import { useLibrary, useHelper } from "@/lib/library-context";
 import { useSistem } from "@/lib/sistem";
 import { useToast } from "@/components/toast";
@@ -10,6 +10,11 @@ import { Modal, rupiah, tanggalPanjang } from "@/components/ui";
 import { cetakHTML, eskapHTML } from "@/lib/cetak";
 import { Stepper, type TahapStepper } from "@/components/stepper";
 import { totalDendaTertunggak } from "@/lib/denda";
+import {
+  cariSiswa,
+  cocokPindaiSiswa,
+  normalisasiKode,
+} from "@/lib/akademik/cari";
 
 type LangkahTransaksi = "anggota" | "buku" | "ringkasan" | "bukti";
 
@@ -31,6 +36,17 @@ type Item = {
   rak?: string;
 };
 
+/** Satu hasil pencarian siswa dari server (bentuk ringkas /api/siswa). */
+type SaranSiswa = {
+  id: string;
+  nama: string;
+  nis?: string;
+  kelas?: string;
+  nomorAnggota?: string;
+  aktif: boolean;
+  statusSiswa?: string;
+};
+
 type Pesan = {
   nada: "ok" | "galat";
   teks: string;
@@ -46,6 +62,28 @@ type Receipt = {
   kembali: string;
 };
 
+const LABEL_STATUS_PINJAM: Record<Peminjaman["status"], string> = {
+  "Menunggu Konfirmasi": "Menunggu konfirmasi",
+  Dipinjam: "Dipinjam",
+  "Menunggu Verifikasi Pengembalian": "Menunggu verifikasi kembali",
+  Dikembalikan: "Dikembalikan",
+  Terlambat: "Terlambat",
+};
+
+const LABEL_STATUS_SISWA: Record<string, string> = {
+  aktif: "Aktif",
+  nonaktif: "Nonaktif",
+  lulus: "Lulus",
+  keluar: "Keluar",
+  pindah: "Pindah",
+};
+
+/** Jatuh tempo sudah lewat (akhir hari). */
+function lewatTempo(iso: string): boolean {
+  const t = new Date(`${iso}T23:59:59`);
+  return !Number.isNaN(t.getTime()) && t.getTime() < Date.now();
+}
+
 function pesanApi(e: unknown): string {
   if (e && typeof e === "object" && "message" in e && typeof (e as Error).message === "string") {
     return (e as Error).message;
@@ -60,16 +98,30 @@ export function PeminjamanBarcode({
   open: boolean;
   onClose: () => void;
 }) {
-  const { anggota: daftarAnggota, peminjaman, segarkanData } = useLibrary();
+  const { anggota: daftarAnggota, buku, peminjaman, segarkanData } =
+    useLibrary();
   const { cariAnggota } = useHelper();
   const sistem = useSistem();
   const toast = useToast();
 
   const [langkah, setLangkah] = useState<LangkahTransaksi>("anggota");
-  const [kodeKartu, setKodeKartu] = useState("");
-  const [anggotaId, setAnggotaId] = useState("");
+    const [kodeKartu, setKodeKartu] = useState("");
+  // Kata kunci daftar saran, terpisah dari isi kolom pindai. Kolom pindai
+  // selalu dikosongkan setelah Enter, sehingga sisa teks dari pindai yang
+  // gagal tidak pernah tersambung ke pindai berikutnya.
+  const [kataSiswa, setKataSiswa] = useState("");
+
   const [anggota, setAnggota] = useState<Anggota | null>(null);
   const [pesanAnggota, setPesanAnggota] = useState<Pesan | null>(null);
+  // Kode kartu/NIS yang tidak cocok dengan data lokal. Ditampilkan sebagai
+  // panel "Data siswa tidak tersedia" + tombol Cari manual, bukan sekadar
+  // pesan galat kecil di bawah kolom.
+  const [kodeTidakDikenal, setKodeTidakDikenal] = useState<string | null>(null);
+  const inputAnggotaRef = useRef<HTMLInputElement>(null);
+  // Hasil pencarian dari server; null berarti masih memakai saran lokal.
+  const [saranServer, setSaranServer] = useState<SaranSiswa[] | null>(null);
+  const [mencariSiswa, setMencariSiswa] = useState(false);
+  const [galatCari, setGalatCari] = useState<string | null>(null);
   const [cart, setCart] = useState<Item[]>([]);
   const [kodeBuku, setKodeBuku] = useState("");
   const [pesanBuku, setPesanBuku] = useState<Pesan | null>(null);
@@ -81,13 +133,9 @@ export function PeminjamanBarcode({
   const [receipt, setReceipt] = useState<Receipt[]>([]);
   const [errorSubmit, setErrorSubmit] = useState<string | null>(null);
 
-
-  const anggotaAktif = daftarAnggota.filter((a) => a.aktif);
-
   // Validasi anggota saat dipilih. Nilai balik dipakai pemindai kartu untuk
   // langsung maju ke langkah Buku hanya bila kartu benar-benar sah.
   function pilihAnggota(id: string): boolean {
-    setAnggotaId(id);
     setPesanAnggota(null);
     const a = cariAnggota(id);
     if (!a) {
@@ -112,32 +160,104 @@ export function PeminjamanBarcode({
       return false;
     }
     setAnggota(a);
+    setKodeTidakDikenal(null);
     setPesanAnggota({ nada: "ok", teks: `${a.nama} · ${a.nomorAnggota}` });
     return true;
   }
 
-  // Pindai kartu anggota: nomor anggota dari barcode/QR, atau UID kartu RFID
-  // (reader USB hanya mengirim deretan angka seperti 0008289331).
-  function pindaiKartu(kodeInput?: string) {
-    const kode = (kodeInput ?? kodeKartu).replace(/\s+/g, "").toUpperCase();
-    if (!kode) return;
-    const cocok = daftarAnggota.find(
-      (a) =>
-        a.nomorAnggota.trim().toUpperCase() === kode ||
-        (a.uidKartu ?? "").replace(/\s+/g, "").toUpperCase() === kode,
-    );
-    if (!cocok) {
-      setPesanAnggota({
-        nada: "galat",
-        teks: `Kartu "${kode}" tidak dikenal. Periksa kartu atau pilih anggota secara manual.`,
-      });
-      setKodeKartu("");
+  /** Lanjut mencari dengan kata kunci yang tadi dipindai (mode ketik). */
+  function cariManual() {
+    const kode = kodeTidakDikenal ?? "";
+    // Kode tetap di kolom agar petugas bisa memperbaiki sebagian ketikan,
+    // bukan mengetik ulang dari kosong.
+    setKodeKartu(kode);
+    setKataSiswa(kode);
+    setKodeTidakDikenal(null);
+    setPesanAnggota(null);
+    window.setTimeout(() => {
+      const input = inputAnggotaRef.current;
+      input?.focus();
+      input?.setSelectionRange(kode.length, kode.length);
+    }, 50);
+  }
+
+  // Satu kolom untuk semua cara menemukan siswa:
+  //   * pindai kartu → nomor anggota / UID RFID cocok persis
+  //   * pindai NIS lengkap → NIS cocok persis
+  //   * ketik nama atau NIS sebagian → saran siswa muncul di bawah kolom
+  // Bila hanya satu siswa yang cocok, ia langsung dipilih; lebih dari satu
+  // diserahkan ke petugas (tidak pernah menebak orang).
+  async function pindaiKartu(kodeInput?: string) {
+    const masukan = (kodeInput ?? kodeKartu).trim();
+    if (!masukan) return;
+
+    // Kolom pindai dikosongkan di SEMUA jalur (berhasil maupun gagal) supaya
+    // pindai berikutnya selalu mulai dari kolom bersih. Kata kuncinya dipindah
+    // ke `kataSiswa` bila perlu menampilkan daftar saran.
+    setKodeKartu("");
+
+    const kartu = daftarAnggota.find((a) => cocokPindaiSiswa(a, masukan));
+    if (kartu) {
+      // Kartu/NIS sah → langsung ke tahap buku tanpa klik "Lanjut ke Buku".
+      if (pilihAnggota(kartu.id)) setLangkah("buku");
+      setKataSiswa("");
       return;
     }
-    // Kartu sah → langsung masuk tahap 2 (pindai barcode buku) tanpa klik
-    // "Lanjut ke Buku", mempercepat alur di meja sirkulasi.
-    if (pilihAnggota(cocok.id)) setLangkah("buku");
-    setKodeKartu("");
+
+    const hasil = cariSiswa(daftarAnggota, masukan, 6);
+    if (hasil.length === 1) {
+      if (pilihAnggota(hasil[0].id)) setLangkah("buku");
+      setKataSiswa("");
+      return;
+    }
+
+    setAnggota(null);
+    setKataSiswa(masukan);
+
+    // Data lokal belum menemukan kandidat: tanya server sebelum menyatakan
+    // kartu tidak dikenal (daftar di layar bisa tertinggal dari database).
+    if (hasil.length === 0) {
+      try {
+        const res = await fetch(
+          `/api/siswa?q=${encodeURIComponent(masukan)}&limit=6`,
+          { headers: { Accept: "application/json" }, cache: "no-store" },
+        );
+        const data = (await res.json().catch(() => null)) as {
+          siswa?: SaranSiswa[];
+        } | null;
+
+        if (res.ok && Array.isArray(data?.siswa) && data.siswa.length > 0) {
+          setSaranServer(data.siswa);
+          setKodeTidakDikenal(null);
+
+          if (data.siswa.length === 1) {
+            if (pilihAnggota(data.siswa[0].id)) setLangkah("buku");
+            setKataSiswa("");
+            setSaranServer(null);
+            return;
+          }
+
+          setPesanAnggota({
+            nada: "galat",
+            teks: `${data.siswa.length} siswa cocok — pilih satu dari daftar di bawah.`,
+          });
+          return;
+        }
+      } catch {
+        // Jaringan/server gagal: panel data tidak tersedia tetap ditampilkan
+        // dengan tombol Cari manual agar alur tidak buntu.
+      }
+
+      setKodeTidakDikenal(masukan);
+      setPesanAnggota(null);
+      return;
+    }
+
+    setKodeTidakDikenal(null);
+    setPesanAnggota({
+      nada: "galat",
+      teks: `${hasil.length} siswa cocok — pilih satu dari daftar di bawah.`,
+    });
   }
 
   // Pindai barcode eksemplar.
@@ -214,12 +334,33 @@ export function PeminjamanBarcode({
     return;
   }
 
-  // Hitung pinjaman aktif anggota.
+  // Hitung pinjaman aktif anggota (termasuk pengajuan yang menunggu
+  // konfirmasi/verifikasi) agar batas pinjaman sama dengan hitungan server.
   const aktifAnggota = anggota
     ? peminjaman.filter(
-        (p) => p.anggotaId === anggota.id && p.status === "Dipinjam",
+        (p) =>
+          p.anggotaId === anggota.id && STATUS_BELUM_SELESAI.includes(p.status),
       ).length
     : 0;
+  // Pinjaman yang belum selesai dipakai untuk kartu siswa: judul, tahap, dan
+  // jatuh temponya tampil sebelum petugas memindai buku berikutnya.
+  const pinjamanAktif = anggota
+    ? peminjaman.filter(
+        (p) =>
+          p.anggotaId === anggota.id && STATUS_BELUM_SELESAI.includes(p.status),
+      )
+    : [];
+
+  const statusSiswa = anggota
+    ? (anggota.statusSiswa ?? (anggota.aktif ? "aktif" : "nonaktif"))
+    : "aktif";
+  const nadaStatusSiswa =
+    statusSiswa === "aktif"
+      ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+      : statusSiswa === "lulus"
+        ? "bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]"
+        : "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]";
+
   const maksPinjam = sistem.maksPinjaman ?? 3;
   const melebihiBatas = anggota
     ? aktifAnggota + cart.length > maksPinjam
@@ -346,6 +487,76 @@ export function PeminjamanBarcode({
     });
   })();
 
+  // Pencarian siswa dijalankan di server dengan debounce 350 ms. Selama
+  // menunggu, saran lokal langsung tampil agar petugas tidak melihat kolom
+  // kosong; hasil server menggantikannya (termasuk NIS/kelas terbaru).
+  const kataCari = !anggota ? kataSiswa.trim() : "";
+
+  useEffect(() => {
+    if (normalisasiKode(kataCari).length < 2) {
+      setSaranServer(null);
+      setGalatCari(null);
+      setMencariSiswa(false);
+      return;
+    }
+
+    const kontrol = new AbortController();
+    const jam = window.setTimeout(async () => {
+      setMencariSiswa(true);
+      try {
+        const res = await fetch(
+          `/api/siswa?q=${encodeURIComponent(kataCari)}&limit=8`,
+          {
+            headers: { Accept: "application/json" },
+            cache: "no-store",
+            signal: kontrol.signal,
+          },
+        );
+        const data = (await res.json().catch(() => null)) as {
+          siswa?: SaranSiswa[];
+          pesan?: string;
+        } | null;
+
+        if (!res.ok) {
+          throw new Error(data?.pesan ?? `Pencarian gagal (HTTP ${res.status}).`);
+        }
+
+        setSaranServer(Array.isArray(data?.siswa) ? data.siswa : []);
+        setGalatCari(null);
+      } catch (e) {
+        if (kontrol.signal.aborted) return;
+        setSaranServer(null);
+        setGalatCari(
+          e instanceof Error && e.message
+            ? `${e.message} Menampilkan data lokal.`
+            : "Pencarian server tidak tersedia — menampilkan data lokal.",
+        );
+      } finally {
+        if (!kontrol.signal.aborted) setMencariSiswa(false);
+      }
+    }, 350);
+
+    return () => {
+      window.clearTimeout(jam);
+      kontrol.abort();
+    };
+  }, [kataCari]);
+
+  // Saran muncul saat belum ada siswa terpilih dan kata kunci sudah cukup
+  // panjang (2 karakter) agar daftar tidak berkedip di setiap ketukan.
+  // Sumbernya `kataSiswa`, bukan isi kolom pindai, sehingga daftar tetap
+  // tampil walau kolom pindai sudah dikosongkan.
+  const saranSiswa: SaranSiswa[] =
+    !anggota && normalisasiKode(kataSiswa).length >= 2
+      ? (saranServer ?? cariSiswa(daftarAnggota, kataSiswa, 6))
+      : [];
+  const belumAdaHasil =
+    !anggota &&
+    !mencariSiswa &&
+    saranServer !== null &&
+    saranSiswa.length === 0 &&
+    !kodeTidakDikenal;
+
   return (
     <Modal open={open} onClose={onClose} title="Transaksi Peminjaman" width="max-w-2xl">
       {/* Tahapan transaksi memakai komponen bersama: satu sumber status
@@ -365,36 +576,113 @@ export function PeminjamanBarcode({
       {langkah === "anggota" && (
         <div className="space-y-4">          <div className="rounded-xl border border-[var(--brand)]/20 bg-[var(--brand-soft)]/40 p-3">
             <label className="label" htmlFor="scan-kartu-anggota-barcode">
-              Scan kartu anggota
+              Scan kartu atau cari siswa
             </label>
             <div className="flex gap-2">
               <input
                 id="scan-kartu-anggota-barcode"
+                ref={inputAnggotaRef}
                 className="input w-full font-mono uppercase"
                 value={kodeKartu}
-                onChange={(e) => setKodeKartu(e.target.value)}
+                onChange={(e) => {
+                  setKodeKartu(e.target.value);
+                  // Mengetik juga menyetel kata kunci saran, agar daftar
+                  // mengikuti ketikan terbaru dan bukan sisa pindai lama.
+                  setKataSiswa(e.target.value);
+                  setKodeTidakDikenal(null);
+                  // Tampilkan saran lokal segera; hasil server menyusul.
+                  setSaranServer(null);
+                  setGalatCari(null);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    pindaiKartu(e.currentTarget.value);
+                    void pindaiKartu(e.currentTarget.value);
                   }
                 }}
-                placeholder="AGT-0001 / 0008289331"
+                placeholder="Kartu, NIS, atau nama siswa"
                 autoComplete="off"
                 autoFocus
               />
               <button
                 type="button"
                 className="btn btn-ghost shrink-0"
-                onClick={() => pindaiKartu()}
+                onClick={() => void pindaiKartu()}
               >
                 Scan
               </button>
             </div>
             <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">
-              Tempelkan kartu RFID ke reader, pindai barcode kartu, atau ketik
-              nomor anggota. Kamera browser juga bisa dipakai.
+              Tempelkan kartu RFID, pindai barcode kartu atau NIS, atau ketik
+              nama/NIS (boleh sebagian). Kamera browser juga bisa dipakai.
             </p>
+
+            {mencariSiswa && (
+              <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                Mencari siswa di server…
+              </p>
+            )}
+            {galatCari && (
+              <p className="mt-1 text-[11px] text-[var(--nada-amber-ink)]">
+                {galatCari}
+              </p>
+            )}
+            {belumAdaHasil && (
+              <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                Tidak ada siswa yang cocok dengan “{kataSiswa.trim()}”. Periksa
+                ejaan nama atau NIS.
+              </p>
+            )}
+
+            {saranSiswa.length > 0 && (
+              <ul className="mt-2 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
+                {saranSiswa.map((s) => {
+                  const status =
+                    s.statusSiswa ?? (s.aktif ? "aktif" : "nonaktif");
+                  const nada =
+                    status === "aktif"
+                      ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+                      : status === "lulus"
+                        ? "bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]"
+                        : "bg-[var(--nada-slate-bg)] text-[var(--nada-slate-ink)]";
+
+                  return (
+                    <li
+                      key={s.id}
+                      className="border-b border-[var(--border)] last:border-b-0"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (pilihAnggota(s.id)) setLangkah("buku");
+                          setKodeKartu("");
+                          setKataSiswa("");
+                          setSaranServer(null);
+                          setGalatCari(null);
+                        }}
+                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition hover:bg-[var(--fill)]"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-semibold text-[var(--foreground)]">
+                            {s.nama}
+                          </span>
+                          <span className="block truncate text-[11px] text-[var(--muted)]">
+                            {s.nis ? `NIS ${s.nis}` : "NIS belum ada"}
+                            {s.kelas ? ` · ${s.kelas}` : ""}
+                            {s.nomorAnggota ? ` · ${s.nomorAnggota}` : ""}
+                          </span>
+                        </span>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${nada}`}
+                        >
+                          {LABEL_STATUS_SISWA[status] ?? status}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
@@ -405,47 +693,159 @@ export function PeminjamanBarcode({
               </button>
             </div>
             {kameraAnggota && (
-              <PemindaiKamera onDeteksi={(kode) => pindaiKartu(kode)} />
+              <PemindaiKamera onDeteksi={(kode) => void pindaiKartu(kode)} />
             )}
           </div>
 
-          {pesanAnggota && (
+          {kodeTidakDikenal && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[color-mix(in_srgb,var(--nada-amber-ink)_28%,transparent)] bg-[var(--nada-amber-bg)] p-3"
+            >
+              <p className="text-sm font-bold text-[var(--nada-amber-ink)]">
+                Data siswa tidak tersedia
+              </p>
+              <p className="mt-1 text-xs leading-5 text-[var(--nada-amber-ink)]">
+                Kartu/NIS{" "}
+                <span className="font-mono font-semibold">{kodeTidakDikenal}</span>{" "}
+                tidak cocok dengan data anggota tersimpan. Periksa kartu, atau
+                cari dengan nama/NIS secara manual.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn btn-primary text-xs"
+                  onClick={cariManual}
+                >
+                  Cari manual
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost text-xs"
+                  onClick={() => {
+                    setKodeTidakDikenal(null);
+                    setKataSiswa("");
+                  }}
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          )}
+
+          {pesanAnggota?.nada === "galat" && (
             <p
               role="status"
-              className={`rounded-lg px-3 py-2 text-xs font-semibold ${
-                pesanAnggota.nada === "ok"
-                  ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
-                  : "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]"
-              }`}
+              className="rounded-lg bg-[var(--nada-rose-bg)] px-3 py-2 text-xs font-semibold text-[var(--nada-rose-ink)]"
             >
-              {pesanAnggota.nada === "ok" ? "Terpilih: " : ""}
               {pesanAnggota.teks}
             </p>
           )}
 
-          <div>
-            <label className="label">Atau pilih anggota manual</label>
-            <select
-              className="input"
-              value={anggotaId}
-              onChange={(e) => pilihAnggota(e.target.value)}
-            >
-              <option value="">— Pilih anggota —</option>
-              {anggotaAktif.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nomorAnggota} — {a.nama}
-                </option>
-              ))}
-            </select>
-          </div>
-
           {anggota && (
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--brand-soft)] p-3 text-sm">
-              <p className="font-semibold text-[var(--brand-ink)]">{anggota.nama}</p>
-              <p className="text-xs text-[var(--brand-ink)]">
-                {anggota.nomorAnggota} · {anggota.jenis} ·{" "}
-                {aktifAnggota} buku sedang dipinjam
-              </p>
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--brand-soft)] p-3">
+              <div className="flex items-start gap-3">
+                {anggota.foto ? (
+                  // Foto anggota tersimpan sebagai data URL di database.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={anggota.foto}
+                    alt={`Foto ${anggota.nama}`}
+                    className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                  />
+                ) : (
+                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[var(--brand-solid)] text-lg font-bold text-white">
+                    {anggota.nama.slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate text-sm font-bold text-[var(--brand-ink)]">
+                      {anggota.nama}
+                    </p>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${nadaStatusSiswa}`}
+                    >
+                      {LABEL_STATUS_SISWA[statusSiswa] ?? statusSiswa}
+                    </span>
+                  </div>
+
+                  <dl className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-[var(--brand-ink)]">
+                    <div>
+                      <dt className="text-[var(--text-secondary)]">NIS</dt>
+                      <dd className="font-semibold">
+                        {anggota.nis || "Belum terdaftar"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[var(--text-secondary)]">Kelas</dt>
+                      <dd className="font-semibold">{anggota.kelas || "-"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[var(--text-secondary)]">
+                        Nomor anggota
+                      </dt>
+                      <dd className="font-semibold">{anggota.nomorAnggota}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[var(--text-secondary)]">Jenis</dt>
+                      <dd className="font-semibold">{anggota.jenis}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+
+              {!anggota.nis && (
+                <p className="mt-2 rounded-lg bg-[var(--card)] px-2.5 py-2 text-[11px] leading-[1.5] text-[var(--text-secondary)]">
+                  Data akademik (NIS/kelas) belum ada untuk anggota ini.
+                  Jalankan sinkronisasi di Admin → Integrasi agar identitas
+                  siswa lengkap.
+                </p>
+              )}
+
+              <div className="mt-3 border-t border-[var(--border)] pt-2">
+                <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                  Pinjaman aktif ({pinjamanAktif.length})
+                </p>
+
+                {pinjamanAktif.length === 0 ? (
+                  <p className="mt-1 text-xs text-[var(--brand-ink)]">
+                    Tidak ada buku yang sedang dipinjam.
+                  </p>
+                ) : (
+                  <ul className="mt-1 divide-y divide-[var(--border)]">
+                    {pinjamanAktif.map((p) => {
+                      const judul =
+                        buku.find((b) => b.id === p.bukuId)?.judul ??
+                        "Judul tidak ditemukan";
+                      const lewat = lewatTempo(p.tanggalKembali);
+
+                      return (
+                        <li
+                          key={p.id}
+                          className="flex items-start justify-between gap-2 py-1.5 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-[var(--foreground)]">
+                              {judul}
+                            </p>
+                            <p className="text-[11px] text-[var(--text-secondary)]">
+                              {LABEL_STATUS_PINJAM[p.status]} · jatuh tempo{" "}
+                              {tanggalPanjang(p.tanggalKembali)}
+                            </p>
+                          </div>
+                          {lewat && (
+                            <span className="shrink-0 rounded-full bg-[var(--nada-rose-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--nada-rose-ink)]">
+                              Lewat tempo
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
             </div>
           )}
 

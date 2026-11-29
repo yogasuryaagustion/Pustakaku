@@ -27,6 +27,10 @@ type HasilCheckIn = {
     status?: "baru" | "sudah-tercatat";
     nama?: string;
     nomorAnggota?: string;
+    /** Dikenali lewat nomor kartu, UID RFID, atau NIS. */
+    dicocokkan?: "nomor" | "kartu" | "nis" | null;
+    nis?: string | null;
+    kelas?: string | null;
     tanggal?: string;
     waktuMasuk?: string;
   };
@@ -354,8 +358,8 @@ export default function CheckInKunjunganPage() {
               </h2>
 
               <p className="mx-auto max-w-md text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
-                Selamat datang di perpustakaan. Masukkan nomor anggota untuk
-                mencatat kunjungan Anda.
+                Selamat datang di perpustakaan. Masukkan nomor anggota atau NIS
+                untuk mencatat kunjungan Anda.
               </p>
             </div>
 
@@ -371,7 +375,7 @@ export default function CheckInKunjunganPage() {
                 }`}
               >
                 <CreditCard className="h-4 w-4" />
-                <span>Nomor Anggota</span>
+                <span>Nomor / NIS</span>
               </button>
 
               <button
@@ -384,7 +388,7 @@ export default function CheckInKunjunganPage() {
                 }`}
               >
                 <QrCode className="h-4 w-4" />
-                <span>Scan Kartu / RFID</span>
+                <span>Scan Kartu / NIS</span>
               </button>
             </div>
 
@@ -410,7 +414,7 @@ export default function CheckInKunjunganPage() {
                     htmlFor="nomor-anggota"
                     className="mb-2 block text-xs font-extrabold uppercase tracking-wide text-[var(--foreground)]"
                   >
-                    Nomor Anggota
+                    Nomor Anggota / NIS
                   </label>
 
                   <input
@@ -420,7 +424,7 @@ export default function CheckInKunjunganPage() {
                     autoComplete="off"
                     autoCapitalize="characters"
                     spellCheck={false}
-                    maxLength={30}
+                    maxLength={40}
                     required
                     value={nomorAnggota}
                     onChange={(event) => {
@@ -428,13 +432,13 @@ export default function CheckInKunjunganPage() {
                       setGalat("");
                     }}
                     disabled={sedangProses}
-                    placeholder="Contoh: AGT-0001"
+                    placeholder="Contoh: AGT-0001 atau 2024001"
                     className="w-full rounded-2xl border-2 border-[var(--border)] px-4 py-3.5 text-center font-mono text-lg font-black tracking-wider text-[var(--foreground)] outline-none transition placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-300 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand-solid)]/10 disabled:bg-slate-100 sm:text-left"
                   />
 
                   <p className="mt-2 text-[11px] text-[var(--muted)]">
-                    Pastikan nomor anggota sudah benar dan terdaftar sebagai
-                    anggota aktif.
+                    Nomor kartu (AGT-0001) maupun NIS siswa bisa dipakai.
+                    Pastikan terdaftar sebagai anggota aktif.
                   </p>
                 </div>
 
@@ -464,7 +468,7 @@ export default function CheckInKunjunganPage() {
               <div className="space-y-5">
                 <div>
                   <label className="mb-2 block text-xs font-extrabold uppercase tracking-wide text-[var(--foreground)]">
-                    Tempelkan Kartu RFID / Scan Barcode
+                    Tempelkan Kartu RFID / Scan Barcode / NIS
                   </label>
                   <input
                     type="text"
@@ -480,13 +484,13 @@ export default function CheckInKunjunganPage() {
                         void prosesCheckIn(kode);
                       }
                     }}
-                    placeholder="Tempelkan kartu RFID ke reader..."
+                    placeholder="Kartu RFID, barcode kartu, atau NIS..."
                     disabled={sedangProses}
                     className="w-full rounded-2xl border-2 border-[var(--border)] px-4 py-3.5 text-center font-mono text-lg font-black tracking-wider text-[var(--foreground)] outline-none transition placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-300 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand-solid)]/10 disabled:bg-slate-100 sm:text-left"
                   />
                   <p className="mt-2 text-[11px] text-[var(--muted)]">
                     Tempelkan kartu RFID ke reader USB (UID terbaca otomatis),
-                    pindai barcode kartu, atau gunakan kamera browser.
+                    pindai barcode kartu/NIS, atau gunakan kamera browser.
                   </p>
                 </div>
 
@@ -587,6 +591,13 @@ export default function CheckInKunjunganPage() {
                 <p className="mt-1 text-base font-black text-[var(--foreground)]">
                   {hasil.kunjungan?.nama}
                 </p>
+
+                {hasil.kunjungan?.nis && (
+                  <p className="mt-1 text-[11px] text-[var(--muted)]">
+                    NIS {hasil.kunjungan.nis}
+                    {hasil.kunjungan.kelas ? ` · ${hasil.kunjungan.kelas}` : ""}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -823,7 +834,7 @@ function PemindaiKameraCheckin({ onDeteksi }: { onDeteksi: (kode: string) => voi
         </p>
       )}
       <p className="text-xs text-[var(--text-secondary)]">
-        Arahkan kamera ke barcode/QR pada kartu anggota.
+        Arahkan kamera ke barcode/QR pada kartu anggota atau NIS siswa.
       </p>
     </div>
   );

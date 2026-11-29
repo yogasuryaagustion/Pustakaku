@@ -22,6 +22,12 @@ export interface Buku {
   ditambahkanPada: string; // ISO date
 }
 
+/** Status siswa menurut sistem akademik (kolom anggota.status_siswa). */
+export type StatusSiswa = "aktif" | "nonaktif" | "lulus" | "keluar" | "pindah";
+
+/** Asal identitas anggota: diketik petugas atau hasil sinkronisasi akademik. */
+export type SumberDataAnggota = "manual" | "oncard";
+
 export interface Anggota {
   id: string;
   nomorAnggota: string;
@@ -32,6 +38,16 @@ export interface Anggota {
   jenis: "Pelajar" | "Mahasiswa" | "Umum" | "Staf";
   bergabungPada: string; // ISO date
   aktif: boolean;
+  /** Nomor Induk Siswa; kosong/undefined untuk anggota non-pelajar/manual. */
+  nis?: string;
+  /** Kelas/rombel siswa, mis. "XI IPA 2". */
+  kelas?: string;
+  /** Status siswa menurut akademik; `aktif` bukan penentu izin meminjam. */
+  statusSiswa?: StatusSiswa;
+  /** Asal identitas; bawaan "manual" bila belum pernah disinkronkan. */
+  sumberData?: SumberDataAnggota;
+  /** Kapan identitas akademik terakhir disegarkan (null = belum pernah). */
+  disinkronPada?: string | null;
   /** Foto profil anggota (data URL hasil unggahan, sudah dikecilkan).
    *  Opsional — bila kosong, UI memakai inisial nama. */
   foto?: string | null;
@@ -40,7 +56,40 @@ export interface Anggota {
   uidKartu?: string | null;
 }
 
-export type StatusPinjam = "Dipinjam" | "Dikembalikan" | "Terlambat";
+/**
+ * Tahap pinjaman:
+ *   Menunggu Konfirmasi              → pengajuan mandiri anggota
+ *   Dipinjam                        → pinjaman berjalan
+ *   Menunggu Verifikasi Pengembalian → anggota sudah mengajukan kembali
+ *   Dikembalikan / Terlambat        → selesai (tepat waktu / melewati tempo)
+ */
+export type StatusPinjam =
+  | "Menunggu Konfirmasi"
+  | "Dipinjam"
+  | "Menunggu Verifikasi Pengembalian"
+  | "Dikembalikan"
+  | "Terlambat";
+
+/**
+ * Tahap yang belum selesai: salinan masih dipesan, di luar, atau sudah
+ * diajukan kembali tetapi belum diverifikasi. Dipakai untuk batas pinjaman,
+ * ketersediaan judul, dan daftar pinjaman aktif agar tidak ada tahap yang
+ * terlewat hanya karena dulu statusnya cuma "Dipinjam".
+ */
+export const STATUS_BELUM_SELESAI: readonly StatusPinjam[] = [
+  "Menunggu Konfirmasi",
+  "Dipinjam",
+  "Menunggu Verifikasi Pengembalian",
+];
+
+/** Tahap selesai; "Terlambat" berarti dikembalikan melewati jatuh tempo. */
+export const STATUS_SELESAI: readonly StatusPinjam[] = [
+  "Dikembalikan",
+  "Terlambat",
+];
+
+/** Metode penerimaan kas denda. */
+export type MetodeBayarDenda = "tunai" | "transfer" | "qris";
 
 /** Satu penerimaan pembayaran denda (bisa sebagian/cicilan). */
 export interface PembayaranDenda {
@@ -48,6 +97,16 @@ export interface PembayaranDenda {
   nominal: number; // rupiah
   catatan: string;
   dibuatPada: string; // ISO datetime
+  /** Kolom migrasi 202611290001; opsional agar data lama tetap terbaca. */
+  metode?: MetodeBayarDenda;
+  nomorKwitansi?: string | null;
+  /** Nomor referensi transfer/QRIS; null untuk tunai tanpa referensi. */
+  nomorReferensi?: string | null;
+  petugasNama?: string | null;
+  /** Akun penerima kas; dipakai untuk mencegah pembatalan kwitansi sendiri. */
+  diterimaOleh?: string | null;
+  dibatalkanPada?: string | null;
+  alasanBatal?: string | null;
 }
 
 export interface Peminjaman {

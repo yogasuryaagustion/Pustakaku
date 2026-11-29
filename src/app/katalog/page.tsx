@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 import { useLibrary, useHelper } from "@/lib/library-context";
@@ -18,10 +18,56 @@ import {
   tanggalPanjang,
 } from "@/components/ui";
 import { Pagination } from "@/components/pagination";
-import { InventarisBuku } from "@/components/inventaris-buku";
 import { AngkaHitung, NaikBertahap } from "@/components/gerak";
 
 import { useToast } from "@/components/toast";
+import { CetakLabel } from "@/components/cetak-label";
+import {
+  BadgeKondisi,
+  BadgeStatus,
+  NavigasiInventaris,
+  pesanGalat,
+} from "@/components/inventaris-ui";
+
+interface HasilImpor {
+  ditambahkan: number;
+  dilewati: number;
+  galat: Array<{ baris: number; pesan: string }>;
+  total_galat: number;
+}
+
+interface RingkasanJudul {
+  buku_id: string;
+  judul: string;
+  rak: string;
+  total_eksemplar: number;
+  tersedia: number;
+  dipinjam: number;
+  rusak: number;
+  hilang: number;
+  selisih: number;
+}
+
+interface RingkasanKatalog {
+  ringkasan: RingkasanJudul[];
+  total_judul: number;
+  total_eksemplar: number;
+  total_tersedia: number;
+  total_dipinjam: number;
+  total_rusak: number;
+  total_hilang: number;
+  perlu_diperbaiki: number;
+}
+
+interface SalinanDetail {
+  id: string;
+  buku_id: string;
+  nomor_inventaris: string;
+  status: string;
+  kondisi_fisik: string;
+  tanggal_pengadaan: string;
+  keterangan: string | null;
+}
 
 const KOSONG_FORM = {
   judul: "",
@@ -36,6 +82,28 @@ const KOSONG_FORM = {
   harga: "",
   gambar: "",
 };
+
+/** Inisial dua huruf dari judul untuk avatar tabel katalog. */
+function inisialJudul(judul: string): string {
+  return judul
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((kata) => kata[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+/** Kelompok isian formulir buku: label bagian kapital di atas isiannya. */
+function Bagian({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <p className="text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+        {label}
+      </p>
+      {children}
+    </section>
+  );
+}
 
 type HasilPencarianBuku = {
   googleBooksId: string;
@@ -117,28 +185,18 @@ function KatalogKonten() {
   const sistem = useSistem();
   const toast = useToast();
   const params = useSearchParams();
-  const router = useRouter();
 
   const bolehKelolaBuku = useBoleh("katalog.kelola");
   const bolehPinjam = useBoleh("katalog.pinjam");
-  const bolehDaftar = useBoleh("akun.daftar");
 
   const anggotaIdUser = sedangMasuk?.anggotaId;
 
+  // Tampilan katalog: kartu (grid) atau tabel ringkas.
+  const [tampilan, setTampilan] = useState<"grid" | "tabel">("grid");
   const [q, setQ] = useState(() => params.get("q") ?? "");
 
   // Halaman daftar buku; dikembalikan ke 1 setiap filter berubah.
   const [halaman, setHalaman] = useState(1);
-  // Tab gabungan untuk staf: katalog judul atau ringkasan inventaris.
-  // URL (?tab=inventaris) adalah satu-satunya sumber kebenaran, sehingga tab
-  // tidak bisa berbeda dengan alamat halaman saat tautan dibuka, dimuat ulang,
-  // atau menu Katalog diklik dari tab inventaris. Anggota selalu melihat
-  // katalog karena tombol tabnya hanya dirender untuk pengelola.
-  const tab: "katalog" | "inventaris" =
-    bolehKelolaBuku && params.get("tab") === "inventaris"
-      ? "inventaris"
-      : "katalog";
-
   const [filterKategori, setFilterKategori] = useState<string>(() => {
     const kategori = params.get("kategori");
 
@@ -153,7 +211,20 @@ function KatalogKonten() {
 
   const [openForm, setOpenForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  // Tab formulir: metadata buku atau salinan fisiknya.
+  const [tabForm, setTabForm] = useState<"data" | "eksemplar">("data");
   const [form, setForm] = useState({ ...KOSONG_FORM });
+
+  // Detail salinan awal ikut di form judul — satu kali isi, tidak perlu buka
+  // form tambah eksemplar lagi setelah judul tersimpan.
+  const [kondisiSalinan, setKondisiSalinan] = useState<
+    "layak" | "rusak_ringan" | "rusak_beda" | "hilang"
+  >("layak");
+  const [tanggalSalinan, setTanggalSalinan] = useState(() =>
+    new Date().toISOString().slice(0, 10),
+  );
+  const [keteranganSalinan, setKeteranganSalinan] = useState("");
+  const [nomorSalinan, setNomorSalinan] = useState("");
 
   // Pencarian metadata buku dari Google Books dan Open Library.
   const [kataKunciBuku, setKataKunciBuku] = useState("");
@@ -164,6 +235,28 @@ function KatalogKonten() {
   const [pesanPencarianBuku, setPesanPencarianBuku] = useState("");
 
   const [detailTarget, setDetailTarget] = useState<Buku | null>(null);
+  // Salinan fisik tiap judul, tampil di kartu katalog dan Detail Buku.
+  const [petaSalinan, setPetaSalinan] = useState<Map<string, SalinanDetail[]>>(
+    new Map(),
+  );
+  const [memuatSalinan, setMemuatSalinan] = useState(false);
+  const [segarSalinan, setSegarSalinan] = useState(0);
+
+  // Ringkasan inventaris untuk kartu statistik di atas katalog.
+  const [ringkasanKatalog, setRingkasanKatalog] =
+    useState<RingkasanKatalog | null>(null);
+
+  // Impor CSV massal dan perbaikan selisih stok, dibuka dari kepala halaman.
+  const [imporBuka, setImporBuka] = useState(false);
+  const [csvTeks, setCsvTeks] = useState("");
+  const [namaBerkas, setNamaBerkas] = useState("");
+  const [mengimpor, setMengimpor] = useState(false);
+  const [galatImpor, setGalatImpor] = useState("");
+  const [hasilImpor, setHasilImpor] = useState<HasilImpor | null>(null);
+  const [memperbaiki, setMemperbaiki] = useState(false);
+  const [labelTerbuka, setLabelTerbuka] = useState(false);
+  // Penanda judul yang sedang ditambah salinannya dari kartu.
+  const [menambahSalinan, setMenambahSalinan] = useState<string | null>(null);
 
   const [hapusTarget, setHapusTarget] = useState<Buku | null>(null);
   const [pinjamTarget, setPinjamTarget] = useState<Buku | null>(null);
@@ -228,19 +321,198 @@ function KatalogKonten() {
     return tanggal.toISOString().slice(0, 10);
   }, [tanggalPinjam, sistem.lamaPinjam]);
 
-  function pilihTab(id: "katalog" | "inventaris") {
-    // Cukup ganti query: tab dibaca dari URL, jadi tidak ada state tab
-    // terpisah yang bisa tertinggal dari alamat halaman.
-    const query = new URLSearchParams(params.toString());
-    if (id === "inventaris") {
-      query.set("tab", "inventaris");
-    } else {
-      query.delete("tab");
+  // Tautan lama (#alat-opname) digulirkan ke bagiannya setelah isi terpasang.
+  useEffect(() => {
+    if (!siap) return;
+    const id = window.location.hash.replace("#", "");
+    if (!id) return;
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    // Data inventaris dimuat bertahap dan menggeser posisi bagian, jadi gulir
+    // diulang beberapa kali sampai tata letak stabil.
+    let percobaan = 0;
+    let timer = 0;
+
+    const gulir = () => {
+      const target = document.getElementById(id);
+      target?.scrollIntoView({
+        behavior: percobaan === 0 ? "smooth" : "auto",
+        block: "start",
+      });
+
+      percobaan += 1;
+      if (percobaan < 4) {
+        timer = window.setTimeout(gulir, 800);
+      }
+    };
+
+    timer = window.setTimeout(gulir, 500);
+
+      return () => window.clearTimeout(timer);
+  }, [siap]);
+
+  // Inventaris per judul dimuat sekali untuk seluruh katalog.
+  useEffect(() => {
+    if (!bolehKelolaBuku) {
+      setPetaSalinan(new Map());
+      return;
     }
 
-    const s = query.toString();
-    router.replace(s ? `/katalog?${s}` : "/katalog", { scroll: false });
-  }
+    let batal = false;
+    setMemuatSalinan(true);
+
+    apiFetch<{ eksemplar: SalinanDetail[] }>("/api/eksemplar")
+      .then((res) => {
+        if (batal) return;
+        const peta = new Map<string, SalinanDetail[]>();
+        for (const e of Array.isArray(res.eksemplar) ? res.eksemplar : []) {
+          const daftar = peta.get(e.buku_id) ?? [];
+          daftar.push(e);
+          peta.set(e.buku_id, daftar);
+        }
+        setPetaSalinan(peta);
+      })
+      .catch(() => {
+        if (!batal) setPetaSalinan(new Map());
+      })
+      .finally(() => {
+        if (!batal) setMemuatSalinan(false);
+      });
+
+    return () => {
+      batal = true;
+    };
+  }, [bolehKelolaBuku, segarSalinan]);
+
+  const salinanDetail = detailTarget
+    ? (petaSalinan.get(detailTarget.id) ?? [])
+    : [];
+
+  // Salinan judul yang sedang diedit, ditampilkan di tab "Eksemplar".
+  const bukuEdit = editId ? (buku.find((b) => b.id === editId) ?? null) : null;
+  const salinanEdit = editId ? (petaSalinan.get(editId) ?? []) : [];
+
+  // Angka ringkasan salinan fisik: total, komposisi status, dan judul yang
+  // butuh perhatian (selisih stok, rusak, atau belum punya rak).
+  const daftarJudul = ringkasanKatalog?.ringkasan ?? [];
+  const ringkasanPerBuku = new Map(
+    daftarJudul.map((r) => [r.buku_id, r]),
+  );
+  const totalSalinan = ringkasanKatalog?.total_eksemplar ?? 0;
+  const jumlahTersedia = ringkasanKatalog?.total_tersedia ?? 0;
+  const jumlahDipinjam = ringkasanKatalog?.total_dipinjam ?? 0;
+  const jumlahBermasalah =
+    (ringkasanKatalog?.total_rusak ?? 0) + (ringkasanKatalog?.total_hilang ?? 0);
+  const judulSelisih = ringkasanKatalog?.perlu_diperbaiki ?? 0;
+  const judulRusak = daftarJudul.filter((r) => Number(r.rusak) > 0).length;
+  const judulTanpaRak = daftarJudul.filter((r) => !r.rak?.trim()).length;
+  const judulPerhatian = daftarJudul.filter(
+    (r) =>
+      Number(r.selisih) !== 0 ||
+      Number(r.rusak) > 0 ||
+      !r.rak?.trim(),
+  ).length;
+  const persen = (n: number) =>
+    totalSalinan > 0 ? `${(n / totalSalinan) * 100}%` : "0%";
+
+  const bukaImpor = () => {
+    setCsvTeks("");
+    setNamaBerkas("");
+    setGalatImpor("");
+    setHasilImpor(null);
+    setImporBuka(true);
+  };
+
+  const pilihBerkas = async (berkas: File | null | undefined) => {
+    if (!berkas) return;
+    setGalatImpor("");
+    setHasilImpor(null);
+    try {
+      setCsvTeks(await berkas.text());
+      setNamaBerkas(berkas.name);
+    } catch {
+      setGalatImpor("Berkas tidak bisa dibaca.");
+    }
+  };
+
+  const jalankanImpor = async () => {
+    if (!csvTeks.trim()) {
+      setGalatImpor("Pilih berkas CSV terlebih dahulu.");
+      return;
+    }
+
+    setMengimpor(true);
+    setGalatImpor("");
+    try {
+      const res = await apiFetch<HasilImpor>("/api/eksemplar/impor", {
+        method: "POST",
+        body: { csv: csvTeks },
+      });
+      setHasilImpor(res);
+      setSegarSalinan((s) => s + 1);
+      if (res.ditambahkan > 0) {
+        toast.sukses(`${res.ditambahkan} eksemplar berhasil diimpor.`);
+      } else {
+        toast.info("Tidak ada eksemplar baru yang ditambahkan.");
+      }
+    } catch (e) {
+      setGalatImpor(pesanGalat(e));
+    } finally {
+      setMengimpor(false);
+    }
+  };
+
+  const perbaikiSelisih = async () => {
+    const banyak = ringkasanKatalog?.perlu_diperbaiki ?? 0;
+
+    if (banyak > 0) {
+      const yakin = window.confirm(
+        `Perbaiki ${banyak} judul? Salinan yang ditandai hilang akan dihapus dari koleksi ` +
+          "agar stok katalog sama dengan barang yang benar-benar ada. Tindakan ini tercatat di riwayat.",
+      );
+      if (!yakin) return;
+    }
+
+    setMemperbaiki(true);
+    try {
+      const res = await apiFetch<{ diperbaiki: number }>(
+        "/api/eksemplar/rekonsiliasi",
+        { method: "POST" },
+      );
+      toast.sukses(
+        res.diperbaiki > 0
+          ? `${res.diperbaiki} salinan hilang ditulis habis; stok disamakan.`
+          : "Tidak ada salinan hilang — stok sudah sesuai.",
+      );
+      setSegarSalinan((s) => s + 1);
+    } catch (e) {
+      toast.gagal(pesanGalat(e));
+    } finally {
+      setMemperbaiki(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!bolehKelolaBuku) {
+      setRingkasanKatalog(null);
+      return;
+    }
+
+    let batal = false;
+
+    apiFetch<RingkasanKatalog>("/api/eksemplar/rekonsiliasi")
+      .then((res) => {
+        if (!batal) setRingkasanKatalog(res);
+      })
+      .catch(() => {
+        if (!batal) setRingkasanKatalog(null);
+      });
+
+    return () => {
+      batal = true;
+    };
+  }, [bolehKelolaBuku, segarSalinan]);
 
   function resetFilter() {
     setQ("");
@@ -251,11 +523,27 @@ function KatalogKonten() {
 
   function bukaTambah() {
     setEditId(null);
+    setTabForm("data");
     setForm({ ...KOSONG_FORM });
+    setKondisiSalinan("layak");
+    setTanggalSalinan(new Date().toISOString().slice(0, 10));
+    setKeteranganSalinan("");
+    setNomorSalinan("");
     setKataKunciBuku("");
     setHasilPencarianBuku([]);
     setPesanPencarianBuku("");
     setOpenForm(true);
+  }
+
+  // Stepper stok: nilai tetap string karena formulir menyimpan isian apa
+  // adanya; batas bawah 0 supaya stok tidak pernah negatif.
+  function ubahStok(delta: number) {
+    const sekarang = Number.parseInt(form.stok || "0", 10);
+    const baru = Math.max(
+      0,
+      (Number.isNaN(sekarang) ? 0 : sekarang) + delta,
+    );
+    setForm({ ...form, stok: String(baru) });
   }
 
   async function cariDataBuku() {
@@ -364,6 +652,7 @@ function KatalogKonten() {
 
   function bukaEdit(item: Buku) {
     setEditId(item.id);
+    setTabForm("data");
 
     setKataKunciBuku("");
     setHasilPencarianBuku([]);
@@ -397,7 +686,6 @@ function KatalogKonten() {
       isbn: form.isbn.trim(),
       kategori: form.kategori,
       rak: form.rak.trim(),
-      stok: Math.max(0, Number(form.stok) || 0),
       deskripsi: form.deskripsi.trim(),
       harga: Math.max(0, Number(form.harga) || 0),
       gambar: form.gambar.trim() || null,
@@ -408,22 +696,51 @@ function KatalogKonten() {
       return;
     }
 
+    // Stok tidak pernah dikirim dari formulir: saat menambah judul, jumlah
+    // salinan yang membuat eksemplar sekaligus; saat mengubah judul, stok
+    // dibiarkan mengikuti salinan yang sudah ada (trigger database).
     const hasilSimpan = editId
       ? await ubahBuku(editId, data)
-      : await tambahBuku(data);
+      : await tambahBuku(
+          { ...data, stok: 0 },
+          Math.max(0, Number(form.stok) || 0),
+          {
+            kondisi: kondisiSalinan,
+            tanggal: tanggalSalinan || undefined,
+            keterangan: keteranganSalinan.trim() || undefined,
+            nomor: nomorSalinan.trim() || undefined,
+          },
+        );
 
     if (!hasilSimpan.ok) {
       toast.gagal(hasilSimpan.pesan);
       return;
     }
 
-    toast.sukses(
-      editId
-        ? `Buku "${data.judul}" berhasil diperbarui.`
-        : `Buku "${data.judul}" berhasil ditambahkan.`,
-    );
+    toast.sukses(hasilSimpan.pesan);
 
     setOpenForm(false);
+  }
+
+  /** Tambah satu salinan fisik langsung dari kartu judul. */
+  async function tambahSalinan(item: Buku) {
+    setMenambahSalinan(item.id);
+
+    try {
+      await apiFetch("/api/eksemplar", {
+        method: "POST",
+        body: { buku_id: item.id, jumlah: 1 },
+      });
+      toast.sukses(`1 salinan “${item.judul}” ditambahkan.`);
+      muatUlang(["buku"]);
+      setSegarSalinan((s) => s + 1);
+    } catch (error) {
+      toast.gagal(
+        error instanceof Error ? error.message : "Gagal menambah salinan.",
+      );
+    } finally {
+      setMenambahSalinan(null);
+    }
   }
 
   async function konfirmasiPinjam() {
@@ -464,22 +781,49 @@ function KatalogKonten() {
           <span className="inline-flex rounded-[6px] bg-[var(--nada-teal-bg)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--brand-ink)]">
             Koleksi perpustakaan
           </span>
-          <h1 className="pk-h1 mt-3">Katalog &amp; Inventaris</h1>
+          <h1 className="pk-h1 mt-3">
+            {bolehKelolaBuku ? "Manajemen Buku" : "Katalog Buku"}
+          </h1>
           <p className="pk-lead">
-            Kelola dan jelajahi koleksi buku fisik maupun e-book yang terdaftar
-            dalam inventaris perpustakaan.
+            {bolehKelolaBuku
+              ? "Kelola judul, stok, dan salinan fisik koleksi perpustakaan dalam satu tempat."
+              : "Jelajahi koleksi buku yang tersedia di perpustakaan."}
           </p>
         </div>
 
+        {/* Satu halaman untuk judul dan salinannya. Alat inventaris yang lebih
+            rinci (label, hitung fisik, riwayat) tetap bisa dibuka dari sini. */}
         {bolehKelolaBuku && sedangMasuk && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setLabelTerbuka(true)}
+              className="pil-putih inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
+            >
+              Cetak Label
+            </button>
+            <button
+              type="button"
+              onClick={bukaImpor}
+              className="pil-putih inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
+            >
+              Impor CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => void perbaikiSelisih()}
+              disabled={memperbaiki}
+              className="pil-putih inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)] disabled:opacity-50"
+            >
+              {memperbaiki ? "Memperbaiki…" : "Perbaiki Selisih"}
+            </button>
             <button
               type="button"
               onClick={() => {
                 setBukaArsip(true);
                 void muatArsip();
               }}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-4 py-2.5 text-[13px] font-bold text-[var(--foreground)] transition hover:-translate-y-0.5 hover:text-[var(--brand-ink)] focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
+              className="pil-putih inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
             >
               <Ikon d={IKON.arsip} size={17} />
               Buku Diarsipkan
@@ -487,7 +831,7 @@ function KatalogKonten() {
             <button
               type="button"
               onClick={bukaTambah}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--brand-solid)] px-5 py-2.5 text-[13px] font-bold text-white shadow-[0_12px_22px_-14px_rgba(31,154,100,0.75)] transition hover:-translate-y-0.5 hover:bg-[var(--brand-solid-hover)] focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
+              className="pil-utama inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[14.5px] transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)] sm:w-auto"
             >
               <Ikon d={IKON.tambah} size={17} />
               Tambah Judul Baru
@@ -496,37 +840,117 @@ function KatalogKonten() {
         )}
       </div>
 
-      {/* Tab gabungan Katalog & Inventaris — hanya untuk staf yang berhak
-          mengelola katalog. Anggota tetap memakai halaman katalog biasa. */}
-      {bolehKelolaBuku && (
-        <div className="inline-flex items-center gap-1 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-1">
-          {[
-            { id: "katalog" as const, label: "Katalog Buku" },
-            { id: "inventaris" as const, label: "Inventaris" },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => pilihTab(t.id)}
-              aria-current={tab === t.id ? "page" : undefined}
-              className={`rounded-full px-4 py-[7px] text-[13px] font-semibold transition ${
-                tab === t.id
-                  ? "bg-[var(--surface)] text-[var(--foreground)] shadow-[0_2px_8px_rgba(14,42,32,0.12)] ring-1 ring-[var(--kaca-garis)]"
-                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      {bolehKelolaBuku && sedangMasuk && (
+        <section
+          aria-label="Ringkasan salinan fisik"
+          className="card card-raised p-5"
+        >
+          <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+            {/* Total salinan dan komposisi statusnya. */}
+            <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+              <div className="shrink-0">
+                <p className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[var(--muted)]">
+                  Salinan Fisik
+                </p>
+                <p className="mt-1.5 text-[34px] font-extrabold leading-none tracking-[-0.03em]">
+                  {ringkasanKatalog ? totalSalinan : "—"}
+                </p>
+                <p className="mt-1.5 text-[12px] text-[var(--muted)]">
+                  di {ringkasanKatalog ? ringkasanKatalog.total_judul : "—"}{" "}
+                  judul
+                </p>
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div
+                  role="img"
+                  aria-label={`Komposisi salinan: ${jumlahTersedia} tersedia, ${jumlahDipinjam} dipinjam, ${jumlahBermasalah} rusak atau hilang`}
+                  className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--fill)]"
+                >
+                  {jumlahTersedia > 0 && (
+                    <div
+                      className="h-full bg-[linear-gradient(90deg,#34c78a,#12a06a)]"
+                      style={{ width: persen(jumlahTersedia) }}
+                    />
+                  )}
+                  {jumlahDipinjam > 0 && (
+                    <div
+                      className="h-full bg-[#f5a623]"
+                      style={{ width: persen(jumlahDipinjam) }}
+                    />
+                  )}
+                  {jumlahBermasalah > 0 && (
+                    <div
+                      className="h-full bg-[#ef4d7a]"
+                      style={{ width: persen(jumlahBermasalah) }}
+                    />
+                  )}
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[12px] text-[var(--muted)]">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#22b07d]" />
+                    Tersedia
+                    <b className="font-extrabold text-[var(--foreground)]">
+                      {jumlahTersedia}
+                    </b>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[12px] text-[var(--muted)]">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#e8a317]" />
+                    Dipinjam
+                    <b className="font-extrabold text-[var(--foreground)]">
+                      {jumlahDipinjam}
+                    </b>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[12px] text-[var(--muted)]">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#e8467c]" />
+                    Rusak/hilang
+                    <b className="font-extrabold text-[var(--foreground)]">
+                      {jumlahBermasalah}
+                    </b>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Peringatan judul yang perlu ditindaklanjuti. */}
+            <div className="flex items-center gap-3 rounded-2xl bg-[var(--nada-amber-bg)] px-4 py-3 xl:min-w-[270px]">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--nada-amber-ink)] text-white">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                </svg>
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] leading-tight text-[var(--nada-amber-ink)]">
+                  <b className="text-[19px] font-extrabold">
+                    {judulPerhatian}
+                  </b>{" "}
+                  judul perlu perhatian
+                </p>
+                <p className="mt-1 text-[11px] leading-tight text-[var(--nada-amber-ink)] opacity-80">
+                  {judulSelisih} selisih · {judulRusak} rusak · {judulTanpaRak}{" "}
+                  tanpa rak
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
       )}
 
-      {tab === "katalog" || !bolehKelolaBuku ? (
-        <>
-          {/* PENCARIAN DAN FILTER */}
-      <section className="rounded-[18px] border border-[var(--kaca-garis)] bg-[var(--surface)] p-3 shadow-[0_18px_40px_-34px_rgba(14,42,32,0.55)] sm:p-4">
+      {/* PENCARIAN DAN FILTER — langsung di atas latar, tanpa kartu putih. */}
+      <section className="flex flex-col">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-          <label className="flex min-h-[46px] min-w-0 flex-1 items-center gap-3 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 transition focus-within:border-[var(--brand-solid)] focus-within:ring-4 focus-within:ring-[var(--brand-soft)]">
+          <label className="pil-putih flex min-h-[46px] min-w-0 flex-1 items-center gap-3 rounded-full px-4 transition focus-within:ring-4 focus-within:ring-[var(--brand-soft)]">
             <span className="shrink-0 text-[var(--muted)]">
               <Ikon d={IKON.cari} size={19} />
             </span>
@@ -565,21 +989,21 @@ function KatalogKonten() {
                   e.target.value as "Semua" | "Tersedia" | "Habis",
                 );
               }}
-              className="min-h-[46px] w-full appearance-none rounded-full border border-[var(--brand-light)] bg-[var(--surface)] px-5 pr-10 text-[13px] font-semibold outline-none transition focus:border-[var(--brand-solid)] focus:ring-4 focus:ring-[var(--brand-soft)] sm:w-[190px]"
+              className="pil-putih min-h-[46px] w-full appearance-none rounded-full px-4 pr-10 text-[13px] outline-none transition focus:ring-4 focus:ring-[var(--brand-soft)] sm:w-[190px]"
             >
               <option value="Semua">Semua stok</option>
               <option value="Tersedia">Tersedia</option>
               <option value="Habis">Stok habis</option>
             </select>
-            <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-xs text-[var(--muted)]">
+            <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[11px] text-[var(--text-secondary)]">
               ▼
             </span>
           </label>
         </div>
 
-        <div className="mt-3 flex flex-col gap-3 border-t border-[var(--kaca-garis)] pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs font-semibold text-[var(--muted)]">
+            <span className="mr-1.5 text-[12.5px] font-semibold text-[var(--text-secondary)]">
               Kategori
             </span>
 
@@ -594,10 +1018,10 @@ function KatalogKonten() {
                     setFilterKategori(kategori);
                     setHalaman(1);
                   }}
-                  className={`rounded-full px-4 py-2 text-[12px] font-semibold transition ${
+                  className={`rounded-full px-4 py-2 text-[12.5px] font-bold transition ${
                     aktif
-                      ? "bg-[var(--brand-solid)] text-white shadow-sm"
-                      : "border border-[var(--kaca-garis)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--brand-light)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-ink)]"
+                      ? "bg-[linear-gradient(180deg,#34c78a,#1f9d68)] text-white shadow-[0_8px_16px_-10px_rgba(31,154,100,0.95)]"
+                      : "pil-putih text-[var(--foreground)] hover:text-[var(--brand-ink)]"
                   }`}
                 >
                   {kategori}
@@ -617,7 +1041,7 @@ function KatalogKonten() {
       </section>
 
       {/* JUDUL HASIL */}
-      <section>
+      <section id="katalog" className="scroll-mt-24">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-[19px] font-extrabold tracking-tight text-[var(--foreground)]">
@@ -637,9 +1061,71 @@ function KatalogKonten() {
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-full bg-[var(--nada-green-bg)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--nada-green-ink)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Katalog aktif
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Tampilan katalog"
+              className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-soft)] p-1"
+            >
+              <button
+                type="button"
+                aria-pressed={tampilan === "grid"}
+                onClick={() => setTampilan("grid")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition ${
+                  tampilan === "grid"
+                    ? "bg-[var(--surface)] text-[var(--brand-ink)] shadow-[0_2px_6px_-2px_rgba(14,42,32,0.25)]"
+                    : "text-[var(--muted)] hover:text-[var(--brand-ink)]"
+                }`}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                </svg>
+                Grid
+              </button>
+              <button
+                type="button"
+                aria-pressed={tampilan === "tabel"}
+                onClick={() => setTampilan("tabel")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition ${
+                  tampilan === "tabel"
+                    ? "bg-[var(--surface)] text-[var(--brand-ink)] shadow-[0_2px_6px_-2px_rgba(14,42,32,0.25)]"
+                    : "text-[var(--muted)] hover:text-[var(--brand-ink)]"
+                }`}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+                </svg>
+                Tabel
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 rounded-full bg-[var(--nada-green-bg)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--nada-green-ink)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              Katalog aktif
+            </div>
           </div>
         </div>
 
@@ -665,7 +1151,7 @@ function KatalogKonten() {
               Tampilkan Semua Buku
             </button>
           </div>
-        ) : (
+        ) : tampilan === "grid" ? (
           <NaikBertahap className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {hasilHalaman.map((item) => {
               const stok = Math.max(0, Number(stokTersedia(item.id)) || 0);
@@ -674,15 +1160,15 @@ function KatalogKonten() {
               return (
                 <article
                   key={item.id}
-                  className="group flex h-full min-w-0 flex-col rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] p-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)] transition duration-[var(--durasi-cepat)] hover:-translate-y-0.5 hover:border-[var(--brand-light)] hover:shadow-[0_18px_32px_-26px_rgba(14,42,32,0.6)]"
+                  className="group flex h-full min-w-0 flex-col rounded-[18px] border border-[var(--kaca-garis)] bg-[var(--surface)] p-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)] transition duration-[var(--durasi-cepat)] hover:-translate-y-0.5 hover:border-[var(--brand-light)] hover:shadow-[0_18px_32px_-26px_rgba(14,42,32,0.6)]"
                 >
-                  {/* SAMPUL + INFORMASI — mini cover di kiri seperti referensi. */}
+                  {/* SAMPUL + INFORMASI — sampul tegak di kiri, teks di kanan. */}
                   <div className="flex min-w-0 gap-3">
                     <button
                       type="button"
                       onClick={() => setDetailTarget(item)}
                       aria-label={`Lihat detail buku ${item.judul}`}
-                      className="w-[62px] shrink-0 self-start overflow-hidden rounded-[7px] bg-[var(--surface-soft)] shadow-[0_10px_16px_-12px_rgba(14,42,32,0.6)] ring-1 ring-[var(--kaca-garis)] transition focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
+                      className="w-[70px] shrink-0 self-start overflow-hidden rounded-[10px] bg-[var(--surface-soft)] shadow-[0_10px_16px_-12px_rgba(14,42,32,0.6)] ring-1 ring-[var(--kaca-garis)] transition focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
                     >
                       <span className="block aspect-[3/4] w-full transition duration-300 group-hover:scale-[1.03]">
                         <SampulBuku
@@ -694,19 +1180,19 @@ function KatalogKonten() {
                     </button>
 
                     <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="w-fit max-w-full truncate rounded-[5px] bg-[var(--nada-teal-bg)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-[var(--brand-ink)]">
+                      <span className="w-fit max-w-full truncate rounded-full bg-[var(--nada-green-bg)] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--nada-green-ink)]">
                         {item.kategori || "Umum"}
                       </span>
 
                       <h3
-                        className="mt-1.5 line-clamp-2 text-[14px] font-bold leading-[1.3] tracking-tight text-[var(--foreground)] transition group-hover:text-[var(--brand-ink)]"
+                        className="mt-1.5 line-clamp-2 text-[14.5px] font-bold leading-[1.25] tracking-tight text-[var(--foreground)] transition group-hover:text-[var(--brand-ink)]"
                         title={item.judul}
                       >
                         {item.judul}
                       </h3>
 
                       <p
-                        className="mt-1 truncate text-[11.5px] text-[var(--muted)]"
+                        className="mt-1.5 truncate text-[11.5px] text-[var(--muted)]"
                         title={item.penulis}
                       >
                         {item.penulis || "Penulis tidak diketahui"}
@@ -720,31 +1206,63 @@ function KatalogKonten() {
                     </div>
                   </div>
 
-                  {/* STOK */}
-                  <div className="mt-3 border-t border-[var(--kaca-garis)] pt-2.5">
+                  {/* STOK — satu strip memanjang: status di kiri, total di kanan. */}
+                  <div className="mt-auto flex items-center justify-between gap-2 rounded-[12px] bg-[var(--surface-soft)] px-2.5 py-2">
                     <span
-                      className={`inline-flex rounded-[6px] px-2 py-0.5 text-[10.5px] font-semibold ${
+                      className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-bold ${
                         tersedia
                           ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
-                          : "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]"
+                          : "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]"
                       }`}
                     >
-                      {tersedia ? `${angka(stok)} tersedia` : "Stok habis"}
+                      {tersedia ? `${angka(stok)} tersedia` : "0 tersedia"}
                     </span>
 
-                    <p className="mt-1.5 text-[11px] text-[var(--muted)]">
-                      {tersedia
-                        ? `Total ${angka(item.stok)} eksemplar`
-                        : "Tidak ada stok tersedia"}
-                    </p>
+                    <span className="truncate text-[10.5px] text-[var(--muted)]">
+                      Total {angka(item.stok)} eksemplar
+                    </span>
                   </div>
 
-                  {/* AKSI */}
-                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  {/* INVENTARIS RINGKAS — nomor salinan tampil di kartu. */}
+                  {bolehKelolaBuku && (
+                    <button
+                      type="button"
+                      onClick={() => setDetailTarget(item)}
+                      className="mt-2 flex w-full flex-wrap items-center gap-1.5 text-left text-[10.5px] text-[var(--muted)] transition hover:text-[var(--brand-ink)]"
+                      aria-label={`Lihat salinan fisik ${item.judul}`}
+                    >
+                      <span className="font-extrabold uppercase tracking-[0.08em]">
+                        Inventaris
+                      </span>
+                      {(petaSalinan.get(item.id) ?? []).length === 0 ? (
+                        <span>belum ada salinan</span>
+                      ) : (
+                        <>
+                          <span className="font-mono font-semibold text-[var(--foreground)]">
+                            {(petaSalinan.get(item.id) ?? [])
+                              .slice(0, 2)
+                              .map((s) => s.nomor_inventaris)
+                              .join(", ")}
+                          </span>
+                          {(petaSalinan.get(item.id) ?? []).length > 2 && (
+                            <span>
+                              +{(petaSalinan.get(item.id) ?? []).length - 2}
+                            </span>
+                          )}
+                          <span>
+                            · {(petaSalinan.get(item.id) ?? []).length} salinan
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
+                  {/* AKSI — Detail lebar, lalu edit & hapus berbentuk ikon bulat. */}
+                  <div className="mt-2.5 flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setDetailTarget(item)}
-                        className="inline-flex items-center gap-1 rounded-full border border-[var(--kaca-garis)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--foreground)] transition hover:border-[var(--brand-light)] hover:text-[var(--brand-ink)]"
+                        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-[var(--kaca-garis)] text-[12.5px] font-semibold text-[var(--foreground)] transition hover:border-[var(--brand-light)] hover:text-[var(--brand-ink)]"
                         aria-label={`Lihat detail buku ${item.judul}`}
                       >
                         Detail
@@ -752,15 +1270,26 @@ function KatalogKonten() {
                       </button>
 
                       {sedangMasuk && bolehKelolaBuku && (
-                        <div className="ml-auto flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void tambahSalinan(item)}
+                            disabled={menambahSalinan === item.id}
+                            title="Tambah satu salinan dengan nomor inventaris otomatis"
+                            aria-label={`Tambah salinan ${item.judul}`}
+                            className="inline-flex h-9 items-center justify-center rounded-full border border-[var(--kaca-garis)] px-3 text-[12px] font-semibold text-[var(--brand-ink)] transition hover:border-[var(--brand-light)] disabled:opacity-50"
+                          >
+                            {menambahSalinan === item.id ? "…" : "+ Salinan"}
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => bukaEdit(item)}
                             title="Edit buku"
                             aria-label={`Edit ${item.judul}`}
-                            className="grid h-7 w-7 place-items-center rounded-full bg-[var(--surface-soft)] text-[var(--muted)] transition hover:bg-[var(--brand-soft)] hover:text-[var(--brand-ink)]"
+                            className="grid h-9 w-9 place-items-center rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] text-[var(--muted)] transition hover:border-[var(--brand-light)] hover:text-[var(--brand-ink)]"
                           >
-                            <Ikon d={IKON.edit} size={13} />
+                            <Ikon d={IKON.edit} size={14} />
                           </button>
 
                           <button
@@ -768,9 +1297,9 @@ function KatalogKonten() {
                             onClick={() => setHapusTarget(item)}
                             title="Hapus buku"
                             aria-label={`Hapus ${item.judul}`}
-                            className="grid h-7 w-7 place-items-center rounded-full bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)] transition hover:brightness-95"
+                            className="grid h-9 w-9 place-items-center rounded-full bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)] transition hover:brightness-95"
                           >
-                            <Ikon d={IKON.hapus} size={13} />
+                            <Ikon d={IKON.hapus} size={14} />
                           </button>
                         </div>
                       )}
@@ -798,6 +1327,310 @@ function KatalogKonten() {
               );
             })}
           </NaikBertahap>
+        ) : (
+          <div className="overflow-x-auto rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+            <table className="w-full min-w-[980px] table-fixed border-collapse text-left">
+              <colgroup>
+                <col />
+                <col className="w-[112px]" />
+                <col className="w-[104px]" />
+                <col className="w-[134px]" />
+                <col className="w-[80px]" />
+                <col className="w-[152px]" />
+                <col className="w-[170px]" />
+              </colgroup>
+              <thead>
+                <tr className="border-b border-[var(--border)]">
+                  {[
+                    "Judul",
+                    "Kategori",
+                    "Rak",
+                    "Tersedia",
+                    "Dipinjam",
+                    "Status",
+                  ].map((judul) => (
+                    <th
+                      key={judul}
+                      className="px-3.5 py-2.5 text-[10px] font-extrabold uppercase tracking-[0.09em] text-[var(--muted)] first:pl-5"
+                    >
+                      {judul}
+                    </th>
+                  ))}
+                  <th className="py-2.5 pl-3.5 pr-4" />
+                </tr>
+              </thead>
+              <tbody>
+                {hasilHalaman.map((item, index) => {
+                  const info = ringkasanPerBuku.get(item.id);
+                  const stok = Math.max(
+                    0,
+                    Number(stokTersedia(item.id)) || 0,
+                  );
+                  const tersedia = stok > 0;
+                  const jumlahSalinan = (petaSalinan.get(item.id) ?? []).length;
+                  const totalFisik = info
+                    ? Number(info.total_eksemplar) || 0
+                    : jumlahSalinan || Number(item.stok) || 0;
+                  const tersediaN = info ? Number(info.tersedia) || 0 : stok;
+                  const dipinjamN = info ? Number(info.dipinjam) || 0 : 0;
+                  const rusakHilang = info
+                    ? (Number(info.rusak) || 0) + (Number(info.hilang) || 0)
+                    : 0;
+                  const selisih = info ? Number(info.selisih) || 0 : 0;
+                  const persenTersedia =
+                    totalFisik > 0
+                      ? Math.min(100, (tersediaN / totalFisik) * 100)
+                      : 0;
+
+                  const warnaAvatar = [
+                    "#4f46e5",
+                    "#f0a020",
+                    "#ef476f",
+                    "#1fbf8f",
+                    "#7c3aed",
+                    "#22a06b",
+                  ][(mulai + index) % 6];
+
+                  return (
+                    <tr
+                      key={item.id}
+                      className="border-b border-[var(--border)] transition last:border-0 hover:bg-[var(--surface-soft)]"
+                    >
+                      <td className="py-2.5 pl-5 pr-3.5">
+                        <button
+                          type="button"
+                          onClick={() => setDetailTarget(item)}
+                          aria-label={`Lihat detail buku ${item.judul}`}
+                          className="flex w-full items-center gap-3 text-left"
+                        >
+                          <span
+                            className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] text-[11.5px] font-bold text-white"
+                            style={{ backgroundColor: warnaAvatar }}
+                          >
+                            {inisialJudul(item.judul)}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-[12.5px] font-bold leading-snug text-[var(--foreground)]">
+                              {item.judul}
+                            </span>
+                            <span className="mt-0.5 block truncate text-[10.5px] text-[var(--muted)]">
+                              {item.penulis || "Penulis tidak diketahui"}
+                            </span>
+                          </span>
+                        </button>
+                      </td>
+
+                      <td className="truncate px-3.5 py-2.5 text-[12px] text-[var(--foreground)]">
+                        {item.kategori || "—"}
+                      </td>
+
+                      <td className="px-3.5 py-2.5">
+                        {item.rak ? (
+                          <span className="text-[12px] text-[var(--foreground)]">
+                            {item.rak}
+                          </span>
+                        ) : (
+                          <span className="inline-flex h-[22px] items-center rounded-full bg-[var(--nada-slate-bg)] px-2.5 text-[10.5px] font-semibold leading-none text-[var(--nada-slate-ink)]">
+                            Tanpa rak
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="px-3.5 py-2.5">
+                        <div className="w-[88px]">
+                          <p className="text-[12.5px] font-bold tabular-nums text-[var(--foreground)]">
+                            {tersediaN}{" "}
+                            <span className="font-semibold text-[var(--muted)]">
+                              / {totalFisik}
+                            </span>
+                          </p>
+                          <span className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-[var(--fill)]">
+                            <span
+                              className="block h-full rounded-full bg-[linear-gradient(90deg,#34c78a,#12a06a)]"
+                              style={{ width: `${persenTersedia}%` }}
+                            />
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="px-3.5 py-2.5 text-[12.5px] font-semibold tabular-nums text-[var(--foreground)]">
+                        {dipinjamN}
+                      </td>
+
+                      <td className="px-3.5 py-2.5">
+                        {totalFisik === 0 ? (
+                          <span className="inline-flex h-[22px] items-center rounded-full bg-[var(--nada-slate-bg)] px-2.5 text-[10.5px] font-semibold leading-none text-[var(--nada-slate-ink)]">
+                            Belum ada eksemplar
+                          </span>
+                        ) : rusakHilang > 0 ? (
+                          <span className="inline-flex h-[22px] items-center rounded-full bg-[var(--nada-rose-bg)] px-2.5 text-[10.5px] font-semibold leading-none text-[var(--nada-rose-ink)]">
+                            {rusakHilang} rusak/hilang
+                          </span>
+                        ) : selisih !== 0 ? (
+                          <span className="inline-flex items-center gap-2">
+                            <span className="inline-flex h-[22px] items-center rounded-full bg-[var(--nada-amber-bg)] px-2.5 text-[10.5px] font-semibold leading-none text-[var(--nada-amber-ink)]">
+                              Selisih {selisih > 0 ? `+${selisih}` : selisih}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void perbaikiSelisih()}
+                              className="text-[11px] font-semibold text-[var(--brand-ink)] hover:underline"
+                            >
+                              Perbaiki
+                            </button>
+                          </span>
+                        ) : (
+                          <span className="inline-flex h-[22px] items-center rounded-full bg-[var(--nada-green-bg)] px-2.5 text-[10.5px] font-semibold leading-none text-[var(--nada-green-ink)]">
+                            Sesuai
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-2.5 pl-3.5 pr-4">
+                        <div className="flex items-center justify-end gap-2">
+                          {bolehKelolaBuku ? (
+                            <>
+                              <details className="group relative">
+                                <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--foreground)] transition hover:border-[var(--brand-light)] hover:text-[var(--brand-ink)] [&::-webkit-details-marker]:hidden">
+                                  Salinan
+                                  <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.4"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    aria-hidden
+                                    className="transition group-open:rotate-180"
+                                  >
+                                    <path d="m6 9 6 6 6-6" />
+                                  </svg>
+                                </summary>
+
+                                <div className="absolute right-0 top-full z-20 mt-1 w-44 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-[0_18px_40px_-24px_rgba(14,42,32,0.55)]">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.currentTarget
+                                        .closest("details")
+                                        ?.removeAttribute("open");
+                                      setDetailTarget(item);
+                                    }}
+                                    className="block w-full rounded-lg px-3 py-2 text-left text-[12px] font-medium text-[var(--foreground)] transition hover:bg-[var(--surface-soft)]"
+                                  >
+                                    Lihat salinan
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.currentTarget
+                                        .closest("details")
+                                        ?.removeAttribute("open");
+                                      void tambahSalinan(item);
+                                    }}
+                                    className="block w-full rounded-lg px-3 py-2 text-left text-[12px] font-medium text-[var(--foreground)] transition hover:bg-[var(--surface-soft)]"
+                                  >
+                                    Tambah salinan
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.currentTarget
+                                        .closest("details")
+                                        ?.removeAttribute("open");
+                                      setLabelTerbuka(true);
+                                    }}
+                                    className="block w-full rounded-lg px-3 py-2 text-left text-[12px] font-medium text-[var(--foreground)] transition hover:bg-[var(--surface-soft)]"
+                                  >
+                                    Cetak label
+                                  </button>
+                                </div>
+                              </details>
+
+                              <button
+                                type="button"
+                                onClick={() => bukaEdit(item)}
+                                aria-label={`Edit ${item.judul}`}
+                                title="Edit buku"
+                                className="grid h-8 w-8 place-items-center rounded-full border border-[var(--kaca-garis)] text-[var(--muted)] transition hover:border-[var(--brand-light)] hover:text-[var(--brand-ink)]"
+                              >
+                                <svg
+                                  width="14"
+                                  height="14"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="1.9"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden
+                                >
+                                  <path d="M12 20h9" />
+                                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                                </svg>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setHapusTarget(item)}
+                                aria-label={`Hapus ${item.judul}`}
+                                title="Hapus buku"
+                                className="grid h-8 w-8 place-items-center rounded-full bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)] transition hover:brightness-95"
+                              >
+                                <svg
+                                  width="14"
+                                  height="14"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="1.9"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden
+                                >
+                                  <path d="M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14 M10 11v6 M14 11v6" />
+                                </svg>
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setDetailTarget(item)}
+                                className="rounded-full border border-[var(--kaca-garis)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--foreground)] transition hover:border-[var(--brand-light)] hover:text-[var(--brand-ink)]"
+                              >
+                                Detail
+                              </button>
+
+                              {sedangMasuk &&
+                                anggotaIdUser &&
+                                bolehPinjam && (
+                                  <button
+                                    type="button"
+                                    disabled={!tersedia}
+                                    onClick={() => {
+                                      setPinjamTarget(item);
+                                      setTanggalPinjam(
+                                        new Date().toISOString().slice(0, 10),
+                                      );
+                                    }}
+                                    className="rounded-full bg-[var(--brand-solid)] px-3.5 py-1.5 text-[11.5px] font-bold text-white transition hover:bg-[var(--brand-solid-hover)] disabled:cursor-not-allowed disabled:bg-[var(--fill)] disabled:text-[var(--muted)]"
+                                  >
+                                    {tersedia ? "Pinjam" : "Habis"}
+                                  </button>
+                                )}
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
 
         <Pagination
@@ -812,47 +1645,6 @@ function KatalogKonten() {
           className="mt-6"
         />
       </section>
-        </>
-      ) : (
-        <InventarisBuku tertanam />
-      )}
-
-      {/* AJAKAN MASUK UNTUK PENGUNJUNG */}
-      {!sedangMasuk && (
-        <section className="flex flex-col gap-4 rounded-[22px] border border-[var(--kaca-garis)] bg-[linear-gradient(100deg,var(--brand-soft),var(--surface)_140%)] p-5 shadow-[var(--kaca-sorot)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="flex items-start gap-3">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--brand-solid)] text-white">
-              <Ikon d={IKON.bukuTerbuka} size={22} />
-            </div>
-
-            <div>
-              <h2 className="font-bold text-[var(--foreground)]">Ingin meminjam buku?</h2>
-              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
-                Masuk ke akun atau daftar sebagai anggota untuk mengajukan
-                peminjaman koleksi perpustakaan.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 gap-2">
-            <Link
-              href="/login"
-              className="inline-flex items-center justify-center rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-2.5 text-sm font-semibold text-[var(--foreground)] transition hover:-translate-y-0.5 hover:text-[var(--brand-ink)]"
-            >
-              Masuk
-            </Link>
-
-            {bolehDaftar && (
-              <Link
-                href="/register"
-                className="inline-flex items-center justify-center rounded-full bg-[var(--brand-solid)] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_12px_22px_-14px_rgba(31,154,100,0.75)] transition hover:-translate-y-0.5 hover:bg-[var(--brand-solid-hover)]"
-              >
-                Daftar
-              </Link>
-            )}
-          </div>
-        </section>
-      )}
 
       {/* FOOTER KATALOG */}
       <footer className="flex flex-col justify-between gap-2 border-t border-[var(--kaca-garis)] pt-4 text-xs text-[var(--muted)] sm:flex-row sm:items-center">
@@ -974,6 +1766,75 @@ function KatalogKonten() {
         </div>
       </div>
 
+      {/* SALINAN FISIK — inventaris judul ini tampil langsung di katalog. */}
+      {bolehKelolaBuku && (
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-[var(--foreground)]">
+              Salinan Fisik
+              {!memuatSalinan && ` (${salinanDetail.length})`}
+            </h3>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setLabelTerbuka(true)}
+              >
+                Cetak Label
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => void tambahSalinan(detailTarget)}
+                disabled={menambahSalinan === detailTarget.id}
+              >
+                {menambahSalinan === detailTarget.id
+                  ? "Menambah…"
+                  : "Tambah Salinan"}
+              </button>
+            </div>
+          </div>
+
+          {memuatSalinan ? (
+            <p className="py-2 text-sm text-[var(--muted)]">Memuat salinan…</p>
+          ) : salinanDetail.length === 0 ? (
+            <p className="py-2 text-sm text-[var(--muted)]">
+              Belum ada salinan fisik untuk judul ini. Tambahkan salinan agar
+              bisa dipinjam dan dilabeli.
+            </p>
+          ) : (
+            <div className="divide-y divide-[var(--border)]">
+              {salinanDetail.map((s) => (
+                <div
+                  key={s.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
+                      {s.nomor_inventaris}
+                    </span>
+                    <BadgeStatus status={s.status} />
+                    <BadgeKondisi kondisi={s.kondisi_fisik} />
+                  </div>
+
+                  <span className="text-xs text-[var(--muted)]">
+                    {tanggalPanjang(s.tanggal_pengadaan)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <Link
+            href="/inventaris/eksemplar"
+            className="mt-2 inline-block text-xs font-semibold text-[var(--brand-ink)] hover:underline"
+          >
+            Kelola salinan lengkap
+          </Link>
+        </div>
+      )}
+
       {/* DESKRIPSI */}
       <div>
         <h3 className="mb-1 text-sm font-bold text-[var(--foreground)]">
@@ -1028,40 +1889,158 @@ function KatalogKonten() {
         open={openForm}
         onClose={() => setOpenForm(false)}
         title={editId ? "Edit Buku" : "Tambah Judul Baru"}
-        width="max-w-2xl"
+        subtitle="Isi data buku. Kolom bertanda * wajib diisi."
+        width="max-w-[640px]"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              className="btn btn-ghost h-9 px-4 text-[12.5px]"
+              onClick={() => setOpenForm(false)}
+            >
+              Batal
+            </button>
+            {tabForm === "eksemplar" ? (
+              <button
+                type="button"
+                className="btn btn-primary h-9 px-4 text-[12.5px]"
+                onClick={() =>
+                  editId ? setOpenForm(false) : setTabForm("data")
+                }
+              >
+                {editId ? "Selesai" : "Isi Data Buku"}
+              </button>
+            ) : (
+              <button
+                type="submit"
+                form="form-buku"
+                className="btn btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-[12.5px]"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  aria-hidden
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                {editId ? "Simpan perubahan" : "Tambah Buku"}
+              </button>
+            )}
+          </div>
+        }
       >
-        <form
-          onSubmit={simpan}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {!editId && (
-            <details className="group rounded-xl border border-[var(--border)] bg-[var(--brand-soft)] p-3 sm:col-span-2 lg:col-span-3">
-              <summary className="flex cursor-pointer list-none items-start justify-between gap-3 [&::-webkit-details-marker]:hidden">
-                <div>
-                  <h3 className="text-sm font-bold text-[var(--foreground)]">
-                    Cari Data Buku Otomatis
-                  </h3>
-                  <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
-                    Cari berdasarkan judul atau ISBN. Data yang ditemukan dapat
-                    digunakan untuk mengisi formulir, termasuk URL sampul.
-                  </p>
-                </div>
+        <form id="form-buku" onSubmit={simpan} className="form-judul flex flex-col gap-3.5">
+          {/* Dua tab: metadata buku dan salinan fisiknya. Kedua panel tetap
+              terpasang (hanya disembunyikan) agar isian tidak hilang saat
+              petugas berpindah tab. */}
+          <div
+            role="tablist"
+            aria-label="Bagian formulir buku"
+            className="flex gap-1 rounded-full bg-[var(--fill)] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tabForm === "data"}
+              onClick={() => setTabForm("data")}
+              className={`flex-1 rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
+                tabForm === "data"
+                  ? "bg-[var(--card)] text-[var(--foreground)] shadow-[0_1px_2px_rgba(14,42,32,0.08)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--foreground)]"
+              }`}
+            >
+              Data buku
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tabForm === "eksemplar"}
+              onClick={() => setTabForm("eksemplar")}
+              className={`flex-1 rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
+                tabForm === "eksemplar"
+                  ? "bg-[var(--card)] text-[var(--foreground)] shadow-[0_1px_2px_rgba(14,42,32,0.08)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--foreground)]"
+              }`}
+            >
+              {editId ? `Eksemplar (${salinanEdit.length})` : "Eksemplar"}
+            </button>
+          </div>
 
-                <span className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-ink)] group-open:hidden">
-                  Buka
+          <div
+            role="tabpanel"
+            aria-label="Data buku"
+            className={
+              tabForm === "data" ? "flex flex-col gap-3.5" : "hidden"
+            }
+          >
+          {!editId && (
+            <details className="group rounded-2xl border border-[var(--border)] bg-[var(--brand-soft)] px-3.5 py-3">
+              <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--brand)_18%,transparent)] text-[var(--brand-ink)]">
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+                    <path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9L18 15z" />
+                  </svg>
                 </span>
-                <span className="hidden shrink-0 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-ink)] group-open:inline">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[12.5px] font-extrabold leading-[1.35] text-[var(--foreground)]">
+                    Isi otomatis dari judul atau ISBN
+                  </span>
+                  <span className="mt-0.5 block text-[11px] leading-[1.45] text-[var(--text-secondary)]">
+                    Data yang ditemukan bisa mengisi formulir, termasuk URL
+                    sampul.
+                  </span>
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-[11.5px] font-bold text-[var(--foreground)] shadow-[0_1px_2px_rgba(14,42,32,0.06)] group-open:hidden">
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    aria-hidden
+                  >
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M20 20l-3.5-3.5" />
+                  </svg>
+                  Cari data
+                </span>
+                <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-[11.5px] font-bold text-[var(--foreground)] group-open:inline-flex">
                   Tutup
                 </span>
               </summary>
 
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                {/* Enter di kolom ini mencari data, bukan mengirim formulir. */}
                 <input
                   className="input min-w-0 flex-1"
                   value={kataKunciBuku}
                   onChange={(e) => setKataKunciBuku(e.target.value)}
                   placeholder="Contoh: Hujan Tere Liye atau ISBN"
                   aria-label="Cari data buku dari sumber eksternal"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void cariDataBuku();
+                    }
+                  }}
                 />
                 <button
                   type="button"
@@ -1142,19 +2121,25 @@ function KatalogKonten() {
             </details>
           )}
 
-          <div className="sm:col-span-2 lg:col-span-3">
-            <label className="label">Judul Buku *</label>
-            <input
-              className="input"
-              value={form.judul}
-              onChange={(e) => setForm({ ...form, judul: e.target.value })}
-              placeholder="Masukkan judul buku"
-              required
-            />
-          </div>
+          <Bagian label="Informasi utama">
+            <div>
+              <label className="label" htmlFor="f-judul">
+                Judul buku *
+              </label>
+              <input
+                id="f-judul"
+                autoFocus
+                className="input"
+                value={form.judul}
+                onChange={(e) => setForm({ ...form, judul: e.target.value })}
+                placeholder="Contoh: Laskar Pelangi"
+                required
+              />
+            </div>
 
-          <div>
-            <label className="label">Penulis</label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="label">Penulis</label>
             <input
               className="input"
               value={form.penulis}
@@ -1174,7 +2159,7 @@ function KatalogKonten() {
           </div>
 
           <div>
-            <label className="label">Tahun Terbit</label>
+            <label className="label">Tahun terbit</label>
             <input
               className="input"
               type="number"
@@ -1183,9 +2168,13 @@ function KatalogKonten() {
               onChange={(e) => setForm({ ...form, tahun: e.target.value })}
             />
           </div>
+            </div>
+          </Bagian>
 
-          <div>
-            <label className="label">ISBN</label>
+          <Bagian label="Katalog">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="label">ISBN</label>
             <input
               className="input"
               value={form.isbn}
@@ -1215,7 +2204,7 @@ function KatalogKonten() {
           </div>
 
           <div>
-            <label className="label">Lokasi Rak</label>
+            <label className="label">Lokasi rak</label>
             <input
               className="input"
               value={form.rak}
@@ -1223,89 +2212,267 @@ function KatalogKonten() {
               placeholder="Contoh: A-1"
             />
           </div>
+            </div>
+          </Bagian>
 
-          <div>
-            <label className="label">Jumlah Stok</label>
-            <input
-              className="input"
-              type="number"
-              min="0"
-              value={form.stok}
-              onChange={(e) => setForm({ ...form, stok: e.target.value })}
-            />
-          </div>
-
-          <div>
-            <label className="label">Harga Buku (Rp)</label>
-            <input
-              className="input"
-              type="number"
-              min="0"
-              step="1000"
-              value={form.harga}
-              onChange={(e) => setForm({ ...form, harga: e.target.value })}
-              placeholder="Kosongkan bila belum diketahui"
-            />
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
+          <Bagian label="Harga buku">
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[12.5px] font-semibold text-[var(--text-secondary)]">
+                Rp
+              </span>
+              <input
+                className="input input-rp pl-9"
+                type="number"
+                min="0"
+                step="1000"
+                aria-label="Harga buku dalam rupiah"
+                value={form.harga}
+                onChange={(e) => setForm({ ...form, harga: e.target.value })}
+                placeholder="Opsional"
+              />
+            </div>
+            <p className="mt-1.5 text-[10.5px] leading-[1.5] text-[var(--text-muted)]">
               Dipakai sebagai denda penggantian bila salinan dinyatakan hilang
               saat pengembalian.
             </p>
-          </div>
+          </Bagian>
 
-          <div className="sm:col-span-2 lg:col-span-2">
-            <label className="label">Deskripsi Buku</label>
-            <textarea
-              className="input"
-              rows={2}
-              value={form.deskripsi}
-              onChange={(e) => setForm({ ...form, deskripsi: e.target.value })}
-              placeholder="Deskripsi singkat tentang buku"
-            />
-          </div>
-
-          <div className="sm:col-span-2 lg:col-span-3">
-            <label className="label">URL Gambar Sampul</label>
-
-            <div className="flex items-start gap-3">
-              <SampulBuku
-                buku={{
-                  judul: form.judul || "Judul buku",
-                  penulis: form.penulis,
-                  gambar: form.gambar,
-                }}
-                className="h-20 w-[56px] shrink-0"
-                tampilkanJudul={false}
+          <Bagian label="Deskripsi dan sampul">
+            <div>
+              <label className="label">Deskripsi buku</label>
+              <textarea
+                className="input"
+                rows={3}
+                value={form.deskripsi}
+                onChange={(e) =>
+                  setForm({ ...form, deskripsi: e.target.value })
+                }
+                placeholder="Deskripsi singkat tentang buku"
               />
+            </div>
 
-              <div className="min-w-0 flex-1">
-                <input
-                  className="input"
-                  type="url"
-                  value={form.gambar}
-                  onChange={(e) => setForm({ ...form, gambar: e.target.value })}
-                  placeholder="https://contoh.com/sampul.jpg"
-                />
+            <div>
+              <label className="label">URL gambar sampul</label>
+              <div className="flex items-start gap-3">
+                <div className="h-[74px] w-[52px] shrink-0 overflow-hidden rounded-[10px]">
+                  {form.gambar ? (
+                    <SampulBuku
+                      buku={{
+                        judul: form.judul || "Judul buku",
+                        penulis: form.penulis,
+                        gambar: form.gambar,
+                      }}
+                      className="h-full w-full"
+                      tampilkanJudul={false}
+                    />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center bg-[linear-gradient(155deg,#63d6a6_0%,#2fae7c_58%,#1f9a6b_100%)] text-white">
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden
+                      >
+                        <rect x="3" y="4" width="18" height="16" rx="3" />
+                        <circle cx="9" cy="10" r="1.6" />
+                        <path d="M4 18l5-4.5 3.5 3L16 13l4 4" />
+                      </svg>
+                    </div>
+                  )}
+                </div>
 
-                <p className="mt-1.5 text-xs leading-5 text-[var(--muted)]">
-                  Kosongkan untuk memakai sampul otomatis. Jika menggunakan URL,
-                  pastikan gambar dapat diakses.
-                </p>
+                <div className="min-w-0 flex-1">
+                  <input
+                    className="input"
+                    type="url"
+                    value={form.gambar}
+                    onChange={(e) => setForm({ ...form, gambar: e.target.value })}
+                    placeholder="https://contoh.com/sampul.jpg"
+                  />
+
+                  <p className="mt-1.5 text-[10.5px] leading-[1.5] text-[var(--text-muted)]">
+                    Kosongkan untuk memakai sampul otomatis. Jika memakai URL,
+                    pastikan gambar bisa diakses.
+                  </p>
+                </div>
               </div>
             </div>
+          </Bagian>
+
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-3 sm:col-span-2 lg:col-span-3">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setOpenForm(false)}
-            >
-              Batal
-            </button>
+          <div
+            role="tabpanel"
+            aria-label="Eksemplar"
+            className={
+              tabForm === "eksemplar" ? "flex flex-col gap-3.5" : "hidden"
+            }
+          >
+            {editId ? (
+              <Bagian label="Salinan fisik">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
+                    {salinanEdit.length} salinan terdaftar. Stok katalog
+                    mengikuti jumlah salinan.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-primary h-9 px-4 text-[12.5px]"
+                    onClick={() => bukuEdit && void tambahSalinan(bukuEdit)}
+                    disabled={!bukuEdit || menambahSalinan === editId}
+                  >
+                    {menambahSalinan === editId ? "Menambah…" : "Tambah Salinan"}
+                  </button>
+                </div>
 
-            <button type="submit" className="btn btn-primary">
-              {editId ? "Simpan Perubahan" : "Tambah Buku"}
-            </button>
+                {salinanEdit.length === 0 ? (
+                  <p className="text-sm text-[var(--muted)]">
+                    Belum ada salinan fisik untuk judul ini. Tambahkan salinan
+                    agar bisa dipinjam dan dilabeli.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[var(--border)]">
+                    {salinanEdit.map((s) => (
+                      <div
+                        key={s.id}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
+                            {s.nomor_inventaris}
+                          </span>
+                          <BadgeStatus status={s.status} />
+                          <BadgeKondisi kondisi={s.kondisi_fisik} />
+                        </div>
+                        <span className="text-xs text-[var(--muted)]">
+                          {tanggalPanjang(s.tanggal_pengadaan)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <Link
+                  href="/inventaris/eksemplar"
+                  className="text-xs font-semibold text-[var(--brand-ink)] hover:underline"
+                >
+                  Kelola salinan lengkap
+                </Link>
+              </Bagian>
+            ) : (
+              <>
+                <Bagian label="Jumlah salinan awal">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => ubahStok(-1)}
+                      aria-label="Kurangi jumlah salinan"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[17px] leading-none text-[var(--foreground)] transition-colors hover:bg-[var(--fill)]"
+                    >
+                      −
+                    </button>
+                    <input
+                      className="input text-center"
+                      type="number"
+                      min="0"
+                      value={form.stok}
+                      onChange={(e) =>
+                        setForm({ ...form, stok: e.target.value })
+                      }
+                      aria-label="Jumlah salinan"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => ubahStok(1)}
+                      aria-label="Tambah jumlah salinan"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[17px] leading-none text-[var(--foreground)] transition-colors hover:bg-[var(--fill)]"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <p className="mt-1.5 text-[10.5px] leading-[1.5] text-[var(--text-muted)]">
+                    Stok katalog otomatis mengikuti jumlah salinan; nomor
+                    inventaris dibuat berurutan.
+                  </p>
+                </Bagian>
+
+                <Bagian label="Detail salinan awal">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="label">Tanggal pengadaan</label>
+                      <input
+                        className="input"
+                        type="date"
+                        value={tanggalSalinan}
+                        onChange={(e) => setTanggalSalinan(e.target.value)}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="label">Kondisi awal</label>
+                      <select
+                        className="input"
+                        value={kondisiSalinan}
+                        onChange={(e) =>
+                          setKondisiSalinan(
+                            e.target.value as typeof kondisiSalinan,
+                          )
+                        }
+                      >
+                        <option value="layak">Layak</option>
+                        <option value="rusak_ringan">Rusak ringan</option>
+                        <option value="rusak_beda">Rusak berbeda</option>
+                        <option value="hilang">Hilang</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="label">Nomor inventaris</label>
+                      <input
+                        className="input"
+                        value={nomorSalinan}
+                        disabled={
+                          Math.max(
+                            0,
+                            Number.parseInt(form.stok || "0", 10) || 0,
+                          ) !== 1
+                        }
+                        onChange={(e) => setNomorSalinan(e.target.value)}
+                        placeholder={
+                          Math.max(
+                            0,
+                            Number.parseInt(form.stok || "0", 10) || 0,
+                          ) === 1
+                            ? "Opsional"
+                            : "Otomatis berurutan"
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="label">Keterangan salinan</label>
+                    <input
+                      className="input"
+                      value={keteranganSalinan}
+                      onChange={(e) => setKeteranganSalinan(e.target.value)}
+                      placeholder="Opsional, misalnya sumber hibah atau pembelian"
+                    />
+                  </div>
+
+                  <p className="text-[10.5px] leading-[1.5] text-[var(--text-muted)]">
+                    Berlaku untuk salinan yang dibuat bersama judul ini. Nomor
+                    inventaris otomatis berurutan; nomor manual hanya untuk
+                    satu salinan.
+                  </p>
+                </Bagian>
+              </>
+            )}
           </div>
         </form>
       </Modal>
@@ -1437,6 +2604,104 @@ function KatalogKonten() {
           </ul>
         )}
       </Modal>
+
+      {/* IMPOR CSV — tambah salinan massal langsung dari katalog. */}
+      <Modal
+        open={imporBuka}
+        onClose={() => setImporBuka(false)}
+        title="Impor Eksemplar dari CSV"
+        width="max-w-lg"
+      >
+        <div className="space-y-4 text-sm">
+          <p className="leading-6 text-[var(--muted)]">
+            Setiap baris mewakili satu salinan fisik. Unduh template berisi semua
+            judul (satu baris per salinan sesuai stok), isi kolom{" "}
+            <code className="rounded bg-[var(--fill)] px-1">
+              nomor_inventaris
+            </code>
+            , lalu unggah kembali. Baris yang nomornya sudah terdaftar akan
+            dilewati.
+          </p>
+
+          <a className="btn btn-ghost w-fit" href="/api/eksemplar/impor" download>
+            Unduh Template CSV
+          </a>
+
+          <div>
+            <label className="label" htmlFor="katalog-f-berkas">
+              Berkas CSV
+            </label>
+            <input
+              id="katalog-f-berkas"
+              type="file"
+              accept=".csv,text/csv"
+              className="input file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold"
+              onChange={(e) => void pilihBerkas(e.target.files?.[0])}
+            />
+            {namaBerkas && (
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                {namaBerkas} ·{" "}
+                {csvTeks.split(/\r?\n/).filter((b) => b.trim()).length - 1}{" "}
+                baris data
+              </p>
+            )}
+          </div>
+
+          {galatImpor && (
+            <p
+              role="alert"
+              className="rounded-lg bg-[var(--nada-rose-bg)] px-3 py-2 text-[var(--nada-rose-ink)]"
+            >
+              {galatImpor}
+            </p>
+          )}
+
+          {hasilImpor && (
+            <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--fill)] px-3 py-2">
+              <p className="font-semibold text-[var(--foreground)]">
+                {hasilImpor.ditambahkan} eksemplar ditambahkan ·{" "}
+                {hasilImpor.dilewati} dilewati
+                {hasilImpor.total_galat > 0
+                  ? ` · ${hasilImpor.total_galat} baris bermasalah`
+                  : ""}
+              </p>
+              {hasilImpor.galat.length > 0 && (
+                <ul className="max-h-32 space-y-1 overflow-y-auto text-xs text-[var(--nada-rose-ink)]">
+                  {hasilImpor.galat.map((g) => (
+                    <li key={`${g.baris}-${g.pesan}`}>
+                      Baris {g.baris}: {g.pesan}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setImporBuka(false)}
+            >
+              Tutup
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => void jalankanImpor()}
+              disabled={mengimpor || !csvTeks.trim()}
+            >
+              {mengimpor ? "Mengimpor…" : "Impor Sekarang"}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* CETAK LABEL — dibuka dari Detail Buku maupun bagian Salinan Buku. */}
+      <CetakLabel
+        terbuka={labelTerbuka}
+        onTutup={() => setLabelTerbuka(false)}
+      />
 
       {/* KONFIRMASI HAPUS */}
       <ConfirmDialog

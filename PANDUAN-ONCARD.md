@@ -79,6 +79,12 @@ Yang perlu diketahui saat menguji:
 - Bila muncul "Hanya pratinjau" dan Tulis nonaktif: `ONCARD_MOCK=1` masih aktif.
 - Bila muncul galat 401/403: kunci salah, kedaluwarsa, atau IP belum diizinkan.
 - Bila galat menyebut migrasi: tabel `anggota_oncard` belum ada di database itu.
+  Jalankan dua migrasi OnCard di Supabase **SQL Editor**, berurutan dan
+  masing-masing satu kali Run:
+  `supabase/migrations/202611130001_anggota_oncard.sql` lalu
+  `supabase/migrations/202611160001_oncard_buat_anggota.sql`. Urutannya wajib:
+  migrasi kedua memakai tabel, kolom, izin, dan `nomor_anggota_baru()` yang
+  dibuat migrasi pertama.
 
 Setelah Pratinjau terlihat wajar (tidak ada kegagalan massal, bentrok bisa
 dijelaskan), baru tekan **Tulis ke database** dan setujui dialog konfirmasi.
@@ -118,8 +124,9 @@ Catatan penting:
   diblokir meminjam di perpustakaan; itu keputusan petugas.
 - **Perubahan petugas tidak ditimpa.** Bila identitas diubah manual saat proses
   berjalan, penulisan melewatinya.
-- **Kelas tidak disimpan** (belum ada kolomnya di tabel anggota), hanya dipakai
-  untuk menebak jenis anggota bila OnCard tidak menyebutkannya.
+- **NIS, kelas, dan status siswa disimpan** di tabel `anggota` (migrasi
+  `202611280001_anggota_akademik.sql`) sehingga pencarian NIS dan halaman anggota
+  tidak perlu membaca tabel pemetaan.
 
 ---
 
@@ -131,3 +138,48 @@ menghasilkan **Sama**, bukan duplikat. Karena itu mengulang sinkronisasi aman.
 Untuk berhenti memakai OnCard sementara: kosongkan `ONCARD_BASE_URL` dan
 `ONCARD_API_KEY`, restart. Halaman kembali "Belum dikonfigurasi"; data pemetaan
 dan anggota yang sudah dibuat **tetap ada** dan tidak terpengaruh.
+
+---
+
+## 5. Memakai API akademik sekolah sendiri (bukan OnCard)
+
+Selain OnCard, aplikasi bisa menarik data siswa dari API sekolah sendiri.
+Kontrak datanya sama: NIS, nama, kelas, status aktif, UID kartu (opsional).
+
+1. Isi env berikut lalu restart:
+
+   ```dotenv
+   AKADEMIK_PENYEDIA=http
+   AKADEMIK_BASE_URL=https://api.sekolah.id
+   AKADEMIK_API_KEY=xxxxxxxxxxxxxxxx
+   AKADEMIK_ENDPOINT=/siswa
+   ```
+
+   Bila vendor memakai header lain, tambahkan `AKADEMIK_KEY_HEADER=X-API-Key`
+   dan kosongkan `AKADEMIK_KEY_PREFIX`.
+2. Respons yang diterima: array polos, atau `{ data | siswa | students | anggota }`.
+   Halaman dibaca dengan `page` & `limit`; bila tidak ada `meta.has_more`, halaman
+   yang tidak penuh dianggap terakhir.
+3. Buka `/admin/integrasi` — label berubah menjadi **Sumber: API akademik**.
+   Alur Pratinjau dan Tulis sama persis dengan OnCard.
+4. Bila nama field API berbeda, sesuaikan pemetaan di
+   `src/lib/akademik/http.ts` fungsi `keSiswa` (satu tempat, tanpa mengubah route).
+
+### Sinkronisasi terjadwal
+
+Penjadwal tidak memakai cookie sesi. Isi `AKADEMIK_SYNC_TOKEN` (minimal 16
+karakter) di server, lalu panggil endpoint netral berikut dari cron:
+
+```bash
+curl -X POST https://perpustakaan.sekolah.id/api/integrasi/akademik/sinkron \
+  -H "Authorization: Bearer $AKADEMIK_SYNC_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"tulis":true}'
+```
+
+- Tanpa token yang cocok, endpoint tetap hanya menerima sesi pengguna dengan izin
+  `integrasi.kelola`.
+- `{"tulis":false}` menjalankan pratinjau; `{"updatedSince":"2026-01-01T00:00:00Z"}`
+  menarik perubahan sejak tanggal itu.
+- Jalur ini memakai kunci service role, jadi `SUPABASE_SERVICE_ROLE_KEY` wajib
+  terisi di server.
