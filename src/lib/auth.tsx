@@ -36,6 +36,23 @@ export interface Pengguna {
 
 export type HasilAuth = { ok: boolean; pesan: string };
 
+// Penanda keluar yang disengaja pengguna. AppShell memakainya agar setelah
+// keluar tidak menyisipkan ?dari=<halaman terakhir> ke /login — tanpa ini,
+// masuk berikutnya akan kembali ke halaman terakhir (mis. /panel/profil)
+// alih-alih ke beranda peran (dashboard).
+let keluarDisengaja = false;
+
+export function tandaiKeluarDisengaja() {
+  keluarDisengaja = true;
+}
+
+/** Baca sekaligus bersihkan penanda keluar. */
+export function ambilKeluarDisengaja() {
+  const nilai = keluarDisengaja;
+  keluarDisengaja = false;
+  return nilai;
+}
+
 export interface InputKartu {
   nama?: string;
   email?: string;
@@ -196,6 +213,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const keluar = useCallback(() => {
+    // Tandai keluar yang disengaja: setelah ini /login dibuka tanpa ?dari,
+    // sehingga login berikutnya menuju beranda peran, bukan halaman terakhir.
+    tandaiKeluarDisengaja();
     // Bersihkan sesi lokal lebih dulu agar UI langsung berpindah,
     // lalu akhiri sesi cookie di server (bila jaringan putus, sesi kedaluwarsa
     // sendiri lewat cookie).

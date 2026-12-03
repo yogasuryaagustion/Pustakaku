@@ -44,8 +44,8 @@ Belum ada tombol "lupa sandi". Kalau lupa, Super Admin meresetnya dari
    Bentuk Label Eksemplar Bawaan**. Setelah itu halaman cetak label langsung
    memakai bentuk tersebut, dan tombol di halaman cetak hanya perlu dipakai
    bila sekali cetak ingin bentuk lain (pengaturan tidak ikut berubah).
-5. **Data Anggota** → masukkan anggota, atau biarkan mereka mendaftar sendiri
-   di halaman **Daftar**. Setiap anggota mendapat nomor seperti `AGT-0001`.
+5. **Data Anggota** → masukkan anggota satu per satu. Setiap anggota mendapat
+   nomor seperti `AGT-0001`.
 
 > Nama perpustakaan pada header/tanggal masih perlu diatur oleh admin teknis
 > (lihat `SUPABASE.md` bagian 6).
@@ -268,7 +268,8 @@ terpisah atau tandai secara manual.
 ## 8. Hak akses dan pengaturan
 
 - **Hak Akses Pengguna** (Super Admin): menentukan apa yang boleh dilakukan
-  Admin dan Anggota, termasuk membuka/menutup pendaftaran mandiri.
+  Admin dan Super Admin. Akun petugas tidak dibuat sendiri: Super Admin
+  menambahkannya di **Kelola Akun**.
 - **Pengaturan** (Super Admin): durasi pinjam, batas judul, denda, format nomor
   inventaris, dan bentuk label bawaan (QR atau Barcode 1D Code 128).
 - **Kelola Akun** (Super Admin): membuat akun petugas, mengganti peran,

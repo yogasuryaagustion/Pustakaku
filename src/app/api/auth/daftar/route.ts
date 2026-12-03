@@ -1,4 +1,9 @@
-// Pendaftaran publik: membuat akun Supabase Auth + kartu anggota.
+// Pembuatan akun anggota oleh STAF (mode admin-only).
+//
+// Pendaftaran mandiri sudah ditutup: permintaan tanpa sesi admin/superadmin
+// ditolak 403 sebelum body dibaca, sehingga panggilan langsung ke endpoint ini
+// tidak bisa lagi membuat akun peran 'user'. Halaman /register juga dialihkan
+// ke /login lewat next.config.ts.
 //
 // PERAN SELALU 'user' — pemicu saat_akun_dibuat() di database juga memaksa
 // peran 'user', sehingga metadata yang dikirim klien tidak bisa dipakai untuk
@@ -11,10 +16,8 @@ import {
   json,
   konteksRoute,
 } from "@/lib/supabase/konteks";
-import { createSupabaseAnon, createSupabaseServer } from "@/lib/supabase/server";
+import { createSupabaseAnon } from "@/lib/supabase/server";
 import { emailSah, sahkanSandi } from "@/lib/supabase/validasi";
-import { kePengguna, type BarisProfil } from "@/lib/supabase/peta";
-import { cekIzin, KEBIJAKAN_BAWAAN } from "@/lib/izin";
 
 interface KartuMasuk {
   nama?: string;
@@ -27,20 +30,18 @@ interface KartuMasuk {
 
 export async function POST(request: Request) {
   return jalankan(async () => {
-    let k: Awaited<ReturnType<typeof konteksRoute>> | null = null;
-    try {
-      k = await konteksRoute();
-    } catch (error) {
-      // signup tidak perlu database selain layanan Auth; biarkan Auth memberi
-      // error konfigurasi yang tepat bila koneksi database belum tersedia.
-      if (process.env.NODE_ENV !== "production") console.warn("[daftar] konteks awal tidak tersedia:", error);
-    }
-    const kebijakan = k?.kebijakan ?? KEBIJAKAN_BAWAAN;
+    const k = await konteksRoute();
+    const pengguna = k.pengguna;
 
-    // Kebijakan akses: pendaftaran publik bisa ditutup lewat /admin/akses.
-    if (!cekIzin(kebijakan, "tamu", "akun.daftar")) {
+    // Mode admin-only: pendaftaran mandiri DITUTUP di sisi server. Endpoint ini
+    // hanya boleh dipanggil sesi staf; tamu dan akun anggota selalu ditolak,
+    // berapa pun izin "akun.daftar" pada kebijakan akses.
+    if (
+      !pengguna ||
+      (pengguna.peran !== "admin" && pengguna.peran !== "superadmin")
+    ) {
       throw new GalatApi(
-        "Pendaftaran sedang ditutup oleh kebijakan akses. Hubungi pustakawan.",
+        "Pendaftaran mandiri ditutup. Akun hanya dapat dibuat oleh admin perpustakaan.",
         403
       );
     }
@@ -68,7 +69,6 @@ export async function POST(request: Request) {
     if (typeof kartuMasuk.alamat === "string" && kartuMasuk.alamat.length > 500) {
       throw new GalatApi("Alamat maksimal 500 karakter.");
     }
-    if (k?.pengguna) throw new GalatApi("Sesi pengguna masih aktif; keluar dahulu untuk membuat akun baru.", 409);
 
     // 1) Buat akun Auth lewat klien ANON agar cookie sesi admin tidak tertimpa.
     const anon = createSupabaseAnon();
@@ -99,76 +99,28 @@ export async function POST(request: Request) {
       throw new GalatApi(pesan || "Pendaftaran gagal.");
     }
     if (!hasil.user) throw new GalatApi("Akun gagal dibuat.");
-    const adaSesi = Boolean(hasil.session);
 
-    // Trigger Auth membuat profil segera, dan membuat kartu dalam transaksi
-    // yang sama hanya jika project tidak membutuhkan konfirmasi email. Jika
-    // konfirmasi aktif, kartu akan dibuat idempoten saat email dikonfirmasi.
-    if (!adaSesi) {
-      return json(
-        {
-          ok: true,
-          pesan:
-            "Pendaftaran berhasil. Silakan konfirmasi email Anda melalui tautan yang dikirim, lalu masuk.",
-        },
-        201
-      );
-    }
-    if (!k) throw new GalatApi("Pendaftaran berhasil, tetapi sesi belum dapat disiapkan. Silakan masuk kembali.", 503);
-
-    // Bangun sesi server; akun baru normalnya sudah memiliki kartu dari trigger.
-    const masuk = await createSupabaseServer();
-    const { error: errMasuk } = await masuk.auth.signInWithPassword({
-      email,
-      password: sandi,
-    });
-    if (errMasuk) {
-      return json({
-        ok: true,
-        pesan: "Pendaftaran berhasil. Silakan masuk untuk melanjutkan.",
-      });
-    }
-
-    const { data: profil, error: errorProfil } = await masuk
-      .from("profiles")
-      .select("id, nama, email, peran, anggota_id, dibuat_pada")
-      .eq("id", hasil.user.id)
-      .maybeSingle();
-    if (errorProfil) throw new GalatApi(errorProfil.message || "Profil gagal dimuat.", 500);
-    if (!profil) throw new GalatApi("Profil akun tidak ditemukan setelah registrasi.", 500);
-
-    let anggotaId = profil.anggota_id;
-    if (!anggotaId) {
-      const { data, error: errorKartu } = await masuk.rpc("lengkapi_kartu_saya", {
-        p_telepon: kartuMasuk.telepon.slice(0, 40),
-        p_alamat: kartuMasuk.alamat?.slice(0, 500) ?? "",
-        p_jenis: kartuMasuk.jenis,
-        p_foto: kartuMasuk.foto ?? null,
-      });
-      if (errorKartu) throw new GalatApi(errorKartu.message || "Kartu anggota gagal ditautkan.");
-      anggotaId = typeof data === "string" ? data : null;
-    }
-
-    await masuk.from("log_aktivitas").insert({
+    // Sesi staf TIDAK boleh tertimpa sesi akun baru: tidak ada signInWithPassword
+    // di sini. Kartu anggota dibuat oleh trigger (atau dilengkapi otomatis saat
+    // email dikonfirmasi) — sama seperti alur lama.
+    await k.supabase.from("log_aktivitas").insert({
       jenis: "akun",
-      aksi: "Pendaftaran akun",
+      aksi: "Pembuatan akun anggota oleh staf",
       objek: email,
-      detail: anggotaId ? "terpaut kartu anggota" : null,
-      aktor_id: profil.id,
-      anggota_id: anggotaId,
-      aktor: profil.nama,
-      peran: profil.peran,
+      detail: "pendaftaran mandiri ditutup",
+      aktor_id: pengguna.id,
+      aktor: pengguna.nama,
+      peran: pengguna.peran,
     });
 
-    const pengguna = kePengguna({ ...(profil as BarisProfil), anggota_id: anggotaId });
-    const kartuAktif = Boolean(anggotaId);
-
-    return json({
-      ok: true,
-      pesan: kartuAktif
-        ? "Pendaftaran berhasil."
-        : "Pendaftaran berhasil; kartu anggota akan aktif setelah email dikonfirmasi.",
-      pengguna,
-    }, 201);
+    return json(
+      {
+        ok: true,
+        pesan: Boolean(hasil.session)
+          ? "Akun berhasil dibuat. Sampaikan kata sandi awal kepada anggota."
+          : "Akun berhasil dibuat. Anggota perlu mengonfirmasi email sebelum masuk.",
+      },
+      201
+    );
   });
 }

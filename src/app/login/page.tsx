@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, ViewTransition } from "react";
-import { useAuth, useBoleh } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import { bolehRute, peranEfektif, tujuanRumah, useKebijakan } from "@/lib/akses";
 import { LogoMerek } from "@/components/LogoMerek";
 import { InputIkon, InputSandi } from "@/components/ui";
@@ -41,7 +41,6 @@ function LoginForm() {
   const params = useSearchParams();
   const { masuk } = useAuth();
   const kebijakan = useKebijakan();
-  const bolehDaftar = useBoleh("akun.daftar");
 
   const [email, setEmail] = useState("");
   const [sandi, setSandi] = useState("");
@@ -139,10 +138,8 @@ function LoginForm() {
             href="/"
             className="relative flex w-fit flex-col gap-2 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
-            <LogoMerek ukuran="besar" terang garisPutih />
-            <span className="text-[11px] text-white/80">
-              Kembali ke beranda →
-            </span>
+            <LogoMerek ukuran="besar" terang />
+            
           </Link>
 
           {/* Garis dekoratif di sudut kanan atas */}
@@ -203,7 +200,7 @@ function LoginForm() {
         <section className="relative flex items-center justify-center overflow-hidden border-l border-[var(--border)] bg-[var(--card)] px-5 py-8 sm:px-10 sm:py-10 lg:px-12">
           <div className="relative w-full max-w-[380px] animate-[authEnter_.45s_ease-out_both]">
             <div className="mb-7">
-              <LogoMerek garisPutih />
+              <LogoMerek />
             </div>
 
             <h2 className="text-[26px] font-bold leading-tight tracking-tight text-[var(--foreground)]">
@@ -298,43 +295,24 @@ function LoginForm() {
 
             <div className="my-5 h-px bg-[var(--border)]" />
 
-            {bolehDaftar ? (
-              <p className="text-center text-sm text-[var(--muted)]">
-                Belum memiliki akun?{" "}
-                <Link
-                  href="/register"
-                  transitionTypes={["ke-daftar"]}
-                  className="font-bold text-[var(--brand-ink)] transition-colors hover:underline"
-                >
-                  Daftar sebagai anggota
-                </Link>
-              </p>
-            ) : (
-              <p className="text-center text-sm text-[var(--muted)]">
-                Pendaftaran anggota sedang ditutup.
-              </p>
-            )}
+            <p className="text-center text-sm text-[var(--muted)]">
+              Pendaftaran mandiri ditutup. Akun staf dibuat oleh Super Admin.
+            </p>
 
             <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--fill)] px-3 py-3">
               <p className="mb-2 text-center text-[11px] font-semibold text-[var(--muted)]">
                 Akun demo untuk uji coba
               </p>
 
+              {/* Satu akun demo staf: sekali klik mengisi email dan sandinya,
+                  karena mode admin-only tidak lagi punya akun anggota. */}
               <div className="flex flex-wrap justify-center gap-2">
                 <button
                   type="button"
                   className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--brand)]/40"
-                  onClick={() => isiDemo("admin@perpus.id", "Latansa2717")}
+                  onClick={() => isiDemo("pustakawan@perpus.id", "adminbiasa123")}
                 >
-                  admin@perpus.id
-                </button>
-
-                <button
-                  type="button"
-                  className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--brand)]/40"
-                  onClick={() => isiDemo("user@perpus.id", "user123")}
-                >
-                  user@perpus.id
+                  pustakawan@perpus.id
                 </button>
               </div>
             </div>

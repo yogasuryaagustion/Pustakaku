@@ -17,7 +17,7 @@ Petugas perpustakaan cukup membaca [`PANDUAN-PETUGAS.md`](./PANDUAN-PETUGAS.md).
 | Node.js | 20 atau lebih baru (proyek memakai Next.js 16) |
 | Akun Supabase | Satu proyek untuk produksi, satu untuk staging |
 | Akun hosting | Vercel / Railway / server sendiri yang bisa menjalankan `next start` |
-| Domain + HTTPS | Wajib untuk cookie sesi dan pendaftaran mandiri |
+| Domain + HTTPS | Wajib untuk cookie sesi dan login yang aman |
 
 Salin variabel lingkungan terlebih dahulu:
 
@@ -50,12 +50,11 @@ Aturan yang tidak boleh dilanggar:
    - **Redirect URLs**: tambahkan `https://perpustakaan.sekolah.sch.id/**`
      dan, untuk pengembangan, `http://localhost:3000/**`.
 4. Authentication → Providers → Email:
-   - **Matikan "Confirm email"** bila sekolah tidak punya SMTP. Dengan
-     konfirmasi aktif, pendaftaran mandiri tetap tersimpan tetapi anggota baru
-     harus mengklik tautan email sebelum bisa masuk (aplikasi sudah menampilkan
-     pesan yang sesuai).
+   - **Matikan "Confirm email"** bila sekolah tidak punya SMTP. Akun dibuat dari
+     **Authentication → Users → Add user** dengan **Auto Confirm User** dicentang,
+     sehingga akun baru langsung bisa masuk tanpa tautan email.
 
-## 4. Menjalankan migrasi (26 berkas, urut)
+## 4. Menjalankan migrasi (37 berkas, urut)
 
 Migrasi ada di `supabase/migrations/` dan **harus dijalankan berurutan menurut
 nama berkas** (tanggal di depan nama). Semua migrasi bersifat menambah, tidak
@@ -63,7 +62,7 @@ menghapus data lama — tetapi tetap **backup dulu** (bagian 7).
 
 **Cara A — SQL Editor (paling mudah, tanpa CLI).**
 Buka Supabase → SQL Editor → tempel isi berkas → Run, satu berkas per satu kali,
-urut dari `202610260001_skema.sql` sampai `202611090005_kondisi_kembali_lengkap.sql`.
+urut dari `202610260001_skema.sql` sampai `202611170001_kartu_rfid.sql`.
 
 Urutan lengkapnya:
 
@@ -77,7 +76,6 @@ Urutan lengkapnya:
 202610270001_grant_tamu.sql
 202610270002_kebijakan_kartu_saya.sql
 202610270003_kunjungan.sql
-202610270004_kebijakan_konsisten_kartu.sql
 202610280001_registrasi_kartu.sql
 202610300001_peran_superadmin.sql
 202610300002_kewenangan_sistem_superadmin.sql
@@ -94,6 +92,18 @@ Urutan lengkapnya:
 202611090003_pengembalian_oleh_anggota.sql
 202611090004_tautkan_salinan_saat_kembali.sql
 202611090005_kondisi_kembali_lengkap.sql
+202611100001_lama_pinjam_pilihan.sql
+202611100002_denda_tertunggak.sql
+202611100003_cicilan_denda.sql
+202611100004_denda_buku_hilang.sql
+202611100005_pinjam_buku_barcode.sql
+202611100006_format_label_bawaan.sql
+202611110001_tambah_eksemplar_banyak.sql
+202611120001_arsip_buku.sql
+202611120002_pinjam_buku_arsip.sql
+202611130001_anggota_oncard.sql
+202611160001_oncard_buat_anggota.sql
+202611170001_kartu_rfid.sql
 ```
 
 **Cara B — Supabase CLI.** Repo ini belum punya `supabase/config.toml`, jadi
@@ -125,8 +135,12 @@ select tablename, rowsecurity from pg_tables
 
 Proyek baru belum punya admin. Urutannya:
 
-1. Buka `/register`, daftarkan diri sebagai anggota (peran otomatis `user`).
-2. Naikkan peran lewat SQL Editor:
+1. Buat akun login di dasbor Supabase: **Authentication → Users → Add user**,
+   isi email dan sandi (centang **Auto Confirm User** agar tidak perlu SMTP).
+   Akun tidak bisa dibuat sendiri dari aplikasi: `/api/auth/daftar` hanya
+   melayani permintaan dari sesi staf.
+2. Trigger `saat_akun_dibuat()` otomatis membuat baris `profiles` dengan peran
+   `user`. Naikkan akun itu menjadi Super Admin lewat SQL Editor:
 
 ```sql
 update public.profiles
@@ -198,17 +212,24 @@ menyentuh data sekolah.
 | Super Admin | `admin@staging.perpus.id` (sandinya ada di `.env.staging.local`) |
 | Akun anggota uji | `anggota.uji@staging.perpus.id` — sudah terkonfirmasi, kartu `AGT-0002` |
 
-Sudah dikerjakan: 26 migrasi diterapkan berurutan tanpa galat, 12 tabel publik
-dengan RLS aktif (41 kebijakan), baris `pengaturan_sistem` bawaan ada, akun Super
-Admin terkonfirmasi bisa login, dan data tiruan awal terisi — 3 buku, 9 salinan,
-5 anggota (4 tiruan + 1 kartu otomatis milik akun admin), 2 peminjaman (1 sudah
-dikembalikan dengan kondisi `layak`, 1 masih aktif).
+Sudah dikerjakan saat penyiapan: 26 migrasi pertama diterapkan berurutan tanpa
+galat. Folder `supabase/migrations/` kini berisi **37** berkas (berakhir di
+`202611170001_kartu_rfid.sql`), jadi 11 migrasi sesudah
+`202611090005_kondisi_kembali_lengkap.sql` — mulai
+`202611100001_lama_pinjam_pilihan.sql` sampai `202611170001_kartu_rfid.sql` —
+perlu dijalankan di staging bila belum. Skema lengkap dari 37 migrasi itu berisi
+**14 tabel publik** dengan RLS aktif (**43 kebijakan**), view inventaris, dan
+baris `pengaturan_sistem` bawaan; akun Super Admin terkonfirmasi bisa login, dan
+data tiruan awal terisi — 3 buku, 9 salinan, 5 anggota (4 tiruan + 1 kartu
+otomatis milik akun admin), 2 peminjaman (1 sudah dikembalikan dengan kondisi
+`layak`, 1 masih aktif).
 
 Auth staging sudah disiapkan untuk uji lokal: Site URL `http://localhost:3000`,
 Redirect URLs `http://localhost:3000` dan `http://localhost:3000/**`, dan
-"Confirm email" dimatikan (auto-konfirmasi) supaya `/register` bisa langsung masuk
-tanpa SMTP. Pendaftaran uji sudah dibuktikan: akun baru langsung mendapat sesi,
-profil `user`, dan kartu anggota dari trigger.
+"Confirm email" dimatikan (auto-konfirmasi) supaya akun uji yang dibuat dari
+dasbor (**Authentication → Users → Add user**) langsung bisa masuk tanpa SMTP.
+Trigger `saat_akun_dibuat()` membuat profil `user` beserta kartu anggota untuk
+akun yang dibuat dari dasbor.
 
 Kredensial staging (URL, anon/publishable key, sandi super admin, sandi database)
 ada di `.env.staging.local` — berkas ini di-ignore git, jangan di-commit dan jangan
@@ -244,7 +265,7 @@ teruji: ubah Pengaturan (durasi 7 hari, denda 1000, maks 2 judul), cetak label Q
 salinan, buat 1 pengembalian terlambat agar denda muncul, 1 perpanjangan, dan 1
 hitung fisik dengan 1 selisih. Lalu uji:
 
-- [ ] Daftar akun baru dari `/register`, lalu masuk.
+- [ ] Tambah akun petugas dari **Kelola Akun** (Super Admin), lalu masuk dengan akun itu.
 - [ ] Pinjam buku → stok tersedia turun; kembalikan → stok kembali.
 - [ ] Kembalikan dengan kondisi "Rusak ringan" → salinan tidak ditawarkan lagi.
 - [ ] Anggota nonaktif tidak bisa meminjam (pesan ramah, bukan galat DB).
@@ -273,7 +294,7 @@ lulus, ulangi bagian 4–6 pada proyek produksi (bagian 9).
 
 **Banyak sekolah:** karena satu instalasi hanya untuk satu perpustakaan, buat
 satu proyek Supabase + satu deployment per sekolah. Checklist per sekolah:
-variabel lingkungan sendiri, 26 migrasi, akun Super Admin, nama perpustakaan,
+variabel lingkungan sendiri, 37 migrasi, akun Super Admin, nama perpustakaan,
 domain, backup. Jangan pernah menaruh dua sekolah dalam satu database — RLS
 memeriksa peran, bukan institusi, sehingga petugas sekolah A akan melihat data
 sekolah B.
