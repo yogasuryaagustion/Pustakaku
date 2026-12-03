@@ -464,17 +464,14 @@ function PintasanIkon({
   ikon,
   gradien,
 }: {
-  href: string;
+  // Tanpa href, ubin hanya tampil sebagai penanda (belum diarahkan ke mana pun).
+  href?: string;
   label: string;
   ikon: string;
   gradien: string;
 }) {
-  return (
-    <Link
-      href={href}
-      title={label}
-      className="group hidden flex-col items-center gap-1 rounded-xl px-1 py-0.5 transition-transform hover:-translate-y-0.5 sm:flex"
-    >
+  const isi = (
+    <>
       <span
         aria-hidden
         className="grid h-[36px] w-[36px] place-items-center rounded-[11px] text-white shadow-[0_8px_16px_-10px_rgba(14,42,32,0.55)]"
@@ -496,6 +493,22 @@ function PintasanIkon({
       <span className="text-[11px] font-bold leading-none text-[var(--foreground)] group-hover:text-[var(--brand-ink)]">
         {label}
       </span>
+    </>
+  );
+  const kelas =
+    "group hidden flex-col items-center gap-1 rounded-xl px-1 py-0.5 transition-transform hover:-translate-y-0.5 sm:flex";
+
+  if (!href) {
+    return (
+      <span title={label} className={kelas}>
+        {isi}
+      </span>
+    );
+  }
+
+  return (
+    <Link href={href} title={label} className={kelas}>
+      {isi}
     </Link>
   );
 }
@@ -572,9 +585,8 @@ function SwitchApps({
 }
 
 function AkunMenu({ peran }: { peran: Peran }) {
-  const { sedangMasuk, keluar } = useAuth();
+  const { sedangMasuk } = useAuth();
   const { anggota } = useLibrary();
-  const router = useRouter();
   const [buka, setBuka] = useState(false);
   // Pilihan tema pindah ke menu akun agar deret aksi header tetap ringkas.
   // useSyncExternalStore membaca atribut yang sudah dipasang script pra-paint.
@@ -591,23 +603,10 @@ function AkunMenu({ peran }: { peran: Peran }) {
     anggota.find(
       (a) => a.email.toLowerCase() === sedangMasuk.email.toLowerCase(),
     );
-  // Mode admin-only: halaman profil kini hanya berisi profil staf, jadi
-  // tautannya hanya ditampilkan untuk admin/superadmin.
-  const bisaProfil = peran === "admin" || peran === "superadmin";
-
-  const keprofil = () => {
-    setBuka(false);
-    router.push("/panel/profil");
-  };
-  const keluarsekarang = () => {
-    setBuka(false);
-    keluar();
-    router.replace("/login");
-  };
-
   // Satu bentuk chip akun untuk semua peran (anggota, Admin, Super Admin):
   // pil putih bergaris dengan avatar hijau, nama tebal, dan peran di
-  // bawahnya; membuka menu tarik-turun berisi tema, Profil, dan Keluar.
+  // bawahnya; menu tarik-turunnya hanya berisi sakelar tema, tanpa kepala
+  // akun dan tanpa Profil/Keluar (keduanya ada di sidebar).
   return (
     <div className="relative">
       <button
@@ -648,31 +647,15 @@ function AkunMenu({ peran }: { peran: Peran }) {
           role="menu"
           className="absolute right-0 top-full z-50 mt-2 w-[17rem] rounded-[20px] border border-[var(--border)] bg-[var(--card)] p-3 shadow-[0_24px_50px_-24px_rgba(14,42,32,0.34),0_2px_8px_-4px_rgba(14,42,32,0.14)]"
         >
-          {/* Kepala menu: avatar kotak hijau, nama, dan email akun. */}
-          <div className="flex items-center gap-3 px-1 pb-3.5">
-            <Avatar
-              nama={sedangMasuk.nama}
-              foto={kartu?.foto}
-              className="h-11 w-11 shrink-0 rounded-[13px] bg-[#3DBD84] bg-none! text-[17px]"
-            />
-            <span className="min-w-0 leading-tight">
-              <span className="block truncate text-[14px] font-extrabold leading-[1.3] text-[var(--foreground)]">
-                {sedangMasuk.nama}
-              </span>
-              <span className="mt-[3px] block truncate text-[11.5px] leading-[1.3] text-[var(--text-secondary)]">
-                {sedangMasuk.email}
-              </span>
-            </span>
-          </div>
-          <div className="h-px bg-[var(--border)]" />
-          {/* Baris tema: label tetap "Tema gelap", sakelar menunjukkan
-              keadaannya. Seluruh baris dapat diklik (satu tombol switch). */}
+          {/* Isi menu hanya sakelar tema: baris tema dengan label tetap
+              "Tema gelap", sakelar menunjukkan keadaannya. Seluruh baris dapat
+              diklik (satu tombol switch). */}
           <button
             type="button"
             role="switch"
             aria-checked={gelap}
             onClick={() => terapkanTema(gelap ? "light" : "dark")}
-            className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-1 py-3 text-left text-[13.5px] font-bold text-[var(--foreground)] transition-colors hover:bg-[var(--fill)]"
+            className="flex w-full items-center gap-2.5 rounded-xl px-1 py-3 text-left text-[13.5px] font-bold text-[var(--foreground)] transition-colors hover:bg-[var(--fill)]"
           >
             {gelap ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
             <span className="flex-1">Tema gelap</span>
@@ -691,52 +674,6 @@ function AkunMenu({ peran }: { peran: Peran }) {
               />
             </span>
           </button>
-          <div className="mt-1 mb-3 h-px bg-[var(--border)]" />
-          <div className="flex flex-col gap-2.5">
-            {bisaProfil && (
-              <button
-                role="menuitem"
-                className="tombol-profil-menu w-full"
-                onClick={keprofil}
-              >
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <circle cx="12" cy="8" r="3.5" />
-                  <path d="M5 20c0-3.3 3.1-6 7-6s7 2.7 7 6" />
-                </svg>
-                Profil Saya
-              </button>
-            )}
-            <button
-              role="menuitem"
-              className="tombol-keluar w-full"
-              onClick={keluarsekarang}
-            >
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
-              </svg>
-              Keluar
-            </button>
-          </div>
         </div>
       )}
     </div>
@@ -1047,37 +984,23 @@ function Shell({ children }: { children: React.ReactNode }) {
 
             {/* Aksi cepat + akun */}
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              {/* Ubin Upgrade tampil untuk semua staf, berdampingan dengan
-                  Panduan. Superadmin membukanya langsung ke Pengaturan Sistem;
-                  Admin belum punya izin halaman itu (KUNCI_IZIN), jadi tautannya
-                  diarahkan ke halaman profil agar tidak menemui layar tolak. */}
-              
+              {/* Ubin Upgrade dan Panduan masih tampil sebagai penanda, tetapi
+                  belum diarahkan ke halaman mana pun (dikosongkan dulu). */}
               {peran !== "user" && (
                 <PintasanIkon
-                  href={
-                    cekIzin(kebijakan, peran, "pengaturan.kelola")
-                      ? "/admin/pengaturan"
-                      : "/panel/profil"
-                  }
                   label="Upgrade"
                   gradien="linear-gradient(160deg,#FFC857,#F59E0B)"
                   ikon="M4 17h16 M4 8l4 3 4-6 4 6 4-3-1.7 7H5.7L4 8z"
                 />
               )}
 
-
-              {/* Panduan petugas: pengganti /panel/bantuan milik anggota yang
-                  ikut terhapus saat mode admin-only. Isinya panduan staf dan
-                  hanya muncul bila izin panel.bantuan masih aktif. */}
-              {peran !== "user" &&
-                cekIzin(kebijakan, peran, "panel.bantuan") && (
-                  <PintasanIkon
-                    href="/panel/panduan"
-                    label="Panduan"
-                    gradien="linear-gradient(160deg,#9A7BFF,#6D4AE0)"
-                    ikon="M4 19.5A2.5 2.5 0 016.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"
-                  />
-                )}
+              {peran !== "user" && (
+                <PintasanIkon
+                  label="Panduan"
+                  gradien="linear-gradient(160deg,#9A7BFF,#6D4AE0)"
+                  ikon="M4 19.5A2.5 2.5 0 016.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"
+                />
+              )}
 
               <SwitchApps
                 daftar={nav.slice(0, 5).map((n) => ({
