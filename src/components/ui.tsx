@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Lenis from "lenis";
 import { useLenis } from "lenis/react";
 import type { Buku } from "@/lib/types";
 
@@ -244,17 +245,72 @@ export function Modal({
   open,
   onClose,
   title,
+  subtitle,
   children,
+  footer,
   width = "max-w-lg",
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  // Subjudul memakai kepala dialog gaya formulir (judul + keterangan, tanpa
+  // garis pemisah): hanya dipakai dialog yang memang didesain begitu.
+  subtitle?: string;
   children: React.ReactNode;
+  /** Aksi tetap di bawah dialog, di luar area gulir. Cocok untuk tombol
+   *  formulir agar selalu terlihat saat isi dialog panjang. */
+  footer?: React.ReactNode;
   width?: string;
 }) {
   // Halaman di belakang dialog tidak boleh ikut bergulir.
   useKunciScroll(open);
+
+  // Isi dialog yang lebih tinggi dari layar digulir dengan Lenis sendiri:
+  // gulir jendela sudah dihentikan useKunciScroll, jadi tanpa instance ini
+  // roda mouse di dalam dialog terasa kaku. Wrapper = kotak bergulir, content
+  // = satu anak di dalamnya (dibungkus agar selalu tepat satu elemen).
+  const wadahGulir = useRef<HTMLDivElement>(null);
+  const isiGulir = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const wadah = wadahGulir.current;
+    const isi = isiGulir.current;
+    if (!wadah || !isi) return;
+
+    // Dialog selalu terbuka dari bagian paling atas, bukan posisi gulir
+    // terakhir dari dialog sebelumnya.
+    wadah.scrollTop = 0;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const lembut = new Lenis({
+      wrapper: wadah,
+      content: isi,
+      lerp: 0.1,
+      smoothWheel: true,
+      syncTouch: false,
+    });
+
+    // Isi dialog bisa bertambah/berkurang (hasil pencarian, pesan validasi,
+    // buka/tutup bagian formulir). ResizeObserver menjaga batas gulir Lenis
+    // tetap benar agar gulir halus tidak berhenti sebelum ujung isi.
+    const pengamat = new ResizeObserver(() => lembut.resize());
+    pengamat.observe(isi);
+
+    let raf = 0;
+    const putar = (waktu: number) => {
+      lembut.raf(waktu);
+      raf = requestAnimationFrame(putar);
+    };
+    raf = requestAnimationFrame(putar);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      pengamat.disconnect();
+      lembut.destroy();
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -275,21 +331,53 @@ export function Modal({
           tempat, dan pada layar pendek hanya isi dialog yang bergulir — bukan
           seluruh halaman di belakangnya. */}
       <div
-        className={`card modal-kaca modal-masuk flex max-h-[calc(100vh-3rem)] w-full flex-col rounded-[var(--radius-panel)] ${width}`}
+        className={`card modal-kaca modal-masuk flex max-h-[calc(100vh_-_3rem)] w-full flex-col overflow-hidden rounded-[var(--radius-panel)] ${width}`}
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-5 py-3">
-          <h3 className="font-bold">{title}</h3>
-          <button
-            onClick={onClose}
-            className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--fill)]"
-            aria-label="Tutup"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
+        {subtitle ? (
+          <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5">
+            <div className="min-w-0">
+              <h3 className="text-[17px] font-extrabold leading-[1.2]">
+                {title}
+              </h3>
+              <p className="mt-1 text-[11.5px] leading-[1.45] text-[var(--text-secondary)]">
+                {subtitle}
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--fill)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--fill-strong)]"
+              aria-label="Tutup"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        ) : (
+          <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-5 py-3">
+            <h3 className="font-bold">{title}</h3>
+            <button
+              onClick={onClose}
+              className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--fill)]"
+              aria-label="Tutup"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        )}
+        <div
+          ref={wadahGulir}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5"
+        >
+          <div ref={isiGulir}>{children}</div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
+        {footer && (
+          <div className="shrink-0 border-t border-[var(--border)] bg-[var(--card)] px-5 py-3.5">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -307,6 +395,8 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel = "Hapus",
+  secondaryLabel,
+  onSecondary,
 }: {
   open: boolean;
   onClose: () => void;
@@ -314,6 +404,10 @@ export function ConfirmDialog({
   title: string;
   message: string;
   confirmLabel?: string;
+  // Aksi alternatif yang lebih aman (mis. "Arsipkan"); tampil di antara Batal
+  // dan tombol konfirmasi, lalu dialog ditutup seperti tombol konfirmasi.
+  secondaryLabel?: string;
+  onSecondary?: () => void;
 }) {
   return (
     <Modal open={open} onClose={onClose} title={title} width="max-w-md">
@@ -322,6 +416,17 @@ export function ConfirmDialog({
         <button className="btn btn-ghost" onClick={onClose}>
           Batal
         </button>
+        {secondaryLabel && onSecondary && (
+          <button
+            className="btn btn-primary"
+            onClick={() => {
+              onSecondary();
+              onClose();
+            }}
+          >
+            {secondaryLabel}
+          </button>
+        )}
         <button
           className="btn btn-danger"
           onClick={() => {

@@ -384,7 +384,7 @@ export default function MigrasiDataPage() {
 
   if (sumber.length === 0) {
     return (
-      <div className="space-y-4">
+      <div className="min-h-full space-y-5 pb-8">
         <KepalaMigrasi jumlahKunci={0} />
         <EmptyState
           pesan="Tidak ada data lama di browser ini"
@@ -404,7 +404,7 @@ export default function MigrasiDataPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-h-full space-y-5 pb-8">
       <KepalaMigrasi jumlahKunci={sumber.length} />
 
       {/* Ringkasan data terdeteksi */}
@@ -673,9 +673,13 @@ export default function MigrasiDataPage() {
 
 function KepalaMigrasi({ jumlahKunci }: { jumlahKunci: number }) {
   return (
-    <div className="card p-6">
-      <h1 className="text-2xl font-bold tracking-tight">Migrasi Data</h1>
-      <p className="mt-1 max-w-3xl text-sm text-[var(--muted)]">
+    <div>
+      {/* Kepala halaman — bentuk yang sama dengan halaman Super Admin lain. */}
+      <span className="inline-flex rounded-[6px] bg-[var(--nada-teal-bg)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--brand-ink)]">
+        Sistem
+      </span>
+      <h1 className="pk-h1 mt-3">Migrasi Data</h1>
+      <p className="pk-lead">
         Memindahkan data lama dari localStorage browser ini ke Supabase lewat{" "}
         <span className="font-mono">POST /api/migrasi</span>. Aman dijalankan berulang:
         server memvalidasi ulang seluruh baris dan melewati data yang sudah ada.

@@ -113,6 +113,65 @@ function FieldAngka({
   );
 }
 
+function FieldTeks({
+  id,
+  label,
+  petunjuk,
+  nilai,
+  onUbah,
+}: {
+  id: string;
+  label: string;
+  petunjuk: string;
+  nilai: string;
+  onUbah: (nilai: string) => void;
+}) {
+  const [draft, setDraft] = useState(nilai);
+  const [nilaiTerakhir, setNilaiTerakhir] = useState(nilai);
+
+  if (nilaiTerakhir !== nilai) {
+    setNilaiTerakhir(nilai);
+    setDraft(nilai);
+  }
+
+  // Teks kosong ditolak: normalisasi server akan menggantinya dengan default,
+  // jadi lebih baik input kembali ke nilai tersimpan.
+  const commit = () => {
+    const bersih = draft.trim();
+    if (bersih && bersih !== nilai) onUbah(bersih);
+    else setDraft(nilai);
+  };
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+      <div className="min-w-0 max-w-[360px]">
+        <label
+          className="block text-[14px] font-bold text-[var(--foreground)]"
+          htmlFor={id}
+        >
+          {label}
+        </label>
+        <p className="mt-0.5 text-[11.5px] leading-5 text-[var(--muted)]">
+          {petunjuk}
+        </p>
+      </div>
+
+      <input
+        id={id}
+        type="text"
+        value={draft}
+        maxLength={60}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+        }}
+        className="h-10 w-full max-w-[300px] rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-4 text-[13px] text-[var(--foreground)] outline-none transition focus:border-[var(--brand-solid)] focus:ring-4 focus:ring-[var(--brand-soft)]"
+      />
+    </div>
+  );
+}
+
 function FieldFormatInventaris({
   nilai,
   onUbah,
@@ -265,6 +324,44 @@ export default function PengaturanTemaPage() {
             di balik tab, petugas cukup menggulir. */}
         <NaikBertahap className="space-y-5">
           <section
+            id="identitas"
+            className="scroll-mt-24"
+            aria-labelledby="judul-identitas"
+          >
+            <header className="mb-2 px-1">
+              <h3
+                id="judul-identitas"
+                className="text-[12px] font-semibold text-[var(--muted)]"
+              >
+                <span className="font-bold text-[var(--brand-ink)]">1</span>{" "}
+                · Identitas Sekolah
+              </h3>
+            </header>
+
+            <div className="rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+              <div className="divide-y divide-[var(--kaca-garis)]">
+                {/* Nama dan alamat ini tampil di headbar serta halaman masuk,
+                    jadi perubahan langsung terlihat seluruh aplikasi. */}
+                <FieldTeks
+                  id="nama-sekolah"
+                  label="Nama Sekolah"
+                  petunjuk="Tampil besar di headbar, mis. SMP N RND 1 PKU."
+                  nilai={sistem.nama}
+                  onUbah={(nilai) => ubahSistem({ nama: nilai })}
+                />
+
+                <FieldTeks
+                  id="alamat-sekolah"
+                  label="Alamat Sekolah"
+                  petunjuk="Baris kecil di bawah nama, mis. Panam, Pekanbaru."
+                  nilai={sistem.tagline}
+                  onUbah={(nilai) => ubahSistem({ tagline: nilai })}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section
             id="sirkulasi"
             className="scroll-mt-24"
             aria-labelledby="judul-sirkulasi"
@@ -274,7 +371,7 @@ export default function PengaturanTemaPage() {
                 id="judul-sirkulasi"
                 className="text-[12px] font-semibold text-[var(--muted)]"
               >
-                <span className="font-bold text-[var(--brand-ink)]">1</span>{" "}
+                <span className="font-bold text-[var(--brand-ink)]">2</span>{" "}
                 · Aturan Sirkulasi
               </h3>
             </header>
@@ -312,7 +409,7 @@ export default function PengaturanTemaPage() {
                 id="judul-denda"
                 className="text-[12px] font-semibold text-[var(--muted)]"
               >
-                <span className="font-bold text-[var(--brand-ink)]">2</span> ·
+                <span className="font-bold text-[var(--brand-ink)]">3</span> ·
                 Denda
               </h3>
             </header>
@@ -350,7 +447,7 @@ export default function PengaturanTemaPage() {
                 id="judul-penomoran"
                 className="text-[12px] font-semibold text-[var(--muted)]"
               >
-                <span className="font-bold text-[var(--brand-ink)]">3</span> ·
+                <span className="font-bold text-[var(--brand-ink)]">4</span> ·
                 Penomoran &amp; Label
               </h3>
             </header>
@@ -421,6 +518,7 @@ export default function PengaturanTemaPage() {
             aria-label="Lompat ke bagian"
           >
             {[
+              ["identitas", "Identitas"],
               ["sirkulasi", "Sirkulasi"],
               ["denda", "Denda"],
               ["penomoran", "Penomoran"],

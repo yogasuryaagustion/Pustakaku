@@ -5,9 +5,9 @@
 import { DENDA_PER_HARI, LAMA_PINJAM_HARI } from "./types";
 
 export type SistemPengaturan = {
-  /** Nama perpustakaan — tampil di logo, navbar, judul, footer. */
+  /** Nama sekolah/perpustakaan — tampil di headbar, sidebar, judul, footer. */
   nama: string;
-  /** Tagline di bawah nama. */
+  /** Alamat sekolah — baris kecil di bawah nama (headbar & halaman masuk). */
   tagline: string;
   /** Lama pinjam standar (hari). */
   lamaPinjam: number;

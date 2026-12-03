@@ -31,8 +31,8 @@ function tanggal(iso?: string): string {
 
 /**
  * Pratinjau kartu identitas anggota berukuran ID-1, dipakai popup kelola
- * anggota. QR dibuat di klien dan hanya memuat nomor anggota; pustaka `qrcode`
- * dimuat saat kartu tampil agar tidak membebani halaman lain.
+ * anggota. Satu-satunya kode pada kartu adalah barcode Code 128 berisi nomor
+ * anggota — dibaca barcode gun di meja sirkulasi maupun kios check-in.
  */
 export function PratinjauKartuAnggota({
   anggota,
@@ -41,11 +41,9 @@ export function PratinjauKartuAnggota({
   anggota: DataKartuAnggota;
   namaPerpustakaan?: string;
 }) {
-  // QR disimpan bersama nomor asalnya: kartu yang nomornya berganti tidak
-  // sempat menampilkan QR anggota lain sebelum QR baru selesai dibuat, dan
-  // tidak perlu setState sinkron di dalam effect.
-  const [qr, setQr] = useState<{ nomor: string; gambar: string } | null>(null);
-  // Barcode 1D nomor anggota — untuk barcode gun, di samping QR.
+  // Barcode disimpan bersama nomor asalnya: kartu yang nomornya berganti tidak
+  // sempat menampilkan barcode anggota lain sebelum yang baru selesai dibuat,
+  // dan tidak perlu setState sinkron di dalam effect.
   const [barcode, setBarcode] = useState<{ nomor: string; svg: string } | null>(
     null
   );
@@ -60,7 +58,6 @@ export function PratinjauKartuAnggota({
     nomorAktif = null;
   }
 
-  const gambarQr = nomorAktif && qr?.nomor === nomorAktif ? qr.gambar : null;
   const gambarBarcode =
     nomorAktif && barcode?.nomor === nomorAktif ? barcode.svg : null;
 
@@ -78,28 +75,12 @@ export function PratinjauKartuAnggota({
 
     let aktif = true;
 
-    import("qrcode")
-      .then(({ default: QRCode }) =>
-        QRCode.toDataURL(nomor, {
-          errorCorrectionLevel: "M",
-          margin: 1,
-          width: 256,
-          color: { dark: "#102a2a", light: "#ffffff" },
-        })
-      )
-      .then((gambar) => {
-        if (aktif) setQr({ nomor, gambar });
-      })
-      .catch(() => {
-        // Gagal membuat QR: placeholder tetap tampil.
-      });
-
     svgCode128(nomor)
       .then((svg) => {
         if (aktif) setBarcode({ nomor, svg });
       })
       .catch(() => {
-        // Gagal membuat barcode: QR di atas tetap bisa dipakai.
+        // Gagal membuat barcode: placeholder tetap tampil.
       });
 
     return () => {
@@ -151,40 +132,26 @@ export function PratinjauKartuAnggota({
             <span>Bergabung: {tanggal(anggota.bergabungPada)}</span>
           </div>
         </div>
-
-        <div className="membership-qr-wrap">
-          {gambarQr ? (
-            // eslint-disable-next-line @next/next/no-img-element -- QR dibuat sebagai data URL lokal.
-            <img
-              className="membership-qr"
-              src={gambarQr}
-              alt="QR identifikasi nomor anggota"
-            />
-          ) : (
-            <div className="membership-qr-placeholder">
-              {anggota.aktif ? "Membuat QR…" : "QR dinonaktifkan"}
-            </div>
-          )}
-          <span className="membership-qr-caption">
-            Tunjukkan kepada petugas
-          </span>
-        </div>
       </div>
 
       <div className="membership-card-foot">
-        <span className="membership-foot-note">
-          QR &amp; barcode berisi nomor anggota saja. Check-in tetap divalidasi
-          oleh server.
-        </span>
-
-        {gambarBarcode && (
+        {gambarBarcode ? (
           <span
             className="membership-barcode"
             role="img"
             aria-label={`Barcode nomor anggota ${anggota.nomorAnggota}`}
             dangerouslySetInnerHTML={{ __html: gambarBarcode }}
           />
+        ) : (
+          <span className="membership-barcode membership-barcode-kosong">
+            {anggota.aktif ? "Membuat barcode…" : "Barcode dinonaktifkan"}
+          </span>
         )}
+
+        <span className="membership-foot-note">
+          Pindai barcode untuk melayani anggota. Check-in tetap divalidasi oleh
+          server.
+        </span>
       </div>
     </article>
   );

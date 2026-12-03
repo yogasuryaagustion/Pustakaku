@@ -14,11 +14,11 @@ export interface TitikTren {
   kembali?: number;
 }
 
-const TINGGI = 180;
-const PAD_ATAS = 16;
-const PAD_BAWAH = 26;
-const PAD_KIRI = 30;
-const PAD_KANAN = 10;
+const TINGGI = 220;
+const PAD_ATAS = 26;
+const PAD_BAWAH = 30;
+const PAD_KIRI = 32;
+const PAD_KANAN = 14;
 // Kekakuan kurva: makin kecil, makin landai. 0,16 cukup untuk data bulanan
 // tanpa membuat garis melengkung melewati titiknya sendiri.
 const TENSI = 0.16;
@@ -240,24 +240,29 @@ export function GrafikTren({ data }: { data: TitikTren[] }) {
             />
           )}
 
-          {data.map((d, i) => (
-            <g key={`titik-${d.label}-${i}`}>
-              {adaKembali && (
+          {data.map((d, i) => {
+            // Titik terakhir (bulan berjalan) digambar lebih besar seperti
+            // cincin penanda pada acuan; titik lain cincin kecil.
+            const r = aktif === i ? 5.4 : i === data.length - 1 ? 4.8 : 3.4;
+            return (
+              <g key={`titik-${d.label}-${i}`}>
+                {adaKembali && (
+                  <circle
+                    cx={x(i)}
+                    cy={y(d.kembali ?? 0)}
+                    r={r}
+                    className="tren-titik tren-titik-kembali"
+                  />
+                )}
                 <circle
                   cx={x(i)}
-                  cy={y(d.kembali ?? 0)}
-                  r={aktif === i ? 4 : 2.6}
-                  className="tren-titik tren-titik-kembali"
+                  cy={y(d.pinjam)}
+                  r={r}
+                  className="tren-titik tren-titik-pinjam"
                 />
-              )}
-              <circle
-                cx={x(i)}
-                cy={y(d.pinjam)}
-                r={aktif === i ? 4 : 2.6}
-                className="tren-titik tren-titik-pinjam"
-              />
-            </g>
-          ))}
+              </g>
+            );
+          })}
 
           {data.map((d, i) => (
             <text
@@ -271,6 +276,19 @@ export function GrafikTren({ data }: { data: TitikTren[] }) {
             </text>
           ))}
         </svg>
+      )}
+
+      {!terpilih && data.length > 0 && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-full bg-[#1f8a5b] px-2.5 py-0.5 text-[11.5px] font-bold text-white shadow-[0_6px_14px_-8px_rgba(14,42,32,0.7)]"
+          style={{
+            left: x(data.length - 1),
+            top: Math.max(y(data[data.length - 1].pinjam) - 14, 20),
+          }}
+        >
+          {data[data.length - 1].pinjam}
+        </div>
       )}
 
       {terpilih && (

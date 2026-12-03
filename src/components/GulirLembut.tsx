@@ -25,8 +25,31 @@ function SelaraskanRute() {
   const pathname = usePathname();
 
   useEffect(() => {
-    lenis?.resize();
+    if (!lenis) return;
+    lenis.resize();
+    // Tabel/grafik baru terisi setelah data selesai dimuat, jadi tinggi isi
+    // berubah beberapa ratus milidetik setelah pindah halaman. Tanpa hitung
+    // ulang, Lenis mengira halaman lebih pendek dan gulir berhenti sebelum
+    // bagian bawah isi.
+    const t = window.setTimeout(() => lenis.resize(), 450);
+    return () => window.clearTimeout(t);
   }, [lenis, pathname]);
+
+  // Isi halaman juga bisa bertambah tanpa pindah rute (filter, muat ulang data,
+  // buka panel). ResizeObserver menjaga batas gulir tetap benar.
+  useEffect(() => {
+    if (!lenis) return;
+    let raf = 0;
+    const amati = new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => lenis.resize());
+    });
+    amati.observe(document.body);
+    return () => {
+      amati.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [lenis]);
 
   return null;
 }
@@ -45,6 +68,8 @@ export default function GulirLembut({
         smoothWheel: true,
         syncTouch: false,
         stopInertiaOnNavigate: true,
+        // Hitung ulang dimensi saat jendela berubah ukuran / isi bertambah.
+        autoResize: true,
       }}
     >
       <SelaraskanRute />

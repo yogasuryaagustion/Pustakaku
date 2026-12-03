@@ -275,7 +275,7 @@ export default function KontrolAksesPage() {
             <path d="m20 20-3.5-3.5" />
           </svg>
           <input
-            className="h-9 w-full rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] pl-9 pr-4 text-[12.5px] text-[var(--foreground)] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--brand-solid)] focus:ring-4 focus:ring-[var(--brand-soft)]"
+            className="pil-putih tanpa-kotak-fokus h-10 w-full rounded-full pl-10 pr-4 text-[13px] outline-none transition placeholder:text-[var(--text-muted)]"
             placeholder="Cari izin, grup, atau id…"
             value={q}
             onChange={(e) => setQ(e.target.value)}

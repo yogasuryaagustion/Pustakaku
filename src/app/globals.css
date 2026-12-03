@@ -249,6 +249,12 @@ body {
   border-radius: 4px;
 }
 
+/* Kotak fokus bawaan di dalam pil dimatikan supaya saat diketik tidak muncul
+   garis bersudut di dalam bidang pencarian atau pilihan. */
+.tanpa-kotak-fokus:focus-visible {
+  outline: none;
+}
+
 /* Scrollbar ramping (Firefox + WebKit) — detail kecil yang terasa premium. */
 * {
   scrollbar-width: thin;
@@ -1150,61 +1156,39 @@ html.lenis body {
   color: #475569;
   font-size: clamp(6px, 1.5vw, 9px);
 }
-.membership-qr-wrap {
-  width: 24%;
-  flex: 0 0 auto;
+/* Kaki kartu: barcode Code 128 selebar kartu — satu-satunya kode pada kartu
+   (tanpa QR), jadi tiap batangnya cukup lebar untuk barcode gun. */
+.membership-card-foot {
+  border-top: 0.25mm solid #e2e8f0;
+  padding-top: 1.4mm;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5mm;
-}
-.membership-qr {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: contain;
-}
-.membership-qr-placeholder {
-  display: grid;
-  width: 100%;
-  aspect-ratio: 1;
-  place-items: center;
-  border: 1px solid #e2e8f0;
-  color: #64748b;
-  font-size: 6px;
-  text-align: center;
-}
-.membership-qr-caption {
-  color: #64748b;
-  font-size: clamp(4px, 1vw, 6px);
-  text-align: center;
-}
-.membership-card-foot {
-  border-top: 0.25mm solid #e2e8f0;
-  padding-top: 1.2mm;
-  color: #64748b;
-  font-size: clamp(5px, 1.1vw, 7px);
-  /* Catatan di kiri, barcode Code 128 di kanan agar keduanya muat di kaki
-     kartu ID-1 tanpa menambah tinggi kartu. */
-  display: flex;
-  align-items: center;
-  gap: 2mm;
+  gap: 1mm;
 }
 .membership-foot-note {
-  flex: 1 1 auto;
-  min-width: 0;
+  color: #64748b;
+  font-size: clamp(5px, 1.1vw, 7px);
+  text-align: center;
 }
 .membership-barcode {
-  /* 40% kartu (± 30 mm saat dicetak) — lebar modul Code 128 menjadi ± 0,23 mm,
-     cukup untuk barcode gun tanpa menghabiskan ruang catatan. */
-  flex: 0 0 40%;
-  max-width: 40%;
+  width: 62%;
   line-height: 0;
 }
 .membership-barcode svg {
   display: block;
   width: 100%;
   height: auto;
+}
+.membership-barcode-kosong {
+  display: grid;
+  width: 62%;
+  aspect-ratio: 5.74;
+  place-items: center;
+  border: 1px dashed #e2e8f0;
+  color: #64748b;
+  font-size: 6px;
+  text-align: center;
 }
 
 @page {
@@ -2102,6 +2086,17 @@ html.lenis body {
 .landing-search input[type="search"]::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
+}
+
+/* Semua kolom pencarian tampil tanpa tombol silang, termasuk tombol bawaan
+   browser pada input type="search". */
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
 }
 
 /* =========================================================
@@ -3117,36 +3112,64 @@ html.lenis body {
 }
 
 /* Header: bilah kaca tembus pandang di atas latar bergradasi.
-   Memakai permukaan kaca yang lebih pekat (--kaca-bg-kuat) supaya teks
-   merek dan tagline tetap terbaca saat konten bergulir di bawahnya,
-   dengan garis rambut dan sorotan atas seperti kartu kaca lain. */
+   Permukaannya lebih bening daripada kartu (gradasi tipis 0,62 → 0,50)
+   dengan blur lebih tebal, supaya isi halaman yang tergulir di bawahnya
+   benar-benar terlihat kabur — efek kaca, bukan bilah putih. Garis rambut
+   di bawah dan sorotan atas menjaga teks merek tetap terbaca. */
 .pk-kaca-header {
-  background: var(--kaca-bg-kuat);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.62),
+    rgba(255, 255, 255, 0.5)
+  );
   border: 0;
   border-bottom: 1px solid var(--kaca-garis);
-  box-shadow: var(--kaca-sorot);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow:
+    var(--kaca-sorot),
+    0 10px 24px -22px rgba(14, 42, 32, 0.45);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
 }
 
 [data-theme="dark"] .pk-kaca-header {
-  background: var(--kaca-bg-kuat);
+  background: linear-gradient(
+    180deg,
+    rgba(23, 39, 33, 0.66),
+    rgba(23, 39, 33, 0.54)
+  );
   border-bottom-color: var(--kaca-garis);
-  box-shadow: var(--kaca-sorot);
+  box-shadow:
+    var(--kaca-sorot),
+    0 10px 24px -22px rgba(0, 0, 0, 0.6);
 }
 
-/* Strip menu mobile: permukaan putih yang sama dengan sidebar. */
+/* Strip menu mobile: kaca yang sama dengan header, supaya keduanya seragam
+   saat halaman tergulir di bawahnya. Bentuk pilnya tetap, hanya permukaannya
+   yang dibuat tembus pandang (gradasi tipis + blur tebal + sorotan atas). */
 .pk-kaca-bar-mobile {
-  background: #ffffff;
-  border: 1px solid #e6eef1;
-  box-shadow: 0 6px 18px -12px rgba(14, 42, 32, 0.35);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72),
+    rgba(255, 255, 255, 0.58)
+  );
+  border: 1px solid var(--kaca-garis);
+  box-shadow:
+    var(--kaca-sorot),
+    0 10px 24px -22px rgba(14, 42, 32, 0.45);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
 }
 
 [data-theme="dark"] .pk-kaca-bar-mobile {
-  background: #0f231f;
-  border-color: rgba(230, 255, 244, 0.08);
+  background: linear-gradient(
+    180deg,
+    rgba(23, 39, 33, 0.74),
+    rgba(23, 39, 33, 0.6)
+  );
+  border-color: var(--kaca-garis);
+  box-shadow:
+    var(--kaca-sorot),
+    0 10px 24px -22px rgba(0, 0, 0, 0.6);
 }
 
 /* Kartu dashboard: frosted glass. */
@@ -3246,6 +3269,213 @@ html.lenis body {
   --kpi-ubin: rgba(255, 179, 192, 0.14);
   --kpi-garis: rgba(255, 179, 192, 0.26);
   --kpi-ikon: #ffb3c0;
+}
+
+/* Kartu ringkasan Sirkulasi dengan kilau melintas (shimmer): seberkas cahaya
+   sempit menyapu kartu dari kiri ke kanan, lalu istirahat sebelum menyapu
+   lagi. Pita ditaruh di belakang isi (z-index -1) supaya teks dan angka tidak
+   pernah tertutup kilau, dan hanya `translate` yang dianimasikan agar tidak
+   memicu repaint seluruh kartu. Warna kilau mengikuti nada kartu lewat
+   .kpi-shimer-teal / -amber / -sky. */
+.kpi-shimer {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  --kilau: rgba(70, 214, 158, 0.38);
+  --kilau-garis: rgba(31, 154, 100, 0.3);
+  border-color: var(--kilau-garis);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow:
+    var(--kaca-sorot),
+    0 18px 34px -30px rgba(14, 42, 32, 0.45);
+  transition: transform 0.25s ease;
+}
+
+.kpi-shimer::after {
+  content: "";
+  position: absolute;
+  inset: -30% -60%;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(
+    105deg,
+    transparent 42%,
+    var(--kilau) 50%,
+    transparent 58%
+  );
+  translate: -60% 0;
+  animation: kpi-kilau-jalan 5.5s ease-in-out infinite;
+}
+
+.kpi-shimer:hover {
+  transform: translateY(-2px);
+}
+
+.kpi-shimer:hover::after {
+  animation-duration: 2.8s;
+}
+
+/* Sapuan selesai pada 55% durasi, sisanya kilau berhenti di luar kartu. */
+@keyframes kpi-kilau-jalan {
+  0% {
+    translate: -60% 0;
+  }
+  55%,
+  100% {
+    translate: 60% 0;
+  }
+}
+
+.kpi-shimer-teal {
+  --kilau: rgba(70, 214, 158, 0.38);
+  --kilau-garis: rgba(31, 154, 100, 0.3);
+}
+
+.kpi-shimer-amber {
+  --kilau: rgba(245, 190, 110, 0.44);
+  --kilau-garis: rgba(224, 138, 60, 0.32);
+}
+
+.kpi-shimer-sky {
+  --kilau: rgba(110, 158, 255, 0.38);
+  --kilau-garis: rgba(47, 111, 228, 0.28);
+}
+
+/* Mode gelap: kilau dinaikkan sedikit dan warnanya dicerahkan agar tetap
+   terlihat di atas permukaan gelap yang menyerap cahaya. */
+[data-theme="dark"] .kpi-shimer-teal {
+  --kilau: rgba(92, 230, 180, 0.26);
+  --kilau-garis: rgba(52, 199, 136, 0.34);
+}
+
+[data-theme="dark"] .kpi-shimer-amber {
+  --kilau: rgba(250, 208, 140, 0.24);
+  --kilau-garis: rgba(242, 196, 109, 0.32);
+}
+
+[data-theme="dark"] .kpi-shimer-sky {
+  --kilau: rgba(130, 170, 255, 0.26);
+  --kilau-garis: rgba(90, 140, 255, 0.36);
+}
+
+/* Gerak dikurangi: kilau tidak menyapu sama sekali. */
+@media (prefers-reduced-motion: reduce) {
+  .kpi-shimer::after {
+    animation: none;
+  }
+}
+
+/* Kartu ringkasan dengan garis yang tergambar (border draw): seberkas garis
+   menyusuri tepi kartu searah jarum jam, berekor pudar di belakangnya, lalu
+   berulang. Triknya conic-gradient yang diputar lewat @property, lalu dipotong
+   mask agar hanya tersisa cincin setebal 1px di tepi kartu. Warna mengikuti
+   nada kartu lewat .kpi-garis-teal / -sky / -amber / -green / -rose. */
+@property --sudut-lukis {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.kpi-garis {
+  position: relative;
+  isolation: isolate;
+  --lukis-a: rgba(70, 214, 158, 0.92);
+  --lukis-b: rgba(31, 154, 100, 0.42);
+}
+
+.kpi-garis::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--sudut-lukis),
+    transparent 0turn,
+    transparent 0.55turn,
+    var(--lukis-b) 0.78turn,
+    var(--lukis-a) 0.93turn,
+    transparent 0.97turn
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: kpi-garis-lukis 5s linear infinite;
+}
+
+@keyframes kpi-garis-lukis {
+  to {
+    --sudut-lukis: 360deg;
+  }
+}
+
+.kpi-garis-teal {
+  --lukis-a: rgba(70, 214, 158, 0.92);
+  --lukis-b: rgba(31, 154, 100, 0.42);
+}
+
+.kpi-garis-sky {
+  --lukis-a: rgba(110, 158, 255, 0.92);
+  --lukis-b: rgba(47, 111, 228, 0.42);
+}
+
+.kpi-garis-amber {
+  --lukis-a: rgba(245, 190, 110, 0.95);
+  --lukis-b: rgba(224, 138, 60, 0.45);
+}
+
+/* Nada "green" di halaman kunjungan memakai warna hijau yang sama dengan teal. */
+.kpi-garis-green {
+  --lukis-a: rgba(70, 214, 158, 0.92);
+  --lukis-b: rgba(31, 154, 100, 0.42);
+}
+
+.kpi-garis-rose {
+  --lukis-a: rgba(255, 159, 176, 0.95);
+  --lukis-b: rgba(214, 69, 93, 0.45);
+}
+
+/* Mode gelap: garis dicerahkan agar tidak tenggelam di permukaan gelap. */
+[data-theme="dark"] .kpi-garis-teal {
+  --lukis-a: rgba(92, 230, 180, 0.9);
+  --lukis-b: rgba(52, 199, 136, 0.45);
+}
+
+[data-theme="dark"] .kpi-garis-sky {
+  --lukis-a: rgba(130, 170, 255, 0.9);
+  --lukis-b: rgba(90, 140, 255, 0.45);
+}
+
+[data-theme="dark"] .kpi-garis-amber {
+  --lukis-a: rgba(250, 208, 140, 0.92);
+  --lukis-b: rgba(242, 196, 109, 0.45);
+}
+
+[data-theme="dark"] .kpi-garis-green {
+  --lukis-a: rgba(92, 230, 180, 0.9);
+  --lukis-b: rgba(52, 199, 136, 0.45);
+}
+
+[data-theme="dark"] .kpi-garis-rose {
+  --lukis-a: rgba(255, 183, 195, 0.9);
+  --lukis-b: rgba(255, 179, 192, 0.45);
+}
+
+/* Gerak dikurangi: garis berhenti dan tampil sebagai cincin redup penuh. */
+@media (prefers-reduced-motion: reduce) {
+  .kpi-garis::before {
+    animation: none;
+    background: linear-gradient(var(--lukis-a), var(--lukis-b));
+    opacity: 0.4;
+  }
 }
 
 /* Tabel data tetap padat: kartu pembungkus dan tabelnya tidak transparan. */
@@ -4147,10 +4377,11 @@ html.lenis body {
   outline-offset: 3px;
 }
 
-/* Aksi hijau di menu akun ("Profil Saya"). Bentuknya mengikuti pil merah
-   di bawahnya; gradiennya dipekatkan agar teks putih 700 tetap ≥4,5:1 —
-   gradien hijau acuan yang lebih terang hanya mencapai ~3:1. Hover dan
-   keadaan ditekan menggelap, bukan mencerah, supaya kontras tetap lolos. */
+/* Aksi hijau di menu akun ("Profil Saya"). Warna mengikuti acuan desain
+   menu akun — hijau zamrud terang yang sama dengan pil CTA (.tombol-pil-utama),
+   bukan hijau pekat sebelumnya. Hover sedikit mencerah, keadaan ditekan
+   menggelap dan turun 1 px. Catatan: teks putih di atas hijau ini hanya
+   ~2,5:1; bila kelak diminta lolos AA, gelapkan gradiennya. */
 .tombol-profil-menu {
   display: inline-flex;
   align-items: center;
@@ -4159,26 +4390,26 @@ html.lenis body {
   height: 40px;
   border: 0;
   border-radius: 999px;
-  background-image: linear-gradient(180deg, #0d8352 0%, #0a6d45 100%);
+  background-image: linear-gradient(180deg, #47cb90 0%, #2eb27a 100%);
   color: #ffffff;
   font-size: 13px;
   font-weight: 700;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 8px 18px -12px rgba(10, 109, 69, 0.85);
+    0 8px 18px -12px rgba(46, 178, 122, 0.85);
   transition:
     background-image 0.18s ease,
     box-shadow 0.18s ease,
     transform 0.12s ease;
 }
 .tombol-profil-menu:hover:not(:disabled) {
-  background-image: linear-gradient(180deg, #0b7a4c 0%, #086039 100%);
+  background-image: linear-gradient(180deg, #55d79c 0%, #33bd81 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 12px 24px -12px rgba(8, 96, 57, 0.9);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 12px 24px -12px rgba(51, 189, 129, 0.9);
 }
 .tombol-profil-menu:active:not(:disabled) {
-  background-image: linear-gradient(180deg, #0a6d45 0%, #075434 100%);
+  background-image: linear-gradient(180deg, #3ebd85 0%, #279768 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   transform: translateY(1px);
 }
@@ -4286,6 +4517,62 @@ html.lenis body {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Isian mengapung (floating fill): pil putih terangkat di atas latar dengan
+   bayangan berlapis yang lembut, lalu sedikit lebih naik saat dipakai. */
+.pil-terapung {
+  border-radius: 999px;
+  box-shadow:
+    0 1px 2px rgba(14, 42, 32, 0.06),
+    0 12px 24px -14px rgba(14, 42, 32, 0.42);
+  transition: box-shadow 0.18s ease;
+}
+
+/* Bayangan isian di dalam pil dimatikan supaya tidak ada bayangan ganda. */
+.pil-terapung .pil-putih {
+  box-shadow: none;
+}
+
+/* Cincin ganda (double-border ring): muncul saat pil diklik/difokuskan —
+   garis rambut di tepi pil, jeda selebar latar, lalu cincin hijau merek. */
+.pil-terapung.cincin-ganda {
+  box-shadow:
+    inset 0 0 0 1px rgba(14, 42, 32, 0.06),
+    0 1px 2px rgba(14, 42, 32, 0.06),
+    0 12px 24px -14px rgba(14, 42, 32, 0.42);
+}
+
+/* Cincin digambar terpisah dari pil supaya jedanya benar-benar memperlihatkan
+   latar halaman; dibuat tak terlihat sampai pil diklik/difokuskan. */
+.pil-terapung.cincin-ganda::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--brand-solid);
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.pil-terapung.cincin-ganda:focus-within::after {
+  opacity: 1;
+}
+
+.pil-terapung.cincin-ganda:hover {
+  box-shadow:
+    inset 0 0 0 1px rgba(14, 42, 32, 0.06),
+    0 1px 2px rgba(14, 42, 32, 0.06),
+    0 18px 34px -16px rgba(14, 42, 32, 0.48);
+}
+
+.pil-terapung.cincin-ganda:focus-within {
+  box-shadow:
+    inset 0 0 0 1px rgba(14, 42, 32, 0.06),
+    0 1px 2px rgba(14, 42, 32, 0.06),
+    0 18px 34px -14px rgba(14, 42, 32, 0.5);
+}
+
 
 .pil-trek {
   border: 0;

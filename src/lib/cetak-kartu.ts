@@ -7,11 +7,11 @@
 //   * popup kartu di halaman kelola anggota (satu kartu);
 //   * cetak massal di halaman kelola anggota (grid A4 siap potong).
 //
-// jsPDF (±300 KB) dimuat dinamis agar tidak membebani halaman lain, dan QR
-// dibuat di sini (bukan oleh pemanggil) supaya semua pemakai menghasilkan
-// berkas yang sama.
+// jsPDF (±300 KB) dimuat dinamis agar tidak membebani halaman lain, dan
+// barcode dibuat di sini (bukan oleh pemanggil) supaya semua pemakai
+// menghasilkan berkas yang sama. Kartu memakai barcode Code 128 saja — tanpa
+// QR — agar sama dengan pratinjau di layar.
 
-import QRCode from "qrcode";
 import type { jsPDF } from "jspdf";
 import { payloadQrAnggota, statusAnggota, UKURAN_KARTU } from "./kartu";
 import { pngCode128 } from "./barcode-kartu";
@@ -60,17 +60,9 @@ function warnaKartu(): { brand: [number, number, number]; muda: [number, number,
   };
 }
 
-async function kodeKartu(nomor: string): Promise<{ qr: string; barcode: string }> {
-  const [qr, barcode] = await Promise.all([
-    QRCode.toDataURL(nomor, {
-      errorCorrectionLevel: "M",
-      margin: 1,
-      width: 256,
-      color: { dark: "#102a2a", light: "#ffffff" },
-    }),
-    pngCode128(nomor),
-  ]);
-  return { qr, barcode };
+/** Barcode Code 128 (PNG) nomor anggota — satu-satunya kode pada kartu. */
+async function kodeKartu(nomor: string): Promise<string> {
+  return pngCode128(nomor);
 }
 
 /**
@@ -83,7 +75,7 @@ function gambarKartu(
   x: number,
   y: number,
   namaPerpustakaan: string,
-  kode: { qr: string; barcode: string },
+  barcode: string,
   warna: { brand: [number, number, number]; muda: [number, number, number] },
 ) {
   const { brand, muda: brandMuda } = warna;
@@ -138,7 +130,7 @@ function gambarKartu(
   pdf.setTextColor(24, 34, 51);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(10);
-  pdf.text(pdf.splitTextToSize(kartu.nama, 38).slice(0, 2), x + 30, y + 23);
+  pdf.text(pdf.splitTextToSize(kartu.nama, 46).slice(0, 2), x + 30, y + 23);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(7);
   pdf.setTextColor(90, 105, 118);
@@ -157,31 +149,29 @@ function gambarKartu(
     x + 30,
     y + 39.5,
   );
-  // Lebar 33 mm menjaga lebar modul ±0,25 mm pada kartu ukuran asli.
-  pdf.addImage(kode.barcode, "PNG", x + 30, y + 41.2, 33, 5.75, undefined, "FAST");
+  // Barcode selebar kolom kanan (±46 mm) menjaga lebar modul ±0,35 mm pada
+  // kartu ukuran asli, jadi lebih mudah dibaca barcode gun.
+  pdf.addImage(barcode, "PNG", x + 30, y + 41.5, 46, 8.01, undefined, "FAST");
 
-  pdf.addImage(kode.qr, "PNG", x + 67, y + 15, 14, 14, undefined, "FAST");
+  // Status di kanan atas menggantikan blok QR lama.
   pdf.setTextColor(...brand);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(7);
-  pdf.text(statusAnggota(kartu).toUpperCase(), x + 74, y + 34, { align: "center" });
+  pdf.text(statusAnggota(kartu).toUpperCase(), x + UKURAN_KARTU.lebar - 9, y + 11, {
+    align: "right",
+  });
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(5.5);
   pdf.setTextColor(90, 105, 118);
-  pdf.text("Tunjukkan kartu kepada petugas", x + 74, y + 39, {
-    align: "center",
-    maxWidth: 24,
-  });
-  pdf.text("QR berisi nomor anggota; bukan bukti check-in", x + 74, y + 44, {
-    align: "center",
-    maxWidth: 25,
+  pdf.text("Tunjukkan kartu kepada petugas", x + UKURAN_KARTU.lebar - 9, y + 15, {
+    align: "right",
   });
 }
 
 /**
- * Membuat & mengunduh PDF satu kartu (ukuran kartu asli, bukan A4). QR dan
- * barcode dibuat di sini, termasuk untuk pratinjau admin yang tidak
- * menyiapkannya lebih dulu.
+ * Membuat & mengunduh PDF satu kartu (ukuran kartu asli, bukan A4). Barcode
+ * dibuat di sini, termasuk untuk pratinjau admin yang tidak menyiapkannya
+ * lebih dulu.
  */
 export async function unduhKartuPdf(
   kartu: DataKartuCetak,
@@ -211,7 +201,7 @@ export async function unduhKartuPdf(
 export type HasilCetakMassal = {
   /** Kartu yang benar-benar digambar ke PDF. */
   jumlah: number;
-  /** Anggota yang dilewati karena nomor bukan AGT-xxxx (QR tidak valid). */
+  /** Anggota yang dilewati karena nomor bukan AGT-xxxx (barcode tidak valid). */
   dilewati: number;
 };
 
@@ -229,7 +219,7 @@ export async function unduhKartuMassalPdf(
   daftar: DataKartuCetak[],
   namaPerpustakaan = "PustakaKu",
 ): Promise<HasilCetakMassal> {
-  // Nomor di luar format AGT tidak punya QR yang bisa divalidasi kiosk, jadi
+  // Nomor di luar format AGT tidak punya barcode yang bisa divalidasi kiosk, jadi
   // kartunya dilewati — satu nomor lama tidak boleh menggagalkan seluruh PDF.
   // Nomor yang valid disimpan sekali agar tidak divalidasi dua kali.
   const siap: { kartu: DataKartuCetak; nomor: string }[] = [];

@@ -15,12 +15,13 @@ import type { PembayaranDenda, Peminjaman } from "@/lib/types";
 // Menu Analitik digabung: Kunjungan & Presensi menjadi tab pertama halaman ini.
 import { MonitoringKunjungan } from "@/components/monitoring-kunjungan";
 
-type JenisLaporan = "sirkulasi" | "denda" | "kas" | "inventaris";
+type JenisLaporan = "sirkulasi" | "denda" | "inventaris";
 
+// Kas tunai denda bukan lagi laporan terpisah: ia jadi bagian dari laporan
+// Denda & Keuangan (tab Kas) dan hanya ikut bila pemegang izin keuangan.lihat.
 const LABEL_LAPORAN: Record<JenisLaporan, string> = {
   sirkulasi: "Laporan Sirkulasi Peminjaman Bulanan",
   denda: "Laporan Denda & Keuangan",
-  kas: "Laporan Kas Tunai Denda",
   inventaris: "Laporan Inventaris Katalog Terkini",
 };
 
@@ -71,6 +72,45 @@ function statusBarisPeminjaman(p: Peminjaman): StatusBarisPeminjaman {
   return hariTerlambat(p.tanggalKembali) > 0 ? "Terlambat" : "Dipinjam";
 }
 
+/** Hari keterlambatan: aktual untuk pinjaman yang sudah kembali, berjalan
+ *  untuk pinjaman aktif. Dipakai tabel layar dan ekspor agar angkanya sama. */
+function telatHariDenda(p: Peminjaman): number {
+  if (!p.tanggalKembaliAktual) return hariTerlambat(p.tanggalKembali);
+  return Math.max(
+    0,
+    Math.round(
+      (new Date(p.tanggalKembaliAktual).getTime() -
+        new Date(p.tanggalKembali).getTime()) /
+        86400000
+    )
+  );
+}
+
+/** Satu baris laporan denda: pengembalian berdenda, tunggakan aktif, atau
+ *  pinjaman selesai yang dendanya belum lunas. */
+interface BarisDendaLaporan {
+  p: Peminjaman;
+  jenis: "Pengembalian" | "Aktif" | "Selesai";
+  telat: number;
+  denda: number;
+  dibayar: number;
+  sisa: number;
+  statusBayar: "Lunas" | "Sebagian" | "Belum dibayar";
+}
+
+/** Pembayaran sah dari ledger: hanya penerimaan yang tidak dibatalkan. */
+function hitungDibayarSah(p: Peminjaman): number {
+  return (p.pembayaranDenda ?? [])
+    .filter((b) => !b.dibatalkanPada)
+    .reduce((s, b) => s + b.nominal, 0);
+}
+
+function statusBayarDenda(denda: number, dibayar: number): BarisDendaLaporan["statusBayar"] {
+  if (dibayar >= denda) return "Lunas";
+  if (dibayar > 0) return "Sebagian";
+  return "Belum dibayar";
+}
+
 // Warna pil status tabel; labelnya selalu dari statusBarisPeminjaman di atas.
 function kelasPilStatus(status: StatusBarisPeminjaman) {
   return status === "Terlambat"
@@ -99,14 +139,12 @@ type ModeLaporan =
   | "kunjungan"
   | "sirkulasi"
   | "denda"
-  | "kas"
   | "inventaris";
 
 const MODE_LAPORAN: { id: ModeLaporan; label: string }[] = [
   { id: "kunjungan", label: "Kunjungan & Presensi" },
   { id: "sirkulasi", label: "Sirkulasi Peminjaman" },
   { id: "denda", label: "Denda & Keuangan" },
-  { id: "kas", label: "Kas Tunai Denda" },
   { id: "inventaris", label: "Inventaris Buku" },
 ];
 
@@ -116,14 +154,29 @@ function fmtID(iso: string, opt: Intl.DateTimeFormatOptions) {
   return d.toLocaleDateString("id-ID", opt);
 }
 
+// Laporan memakai kalender WIB, bukan UTC. Tanpa ini pembayaran dini hari
+// (00.00–06.59 WIB) bisa terbaca sebagai tanggal/bulan sebelumnya.
+const ZONA_LAPORAN = "Asia/Jakarta";
+const FORMAT_TANGGAL_LAPORAN = new Intl.DateTimeFormat("en-GB", {
+  timeZone: ZONA_LAPORAN,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function tanggalWIB(nilai: string | Date): string {
+  const tanggal = typeof nilai === "string" ? new Date(nilai) : nilai;
+  if (Number.isNaN(tanggal.getTime())) return "";
+
+  const bagian = FORMAT_TANGGAL_LAPORAN.formatToParts(tanggal);
+  const ambil = (jenis: Intl.DateTimeFormatPartTypes) =>
+    bagian.find((x) => x.type === jenis)?.value ?? "";
+
+  return `${ambil("year")}-${ambil("month")}-${ambil("day")}`;
+}
+
 function tanggalLokalISO(): string {
-  const sekarang = new Date();
-
-  const tahun = sekarang.getFullYear();
-  const bulan = String(sekarang.getMonth() + 1).padStart(2, "0");
-  const hari = String(sekarang.getDate()).padStart(2, "0");
-
-  return `${tahun}-${bulan}-${hari}`;
+  return tanggalWIB(new Date());
 }
 
 export default function LaporanPage() {
@@ -139,6 +192,11 @@ export default function LaporanPage() {
   const [filterBuku, setFilterBuku] = useState("Semua");
   const [filterStatus, setFilterStatus] = useState<StatusLaporan>("Semua");
   const [halamanTabel, setHalamanTabel] = useState(1);
+
+  // Tab di dalam laporan Denda & Keuangan: Tagihan (denda & tunggakan) atau
+  // Kas (penerimaan denda). Tab Kas hanya tersedia bagi pemegang izin
+  // keuangan.lihat, jadi peran lain tetap melihat bagian tagihan saja.
+  const [tabDenda, setTabDenda] = useState<"tagihan" | "kas">("tagihan");
 
   // `tab` dan `jenisLaporan` tetap dipakai bagian lain halaman; keduanya kini
   // diturunkan dari satu pilihan dropdown agar tidak ada dua sumber kebenaran.
@@ -270,7 +328,8 @@ export default function LaporanPage() {
 
     for (const p of peminjaman) {
       for (const bayar of p.pembayaranDenda ?? []) {
-        const tgl = bayar.dibuatPada.slice(0, 10);
+        const tgl = tanggalWIB(bayar.dibuatPada);
+        if (!tgl) continue;
         if (rentang && (tgl < rentang.mulai || tgl > rentang.akhir)) continue;
         hasil.push({ bayar, p });
       }
@@ -357,6 +416,84 @@ export default function LaporanPage() {
       rataRata: Math.round(rataRata),
     };
   }, [peminjaman, sistem]);
+
+  // === Baris laporan denda =============================================
+  // Satu daftar untuk layar dan ekspor: pengembalian berdenda pada periode
+  // ini plus tunggakan yang masih berjalan. Status bayar dan sisa dihitung
+  // dari denda tercatat dikurangi pembayaran sah (dendaDibayar).
+  const barisDenda = useMemo<BarisDendaLaporan[]>(() => {
+    const sudahDiPeriode = new Set(dendaPeriode.map((p) => p.id));
+
+    const bikin = (
+      p: Peminjaman,
+      jenis: BarisDendaLaporan["jenis"],
+      denda: number,
+      telat: number,
+    ): BarisDendaLaporan => {
+      // Pembayaran diambil dari ledger, bukan kolom saldo yang bisa basi.
+      const dibayar = Math.min(denda, Math.max(0, hitungDibayarSah(p)));
+      return {
+        p,
+        jenis,
+        telat,
+        denda,
+        dibayar,
+        sisa: Math.max(0, denda - dibayar),
+        statusBayar: statusBayarDenda(denda, dibayar),
+      };
+    };
+
+    // Denda pengembalian pada periode laporan, baik sudah lunas maupun belum.
+    const hasil = dendaPeriode.map((p) =>
+      bikin(p, "Pengembalian", p.denda, telatHariDenda(p)),
+    );
+
+    // Tunggakan: pinjaman aktif yang lewat tempo dan pinjaman selesai di luar
+    // periode yang dendanya masih bersisa. Yang sudah masuk periode tidak
+    // diulang agar tidak dihitung dua kali.
+    for (const p of peminjaman) {
+      if (sudahDiPeriode.has(p.id)) continue;
+
+      if (p.tanggalKembaliAktual) {
+        if (p.denda <= 0) continue;
+        const baris = bikin(p, "Selesai", p.denda, telatHariDenda(p));
+        if (baris.sisa > 0) hasil.push(baris);
+        continue;
+      }
+
+      const telat = hariTerlambat(p.tanggalKembali);
+      if (telat <= 0) continue;
+      const baris = bikin(p, "Aktif", telat * sistem.dendaPerHari, telat);
+      if (baris.sisa > 0) hasil.push(baris);
+    }
+
+    return hasil.sort((a, b) => {
+      const ta = a.p.tanggalKembaliAktual ?? a.p.tanggalKembali;
+      const tb = b.p.tanggalKembaliAktual ?? b.p.tanggalKembali;
+      return ta < tb ? 1 : -1;
+    });
+  }, [dendaPeriode, peminjaman, sistem.dendaPerHari]);
+
+  // Tiga angka yang harus terpisah: denda tercatat, pembayaran sah, sisa.
+  const totalDendaTercatat = barisDenda.reduce((s, x) => s + x.denda, 0);
+  const totalSudahDibayar = barisDenda.reduce((s, x) => s + x.dibayar, 0);
+  const totalSisaTagihan = barisDenda.reduce((s, x) => s + x.sisa, 0);
+
+  const dendaTampil = barisDenda.filter((baris) => {
+    const kata = cariTabel.toLowerCase().trim();
+    if (!kata) return true;
+
+    const a = cariAnggota(baris.p.anggotaId);
+    const b = cariBuku(baris.p.bukuId);
+    return [
+      baris.p.kodePinjam,
+      a?.nama ?? "",
+      a?.nomorAnggota ?? "",
+      b?.judul ?? "",
+      baris.jenis,
+      baris.statusBayar,
+    ].some((nilai) => String(nilai).toLowerCase().includes(kata));
+  });
 
   const perKategori = useMemo(() => {
     const map: Record<string, { judul: number; eksemplar: number }> = {};
@@ -455,6 +592,7 @@ export default function LaporanPage() {
     meta.push([
       "Dicetak Pada",
       new Date().toLocaleString("id-ID", {
+        timeZone: ZONA_LAPORAN,
         dateStyle: "long",
         timeStyle: "short",
       }),
@@ -474,7 +612,8 @@ export default function LaporanPage() {
         "Tersedia",
       ];
 
-      const baris = buku
+      // Ekspor mengikuti kategori dan pencarian yang aktif di layar.
+      const baris = bukuTampil
         .slice()
         .sort((a, b) => a.judul.localeCompare(b.judul, "id"))
         .map((b) => [
@@ -493,13 +632,18 @@ export default function LaporanPage() {
       return {
         ringkas: [
           ...meta,
-          ["Total Judul", buku.length],
-          ["Total Eksemplar", buku.reduce((s, b) => s + b.stok, 0)],
+          ["Filter Kategori", filterBuku],
+          ["Pencarian", cariTabel.trim() || "-"],
+          ["Total Judul", bukuTampil.length],
+          [
+            "Total Eksemplar",
+            bukuTampil.reduce((s, b) => s + b.stok, 0),
+          ],
           [
             "Sedang Dipinjam",
-            buku.reduce((s, b) => s + jumlahDipinjam(b.id), 0),
+            bukuTampil.reduce((s, b) => s + jumlahDipinjam(b.id), 0),
           ],
-          ["Kategori", perKategori.length],
+          ["Kategori", new Set(bukuTampil.map((b) => b.kategori)).size],
         ],
         bagian: [
           {
@@ -511,7 +655,13 @@ export default function LaporanPage() {
       };
     }
 
-    if (jenisLaporan === "kas") {
+    // Bagian kas dipakai bersama tab Kas di layar dan ekspor/cetak. Isinya
+    // tidak memuat meta periode (sudah ditambahkan pemanggil) agar tidak
+    // terduplikasi saat digabung dengan bagian tagihan.
+    const bagianKas = (): {
+      ringkas: [string, string | number][];
+      bagian: BagianLaporan[];
+    } => {
       const kolom = [
         "No. Kwitansi",
         "Tanggal",
@@ -551,7 +701,6 @@ export default function LaporanPage() {
 
       return {
         ringkas: [
-          ...meta,
           ["Total Kas Diterima", kasRingkas.total],
           ["Jumlah Transaksi", kasRingkas.jumlah],
           ["Tunai", kasRingkas.perMetode.tunai],
@@ -566,7 +715,7 @@ export default function LaporanPage() {
             baris: barisKas,
           },
           {
-            judul: "Rekap per Petugas",
+            judul: "Rekap Kas per Petugas",
             kolom: ["Petugas", "Transaksi", "Nominal"],
             baris: kasRingkas.perPetugas.map((x) => [
               x.nama,
@@ -576,73 +725,73 @@ export default function LaporanPage() {
           },
         ],
       };
-    }
+    };
 
     if (jenisLaporan === "denda") {
-      const telatHari = (p: (typeof peminjaman)[number]) =>
-        p.tanggalKembaliAktual
-          ? Math.max(
-              0,
-              Math.round(
-                (new Date(p.tanggalKembaliAktual).getTime() -
-                  new Date(p.tanggalKembali).getTime()) /
-                  86400000
-              )
-            )
-          : hariTerlambat(p.tanggalKembali);
-
       const kolom = [
         "Kode",
         "Anggota",
         "No. Anggota",
         "Buku",
+        "Jenis",
         "Jatuh Tempo",
         "Kembali Aktual",
         "Telat (hari)",
         "Denda",
+        "Status Bayar",
+        "Sisa Tagihan",
       ];
 
-      const barisRiwayat = dendaPeriode.map((p) => [
-        p.kodePinjam,
-        cariAnggota(p.anggotaId)?.nama ?? "-",
-        cariAnggota(p.anggotaId)?.nomorAnggota ?? "-",
-        cariBuku(p.bukuId)?.judul ?? "-",
-        p.tanggalKembali,
-        p.tanggalKembaliAktual ?? "-",
-        telatHari(p),
-        p.denda,
-      ]);
+      const keBaris = (x: BarisDendaLaporan) => [
+        x.p.kodePinjam,
+        cariAnggota(x.p.anggotaId)?.nama ?? "-",
+        cariAnggota(x.p.anggotaId)?.nomorAnggota ?? "-",
+        cariBuku(x.p.bukuId)?.judul ?? "-",
+        x.jenis,
+        x.p.tanggalKembali,
+        x.p.tanggalKembaliAktual ?? "-",
+        x.telat,
+        x.denda,
+        x.statusBayar,
+        x.sisa,
+      ];
 
-      const barisTunggakan = ringkasan.terlambat.map((p) => [
-        p.kodePinjam,
-        cariAnggota(p.anggotaId)?.nama ?? "-",
-        cariAnggota(p.anggotaId)?.nomorAnggota ?? "-",
-        cariBuku(p.bukuId)?.judul ?? "-",
-        p.tanggalKembali,
-        "-",
-        hariTerlambat(p.tanggalKembali),
-        hariTerlambat(p.tanggalKembali) * sistem.dendaPerHari,
-      ]);
+      // Satu dokumen memuat kedua bagian. Bagian kas hanya disertakan bila
+      // pengguna berizin melihat kas denda.
+      const kas = bolehKas
+        ? bagianKas()
+        : {
+            ringkas: [] as [string, string | number][],
+            bagian: [] as BagianLaporan[],
+          };
 
       return {
         ringkas: [
           ...meta,
           ["Tarif Denda per Hari", sistem.dendaPerHari],
-          ["Denda Terkumpul (Periode)", ringkasanPeriode.denda],
-          ["Denda Terkumpul (Semua Waktu)", ringkasan.dendaTerkumpul],
+          ["Denda Tercatat", totalDendaTercatat],
+          ["Sudah Dibayar (ledger sah)", totalSudahDibayar],
+          ["Sisa Tagihan", totalSisaTagihan],
+          ["Denda Periode", ringkasanPeriode.denda],
           ["Potensi Denda Berjalan", ringkasan.dendaPotensi],
+          ...kas.ringkas,
         ],
         bagian: [
           {
-            judul: `Denda Terkumpul — ${labelPeriode}`,
+            judul: `Denda Pengembalian — ${labelPeriode}`,
             kolom,
-            baris: barisRiwayat,
+            baris: barisDenda
+              .filter((x) => x.jenis === "Pengembalian")
+              .map(keBaris),
           },
           {
-            judul: "Tunggakan Belum Dibayar",
+            judul: "Tunggakan",
             kolom,
-            baris: barisTunggakan,
+            baris: barisDenda
+              .filter((x) => x.jenis !== "Pengembalian")
+              .map(keBaris),
           },
+          ...kas.bagian,
         ],
       };
     }
@@ -664,7 +813,8 @@ export default function LaporanPage() {
       "Denda",
     ];
 
-    const detailBaris = aktivitasPeriode.map((p) => {
+    // Detail mengikuti pencarian dan filter status yang aktif di layar.
+    const detailBaris = peminjamanTampil.map((p) => {
       const a = cariAnggota(p.anggotaId);
       const b = cariBuku(p.bukuId);
 
@@ -697,13 +847,69 @@ export default function LaporanPage() {
       ];
     });
 
+    // Ringkasan per pengunjung hanya menghitung baris yang ikut diekspor.
+    const grupPengunjung = new Map<
+      string,
+      {
+        anggotaId: string;
+        pinjam: number;
+        kembali: number;
+        telat: number;
+        denda: number;
+      }
+    >();
+
+    const diPeriode = (iso?: string | null) =>
+      !!iso && !!rentang && iso >= rentang.mulai && iso <= rentang.akhir;
+
+    for (const p of peminjamanTampil) {
+      const g = grupPengunjung.get(p.anggotaId) ?? {
+        anggotaId: p.anggotaId,
+        pinjam: 0,
+        kembali: 0,
+        telat: 0,
+        denda: 0,
+      };
+
+      if (diPeriode(p.tanggalPinjam)) g.pinjam += 1;
+      if (diPeriode(p.tanggalKembaliAktual)) {
+        g.kembali += 1;
+        if (p.denda > 0) g.telat += 1;
+        g.denda += p.denda;
+      }
+
+      grupPengunjung.set(p.anggotaId, g);
+    }
+
+    const perPengunjungEkspor = Array.from(grupPengunjung.values()).sort(
+      (a, b) => b.pinjam - a.pinjam || b.denda - a.denda
+    );
+
+    const jumlahStatusEkspor = STATUS_LAPORAN.reduce(
+      (hasil, status) => {
+        hasil[status] =
+          status === "Semua"
+            ? peminjamanTampil.length
+            : peminjamanTampil.filter(
+                (p) => statusBarisPeminjaman(p) === status
+              ).length;
+        return hasil;
+      },
+      {} as Record<StatusLaporan, number>
+    );
+
+    meta.push(
+      ["Filter Status", filterStatus],
+      ["Pencarian", cariTabel.trim() || "-"]
+    );
+
     return {
       ringkas: [
         ...meta,
-        ["Total Transaksi", aktivitasPeriode.length],
+        ["Total Transaksi", peminjamanTampil.length],
         // Sama persis dengan angka pada chip filter di layar.
         ...STATUS_LAPORAN.filter((s) => s !== "Semua").map(
-          (s) => [`Status ${s}`, jumlahStatus[s]] as [string, number]
+          (s) => [`Status ${s}`, jumlahStatusEkspor[s]] as [string, number]
         ),
         ["Peminjaman (tanggal pinjam di periode)", ringkasanPeriode.dipinjam],
         [
@@ -728,7 +934,7 @@ export default function LaporanPage() {
             "Keterlambatan",
             "Total Denda",
           ],
-          baris: perPengunjung.map((g) => {
+          baris: perPengunjungEkspor.map((g) => {
             const a = cariAnggota(g.anggotaId);
 
             return [
@@ -756,7 +962,7 @@ export default function LaporanPage() {
   function namaFileLaporan() {
     const tanggal = rentang
       ? rentang.mulai
-      : new Date().toISOString().slice(0, 10);
+      : tanggalLokalISO();
 
     return `laporan-${jenisLaporan}-${tanggal}`;
   }
@@ -829,10 +1035,8 @@ export default function LaporanPage() {
     jenisLaporan === "sirkulasi"
       ? aktivitasPeriode.length > 0
       : jenisLaporan === "denda"
-        ? dendaPeriode.length > 0 || ringkasan.terlambat.length > 0
-        : jenisLaporan === "kas"
-          ? pembayaranKas.length > 0
-          : buku.length > 0;
+        ? barisDenda.length > 0 || (bolehKas && pembayaranKas.length > 0)
+        : buku.length > 0;
 
   const dataTabel = aktivitasPeriode
     .filter((p) => {
@@ -990,26 +1194,32 @@ export default function LaporanPage() {
 
       {/* Satu halaman: pilih jenis laporan dari dropdown. */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+        {/* Pil yang sama dengan filter di Manajemen Buku dan Data Anggota:
+            isian putih di dalam pil terapung, bercincin ganda hijau saat
+            dipakai. */}
         <label className="flex items-center gap-2 text-[12.5px] font-semibold text-[var(--muted)]">
           Jenis laporan
-          <select
-            value={mode}
-            onChange={(e) => {
-              setMode(e.target.value as ModeLaporan);
-              setCariTabel("");
-              setFilterStatus("Semua");
-              setHalamanTabel(1);
-            }}
-            className="min-h-10 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-3.5 text-[13px] font-semibold text-[var(--foreground)] outline-none transition focus:border-[var(--brand-solid)] focus:ring-4 focus:ring-[var(--brand-soft)]"
-          >
-            {MODE_LAPORAN.filter(
-              (item) => item.id !== "kas" || bolehKas,
-            ).map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
+          {/* Bayangan & cincin dipasang pada pembungkus, bukan pada <select>:
+              elemen select tidak merender ::after di Chromium. */}
+          <span className="pil-terapung cincin-ganda relative inline-flex shrink-0 rounded-full">
+            <select
+              value={mode}
+              onChange={(e) => {
+                setMode(e.target.value as ModeLaporan);
+                setTabDenda("tagihan");
+                setCariTabel("");
+                setFilterStatus("Semua");
+                setHalamanTabel(1);
+              }}
+              className="pil-putih tanpa-kotak-fokus h-10 w-fit rounded-full px-4 text-[13px] text-[var(--foreground)] outline-none transition"
+            >
+              {MODE_LAPORAN.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </span>
         </label>
 
         <p className="text-[11.5px] text-[var(--muted)]">
@@ -1017,7 +1227,35 @@ export default function LaporanPage() {
         </p>
       </div>
 
-        {mode === "kas" && bolehKas ? (
+        {mode === "denda" && bolehKas && (
+          <div className="pil-trek pil-trek-melayang flex w-fit gap-1">
+            {(
+              [
+                ["tagihan", "Tagihan"],
+                ["kas", "Kas"],
+              ] as ["tagihan" | "kas", string][]
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setTabDenda(id);
+                  setCariTabel("");
+                  setHalamanTabel(1);
+                }}
+                className={`rounded-full px-3.5 py-[7px] text-[12.5px] font-semibold transition ${
+                  tabDenda === id
+                    ? "pil-trek-aktif"
+                    : "pil-trek-idle hover:text-[var(--brand-ink)]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {mode === "denda" && bolehKas && tabDenda === "kas" ? (
           <section className="pk-kaca-kartu space-y-5 rounded-[18px] border p-5">
             <div className="flex flex-col gap-3 border-b border-[var(--glass-border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -1106,7 +1344,7 @@ export default function LaporanPage() {
                               {bayar.nomorKwitansi ?? "-"}
                             </td>
                             <td className="px-3 py-2.5 text-[var(--muted)]">
-                              {fmtID(bayar.dibuatPada.slice(0, 10), {
+                              {fmtID(tanggalWIB(bayar.dibuatPada), {
                                 day: "2-digit",
                                 month: "short",
                                 year: "numeric",
@@ -1178,7 +1416,9 @@ export default function LaporanPage() {
           <MonitoringKunjungan tertanam />
         ) : (
         <>
-          {tab !== "buku" && (
+          {/* Analitik tren sirkulasi hanya milik laporan Sirkulasi Peminjaman;
+              laporan Denda & Keuangan punya ringkasan tagihannya sendiri. */}
+          {mode === "sirkulasi" && (
           <>
 
           {/* Analitik visual */}
@@ -1524,7 +1764,7 @@ export default function LaporanPage() {
                         setHalamanTabel(1);
                       }}
                       placeholder="Cari judul atau penulis..."
-                      className="min-h-10 w-full rounded-full bg-[var(--surface-soft)] pl-10 pr-4 text-[12.5px] outline-none transition placeholder:text-[var(--text-muted)] focus:ring-4 focus:ring-[var(--brand-soft)]"
+                      className="pil-putih tanpa-kotak-fokus h-10 w-full rounded-full pl-10 pr-4 text-[13px] outline-none transition placeholder:text-[var(--text-muted)]"
                     />
                   </label>
                 </div>
@@ -1559,7 +1799,7 @@ export default function LaporanPage() {
                 <div className="flex items-center rounded-full border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-1 text-xs font-semibold">
                   <button
                     onClick={() =>
-                      setTanggalAcuan(new Date().toISOString().slice(0, 10))
+                      setTanggalAcuan(tanggalLokalISO())
                     }
                     className="rounded-full bg-[var(--surface)] px-3.5 py-2 text-[var(--foreground)] shadow-[0_2px_8px_rgba(14,42,32,0.12)] ring-1 ring-[var(--kaca-garis)]"
                   >
@@ -1629,7 +1869,7 @@ export default function LaporanPage() {
                         setHalamanTabel(1);
                       }}
                       placeholder="Cari dalam tabel..."
-                      className="pil-putih min-h-9 w-full rounded-full pl-9 pr-3.5 text-xs outline-none transition placeholder:text-[var(--text-muted)] focus:ring-4 focus:ring-[var(--brand-soft)]"
+                      className="pil-putih tanpa-kotak-fokus h-10 w-full rounded-full pl-10 pr-4 text-[13px] outline-none transition placeholder:text-[var(--text-muted)]"
                     />
                   </label>
                 </div>
@@ -1652,8 +1892,7 @@ export default function LaporanPage() {
             <div className="flex flex-col gap-2 border-t border-[var(--glass-border)] pt-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-[var(--muted)]">
                 <strong className="font-mono text-[var(--foreground)]">
-                  {dendaPeriode.length + ringkasan.terlambat.length}{" "}
-                  baris data
+                  {dendaTampil.length} dari {barisDenda.length} baris data
                 </strong>
                 <span className="mx-2 text-[var(--text-muted)]">·</span>
                 Periode{" "}
@@ -1662,15 +1901,31 @@ export default function LaporanPage() {
                   : "—"}
               </p>
 
-              <input
-                value={cariTabel}
-                onChange={(e) => {
-                        setCariTabel(e.target.value);
-                        setHalamanTabel(1);
-                      }}
-                placeholder="Cari dalam tabel..."
-                className="min-h-9 w-full rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-3.5 text-xs placeholder:text-slate-400 focus:border-[var(--brand-solid)] focus:outline-none sm:max-w-64"
-              />
+              <label className="relative w-full sm:max-w-64">
+                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    aria-hidden
+                  >
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m16 16 4 4" />
+                  </svg>
+                </span>
+                <input
+                  value={cariTabel}
+                  onChange={(e) => {
+                    setCariTabel(e.target.value);
+                    setHalamanTabel(1);
+                  }}
+                  placeholder="Cari dalam tabel..."
+                  className="pil-putih tanpa-kotak-fokus h-10 w-full rounded-full pl-10 pr-4 text-[13px] outline-none transition placeholder:text-[var(--text-muted)]"
+                />
+              </label>
             </div>
             )}
 
@@ -1787,17 +2042,56 @@ export default function LaporanPage() {
                 </table>
               </div>
             ) : jenisLaporan === "denda" ? (
-              <div className="overflow-x-auto rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)]">
-                <table className="w-full min-w-[760px] text-left text-xs">
+              <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[
+                    {
+                      label: "Denda tercatat",
+                      nilai: rupiah(totalDendaTercatat),
+                      ket: `${barisDenda.length} baris denda & tunggakan`,
+                    },
+                    {
+                      label: "Sudah dibayar",
+                      nilai: rupiah(totalSudahDibayar),
+                      ket: "Hanya pembayaran sah di ledger",
+                    },
+                    {
+                      label: "Sisa tagihan",
+                      nilai: rupiah(totalSisaTagihan),
+                      ket: "Termasuk pinjaman selesai yang belum lunas",
+                    },
+                  ].map((k) => (
+                    <div
+                      key={k.label}
+                      className="rounded-[14px] border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-3.5"
+                    >
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                        {k.label}
+                      </p>
+                      <p className="mt-1 text-lg font-bold text-[var(--foreground)]">
+                        {k.nilai}
+                      </p>
+                      <p className="mt-0.5 text-[10.5px] text-[var(--muted)]">
+                        {k.ket}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="overflow-x-auto rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)]">
+                <table className="w-full min-w-[900px] text-left text-xs">
                   <thead className="bg-[var(--glass-surface)] text-[10px] font-bold uppercase text-[var(--muted)]">
                     <tr>
                       {[
                         "Kode",
                         "Anggota",
                         "Buku",
+                        "Jenis",
                         "Jatuh Tempo",
                         "Telat",
                         "Denda",
+                        "Status Bayar",
+                        "Sisa Tagihan",
                       ].map((h) => (
                         <th key={h} className="px-4 py-3">
                           {h}
@@ -1807,33 +2101,68 @@ export default function LaporanPage() {
                   </thead>
 
                   <tbody className="divide-y divide-[var(--border)]">
-                    {ringkasan.terlambat.map((p) => (
-                      <tr key={p.id} className="hover:bg-[var(--fill)]">
-                        <td className="px-4 py-3 font-mono">
-                          {p.kodePinjam}
-                        </td>
-                        <td className="px-4 py-3">
-                          {cariAnggota(p.anggotaId)?.nama ?? "—"}
-                        </td>
-                        <td className="px-4 py-3 font-semibold">
-                          {cariBuku(p.bukuId)?.judul ?? "—"}
-                        </td>
-                        <td className="px-4 py-3">
-                          {tanggalPanjang(p.tanggalKembali)}
-                        </td>
-                        <td className="px-4 py-3 text-[var(--nada-rose-ink)]">
-                          {hariTerlambat(p.tanggalKembali)} hari
-                        </td>
-                        <td className="px-4 py-3 font-bold text-[var(--nada-rose-ink)]">
-                          {rupiah(
-                            hariTerlambat(p.tanggalKembali) *
-                              sistem.dendaPerHari
-                          )}
+                    {dendaTampil.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={9}
+                          className="px-4 py-12 text-center text-[var(--muted)]"
+                        >
+                          Tidak ada denda atau tunggakan yang cocok dengan
+                          pencarian.
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      dendaTampil.map((x) => (
+                        <tr key={`${x.jenis}-${x.p.id}`} className="hover:bg-[var(--fill)]">
+                          <td className="px-4 py-3 font-mono">
+                            {x.p.kodePinjam}
+                          </td>
+                          <td className="px-4 py-3">
+                            {cariAnggota(x.p.anggotaId)?.nama ?? "—"}
+                          </td>
+                          <td className="px-4 py-3 font-semibold">
+                            {cariBuku(x.p.bukuId)?.judul ?? "—"}
+                          </td>
+                          <td className="px-4 py-3 text-[var(--muted)]">
+                            {x.jenis}
+                          </td>
+                          <td className="px-4 py-3">
+                            {tanggalPanjang(x.p.tanggalKembali)}
+                          </td>
+                          <td className="px-4 py-3 text-[var(--nada-rose-ink)]">
+                            {x.telat} hari
+                          </td>
+                          <td className="px-4 py-3 font-bold text-[var(--nada-rose-ink)]">
+                            {rupiah(x.denda)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`rounded-md px-2 py-1 text-[10px] font-bold ${
+                                x.statusBayar === "Lunas"
+                                  ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+                                  : x.statusBayar === "Sebagian"
+                                    ? "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]"
+                                    : "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]"
+                              }`}
+                            >
+                              {x.statusBayar.toUpperCase()}
+                            </span>
+                          </td>
+                          <td
+                            className={`px-4 py-3 text-right font-semibold ${
+                              x.sisa > 0
+                                ? "text-[var(--nada-rose-ink)]"
+                                : "text-[var(--muted)]"
+                            }`}
+                          >
+                            {rupiah(x.sisa)}
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
+                </div>
               </div>
             ) : (
               <div className="overflow-x-auto rounded-[12px] border border-[var(--kaca-garis)]">

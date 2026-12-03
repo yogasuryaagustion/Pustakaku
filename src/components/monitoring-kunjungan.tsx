@@ -335,7 +335,7 @@ export function MonitoringKunjungan({
     <>
       <button
         type="button"
-        className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--brand-solid)] px-5 py-2.5 text-[12.5px] font-bold text-white shadow-[0_12px_22px_-14px_rgba(31,154,100,0.75)] transition hover:-translate-y-0.5 hover:bg-[var(--brand-solid-hover)]"
+        className="pil-utama inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2.5 text-[14.5px] transition hover:-translate-y-0.5"
         onClick={() => {
           setGalatModal("");
           setModal(true);
@@ -347,10 +347,24 @@ export function MonitoringKunjungan({
       {bolehEkspor && (
         <button
           type="button"
-          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] px-4 py-2.5 text-[12.5px] font-semibold text-[var(--foreground)] transition hover:-translate-y-0.5 hover:text-[var(--brand-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="tombol-pil"
           onClick={() => void eksporCSV()}
           disabled={prosesEkspor || memuat}
         >
+          <svg
+            aria-hidden
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M3 10h18M9 10v10M15 10v10M3 15h18" />
+          </svg>
           {prosesEkspor ? "Menyiapkan…" : "Ekspor CSV"}
         </button>
       )}
@@ -443,7 +457,7 @@ export function MonitoringKunjungan({
         ].map((k) => (
           <div
             key={k.label}
-            className="flex min-h-[104px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]"
+            className={`kpi-garis kpi-garis-${k.tone} flex min-h-[104px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]`}
           >
             <div className="flex items-start justify-between gap-3">
               <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
@@ -480,22 +494,30 @@ export function MonitoringKunjungan({
         ))}
       </NaikBertahap>
 
-      {/* FILTER — pil rentang + pencarian seperti referensi. */}
-      <section className="rounded-[18px] border border-[var(--kaca-garis)] bg-[var(--surface)] p-3 shadow-[0_18px_40px_-34px_rgba(14,42,32,0.55)] sm:p-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-[var(--kaca-garis)] bg-[var(--surface-soft)] p-1">
+      {/* FILTER — satu bilah mint: pil rentang di kiri, pencarian di kanan,
+          atur ulang paling ujung. */}
+      <section className="rounded-[16px] bg-[var(--brand-soft)] p-2.5 sm:p-3">
+        <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:gap-2">
+          {/* Pil trek yang sama dengan Sirkulasi: trek berisi pil putih untuk
+              tab aktif, pil lain teks tenang tanpa isian. */}
+          <div
+            role="group"
+            aria-label="Rentang kunjungan"
+            className="pil-trek pil-trek-melayang tanpa-scrollbar inline-flex w-fit max-w-full shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden rounded-full"
+          >
             {RENTANG.map((r) => (
               <button
                 key={r.id}
                 type="button"
+                aria-pressed={rentang === r.id}
                 onClick={() => {
                   setRentang(r.id);
                   setHal(1);
                 }}
-                className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[12.5px] font-semibold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-[7px] text-[13px] font-semibold transition ${
                   rentang === r.id
-                    ? "bg-[var(--surface)] text-[var(--foreground)] shadow-[0_2px_8px_rgba(14,42,32,0.12)] ring-1 ring-[var(--kaca-garis)]"
-                    : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                    ? "pil-trek-aktif"
+                    : "pil-trek-idle hover:text-[var(--brand-ink)]"
                 }`}
               >
                 {r.label}
@@ -503,35 +525,37 @@ export function MonitoringKunjungan({
             ))}
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center lg:justify-end">
-            <label
-              className="relative min-w-0 flex-1 sm:max-w-md"
-              htmlFor="kunjungan-cari"
+          <div className="pil-terapung cincin-ganda relative min-w-0 flex-1 xl:ml-auto xl:max-w-[480px]">
+            <span
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+              aria-hidden
             >
-              <span
-                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-                aria-hidden
-              >
-                {ikon(IKON_CARI, 16)}
-              </span>
-              <input
-                id="kunjungan-cari"
-                className="w-full rounded-full border border-[var(--kaca-garis)] bg-[var(--surface)] py-2.5 pl-11 pr-4 text-[13px] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--brand-solid)] focus:ring-4 focus:ring-[var(--brand-soft)]"
-                placeholder="Nomor anggota / nama…"
-                value={qInput}
-                onChange={(e) => setQInput(e.target.value)}
-              />
-            </label>
-
-            <button
-              type="button"
-              className="shrink-0 self-start rounded-full px-3 py-2 text-[12px] font-semibold text-[var(--brand-ink)] transition hover:opacity-75 disabled:cursor-not-allowed disabled:opacity-40 sm:self-auto"
-              onClick={resetFilter}
-              disabled={!adaFilter && hal === 1}
-            >
-              Atur ulang filter
-            </button>
+              {ikon(IKON_CARI, 15)}
+            </span>
+            <input
+              id="kunjungan-cari"
+              aria-label="Cari nomor anggota atau nama"
+              className="pil-putih tanpa-kotak-fokus h-10 w-full rounded-full pl-10 pr-4 text-[13px] outline-none transition placeholder:text-[var(--text-muted)]"
+              placeholder="Nomor anggota / nama…"
+              value={qInput}
+              onChange={(e) => setQInput(e.target.value)}
+            />
           </div>
+
+          <button
+            type="button"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 self-start rounded-full px-3 text-[12px] font-semibold text-[var(--foreground)] transition hover:text-[var(--brand-ink)] disabled:cursor-not-allowed disabled:text-[var(--text-muted)] disabled:opacity-50 xl:self-auto"
+            onClick={resetFilter}
+            disabled={!adaFilter && hal === 1}
+            title={
+              !adaFilter && hal === 1
+                ? "Tidak ada filter aktif untuk diatur ulang"
+                : undefined
+            }
+          >
+            {ikon("M20 12a8 8 0 1 1-2.35-5.66M20 4v4h-4", 14)}
+            Atur ulang filter
+          </button>
         </div>
 
         {respon?.terpotong && (

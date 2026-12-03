@@ -818,7 +818,7 @@ export default function AnggotaPage() {
 
       {/* Statistik — kartu angka seperti referensi, dengan count-up. */}
       <NaikBertahap className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <div className="flex min-h-[108px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+        <div className="kpi-garis kpi-garis-teal flex min-h-[108px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
           <div className="flex items-start justify-between gap-3">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
               Total Anggota Terdaftar
@@ -840,7 +840,7 @@ export default function AnggotaPage() {
           </div>
         </div>
 
-        <div className="flex min-h-[108px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
+        <div className="kpi-garis kpi-garis-sky flex min-h-[108px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]">
           <div className="flex items-start justify-between gap-3">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
               Status Anggota Aktif
@@ -865,7 +865,7 @@ export default function AnggotaPage() {
           </div>
         </div>
 
-        <div className="flex min-h-[108px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)] sm:col-span-2 xl:col-span-1">
+        <div className="kpi-garis kpi-garis-amber flex min-h-[108px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)] sm:col-span-2 xl:col-span-1">
           <div className="flex items-start justify-between gap-3">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
               Sedang Meminjam Buku

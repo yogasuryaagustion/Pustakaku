@@ -215,24 +215,18 @@ export default function HalamanAkun() {
   }
 
   return (
-    <div className="min-h-full space-y-6 bg-slate-50/70 p-1 sm:p-3 lg:p-5">
-
-      {/* Header */}
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="min-h-full space-y-5 pb-8">
+      {/* Kepala halaman — label, judul, deskripsi, dan aksi mengikuti kepala
+          halaman Super Admin lain (Hak Akses, Pengaturan, Integrasi). */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[var(--muted)]">
-            <span>Pengaturan</span>
-            <span>/</span>
-            <span className="text-[var(--brand-ink)]">Kelola Akun</span>
-          </div>
-
-          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-3xl">
-            Kelola Akun
-          </h1>
-
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-            Manajemen kredensial, peran operasional, dan hak akses
-            pengguna perpustakaan PustakaKu.
+          <span className="inline-flex rounded-[6px] bg-[var(--nada-teal-bg)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--brand-ink)]">
+            Sistem
+          </span>
+          <h1 className="pk-h1 mt-3">Kelola Akun</h1>
+          <p className="pk-lead">
+            Manajemen kredensial, peran operasional, dan hak akses pengguna
+            perpustakaan PustakaKu.
           </p>
         </div>
 
@@ -242,7 +236,7 @@ export default function HalamanAkun() {
             setForm({ ...KOSONG });
             setOpenBuat(true);
           }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-800 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-900 focus:outline-none focus:ring-4 focus:ring-teal-100"
+          className="pil-utama inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[14.5px] transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
         >
           <Ikon nama="plus" ukuran={17} />
           Tambah Baru
@@ -341,12 +335,12 @@ export default function HalamanAkun() {
         {/* Pencarian dan filter */}
         <div className="flex flex-col gap-3 border-b border-[var(--border)] bg-[var(--card)] p-4 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
               <Ikon nama="search" ukuran={17} />
             </span>
 
             <input
-              className="w-full rounded-xl border border-[var(--border)] bg-slate-50/70 py-3 pl-10 pr-4 text-sm text-[var(--foreground)] outline-none transition placeholder:text-slate-400 focus:border-teal-400 focus:bg-[var(--card)] focus:ring-4 focus:ring-teal-50"
+              className="pil-putih tanpa-kotak-fokus h-10 w-full rounded-full pl-10 pr-4 text-[13px] outline-none transition placeholder:text-[var(--text-muted)]"
               placeholder="Cari nama, email, atau ID akun..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
