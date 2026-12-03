@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 /**
  * Navigasi halaman untuk daftar panjang (anggota, katalog, sirkulasi).
@@ -16,6 +16,7 @@ export function Pagination({
   satuan,
   onPilih,
   label,
+  awalan,
   className = "",
 }: {
   /** Halaman aktif yang sudah dijaga valid oleh pemanggil. */
@@ -29,6 +30,8 @@ export function Pagination({
   satuan: string;
   onPilih: (halaman: number) => void;
   label: string;
+  /** Teks tambahan sebelum "Menampilkan …" (mis. lama pinjam standar). */
+  awalan?: ReactNode;
   /** Kelas tambahan untuk wadah, mis. jarak atas dari daftar. */
   className?: string;
 }) {
@@ -43,19 +46,30 @@ export function Pagination({
 
   return (
     <nav
-      className={`flex flex-col items-center justify-between gap-3 rounded-[var(--radius-kartu)] border border-[var(--border)] bg-[var(--glass-surface)] px-4 py-3 backdrop-blur-xl sm:flex-row ${className}`}
+      className={`paginasi flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center ${className}`}
       aria-label={label}
     >
-      <p className="text-xs text-[var(--muted)]">
-        Menampilkan {mulai + 1}–{akhir} dari {total} {satuan}
+      <p className="text-[12.5px] leading-5 text-[var(--text-secondary)]">
+        {awalan ? (
+          <>
+            {awalan} <span aria-hidden>·</span>{" "}
+          </>
+        ) : null}
+        Menampilkan{" "}
+        <strong className="font-bold text-[var(--foreground)]">
+          {mulai + 1}–{akhir}
+        </strong>{" "}
+        dari{" "}
+        <strong className="font-bold text-[var(--foreground)]">{total}</strong>{" "}
+        {satuan}
       </p>
 
-      <div className="flex flex-wrap items-center justify-center gap-1">
+      <div className="flex flex-wrap items-center justify-center gap-2.5">
         <button
           type="button"
           onClick={() => onPilih(halaman - 1)}
           disabled={halaman === 1}
-          className="h-9 rounded-full px-3 text-sm font-semibold text-[var(--text-secondary)] transition-colors duration-[var(--durasi-cepat)] hover:bg-[var(--fill)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="paginasi-tombol"
         >
           Sebelumnya
         </button>
@@ -63,7 +77,10 @@ export function Pagination({
         {nomor.map((n, i) => (
           <Fragment key={n}>
             {i > 0 && n - nomor[i - 1] > 1 && (
-              <span className="px-1 text-xs text-[var(--text-muted)]" aria-hidden>
+              <span
+                className="px-0.5 text-xs text-[var(--text-secondary)]"
+                aria-hidden
+              >
                 …
               </span>
             )}
@@ -72,11 +89,9 @@ export function Pagination({
               type="button"
               onClick={() => onPilih(n)}
               aria-current={n === halaman ? "page" : undefined}
-              className={`h-9 min-w-9 rounded-full px-2 text-sm font-semibold transition-colors duration-[var(--durasi-cepat)] ${
-                n === halaman
-                  ? "bg-[var(--brand-solid)] text-white shadow-[var(--sh-1)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--fill)]"
-              }`}
+              className={
+                n === halaman ? "paginasi-angka-aktif" : "paginasi-angka"
+              }
             >
               {n}
             </button>
@@ -87,7 +102,7 @@ export function Pagination({
           type="button"
           onClick={() => onPilih(halaman + 1)}
           disabled={halaman === totalHalaman}
-          className="h-9 rounded-full px-3 text-sm font-semibold text-[var(--text-secondary)] transition-colors duration-[var(--durasi-cepat)] hover:bg-[var(--fill)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="paginasi-tombol"
         >
           Berikutnya
         </button>

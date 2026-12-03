@@ -35,7 +35,7 @@ import { PeminjamanBarcode } from "@/components/peminjaman-barcode";
 import { apiFetch } from "@/lib/api";
 import { cetakHTML, eskapHTML } from "@/lib/cetak";
 
-type Tab = "Semua" | "Menunggu" | "Aktif" | "Selesai";
+type Tab = "Semua" | "Aktif" | "Selesai";
 
 // Ikon statistik (path stroke viewBox 24).
 const IKON_STAT = {
@@ -313,14 +313,6 @@ export default function SirkulasiPage() {
   const daftar = useMemo(() => {
     let list = peminjaman.slice();
 
-    if (tab === "Menunggu") {
-      list = list.filter(
-        (p) =>
-          p.status === "Menunggu Konfirmasi" ||
-          p.status === "Menunggu Verifikasi Pengembalian",
-      );
-    }
-
     if (tab === "Aktif") {
       list = list.filter((p) => p.status === "Dipinjam");
     }
@@ -508,12 +500,6 @@ export default function SirkulasiPage() {
     (p) => p.status === "Dipinjam"
   ).length;
 
-  const jumlahMenunggu = peminjaman.filter(
-    (p) =>
-      p.status === "Menunggu Konfirmasi" ||
-      p.status === "Menunggu Verifikasi Pengembalian",
-  ).length;
-
   const jumlahSelesai = peminjaman.filter(
     (p) =>
       p.status === "Dikembalikan" || p.status === "Terlambat"
@@ -582,7 +568,7 @@ export default function SirkulasiPage() {
         ].map((k) => (
           <div
             key={k.label}
-            className="flex min-h-[92px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4 shadow-[0_1px_2px_rgba(14,42,32,0.05)]"
+            className={`kpi-garis kpi-garis-${k.nada} flex min-h-[92px] flex-col justify-between rounded-[16px] border border-[var(--kaca-garis)] bg-[var(--surface)] px-5 py-4`}
           >
             <div className="flex items-start justify-between gap-3">
               <p className="text-[12.5px] font-semibold text-[var(--muted)]">
@@ -618,7 +604,7 @@ export default function SirkulasiPage() {
       <section className="space-y-4">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="pil-trek pil-trek-melayang inline-flex w-fit items-center gap-1 rounded-full">
-            {(["Semua", "Menunggu", "Aktif", "Selesai"] as Tab[]).map(
+            {(["Semua", "Aktif", "Selesai"] as Tab[]).map(
               (t) => {
                 const aktif = tab === t;
 
@@ -636,13 +622,13 @@ export default function SirkulasiPage() {
                     }`}
                   >
                     {t}
-                    {(t === "Aktif" || t === "Menunggu") && (
+                    {t === "Aktif" && (
                       <span
                         className={`ml-1.5 text-[11.5px] font-bold ${
                           aktif ? "text-[var(--brand-ink)]" : "text-[var(--text-muted)]"
                         }`}
                       >
-                        {t === "Aktif" ? jumlahAktif : jumlahMenunggu}
+                        {jumlahAktif}
                       </span>
                     )}
                   </button>

@@ -468,7 +468,13 @@ export function PeminjamanBarcode({
       }
     }
     setReceipt(hasil);
-    if (errors.length > 0) setErrorSubmit(errors.join("\n"));
+    if (errors.length > 0) {
+      setErrorSubmit(errors.join("\n"));
+      // Tanpa satu pun yang tersimpan, modal tetap di Ringkasan dan langkah
+      // Bukti tidak pernah dibuka — tampilkan alasannya lewat toast supaya
+      // tombol konfirmasi tidak terlihat seperti tidak bereaksi.
+      if (hasil.length === 0) toast.gagal(`Gagal menyimpan: ${errors[0]}`);
+    }
     setSubmitting(false);
     // Segarkan di latar belakang: memakai muatUlang akan mengosongkan cache,
     // halaman induk menampilkan layar memuat, dan modal (beserta bukti pinjam)
@@ -1106,6 +1112,13 @@ export function PeminjamanBarcode({
               <strong>{rupiah(sistem.dendaPerHari)}/hari</strong>
             </p>
           </div>
+
+          {errorSubmit && (
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--nada-rose-bg)] p-3 text-sm text-[var(--nada-rose-ink)]">
+              <p className="font-semibold">Peminjaman gagal disimpan:</p>
+              <pre className="mt-1 whitespace-pre-wrap text-xs">{errorSubmit}</pre>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
             <button
