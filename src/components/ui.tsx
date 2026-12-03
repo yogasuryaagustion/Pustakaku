@@ -249,6 +249,7 @@ export function Modal({
   children,
   footer,
   width = "max-w-lg",
+  bentuk = "biasa",
 }: {
   open: boolean;
   onClose: () => void;
@@ -261,6 +262,9 @@ export function Modal({
    *  formulir agar selalu terlihat saat isi dialog panjang. */
   footer?: React.ReactNode;
   width?: string;
+  /** "pil" memberi panel sudut lebih besar, permukaan kaca tipis, dan bayangan
+   *  melayang — untuk dialog yang mengikuti gaya pil mengambang. */
+  bentuk?: "biasa" | "pil";
 }) {
   // Halaman di belakang dialog tidak boleh ikut bergulir.
   useKunciScroll(open);
@@ -331,7 +335,7 @@ export function Modal({
           tempat, dan pada layar pendek hanya isi dialog yang bergulir — bukan
           seluruh halaman di belakangnya. */}
       <div
-        className={`card modal-kaca modal-masuk flex max-h-[calc(100vh_-_3rem)] w-full flex-col overflow-hidden rounded-[var(--radius-panel)] ${width}`}
+        className={`card modal-kaca modal-masuk flex max-h-[calc(100vh_-_3rem)] w-full flex-col overflow-hidden rounded-[var(--radius-panel)] ${bentuk === "pil" ? "modal-pil" : ""} ${width}`}
       >
         {subtitle ? (
           <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5">

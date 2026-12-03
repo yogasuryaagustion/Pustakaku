@@ -3501,6 +3501,22 @@ input[type="search"]::-webkit-search-results-decoration {
   box-shadow: 0 30px 80px -30px rgba(7, 20, 18, 0.55);
 }
 
+/* Dialog "pil melayang": sudut lebih besar, permukaan kaca tipis, dan bayangan
+   dalam supaya panel terlihat terangkat dari tirai di belakangnya. Dipasang
+   lewat prop `bentuk="pil"` pada Modal, bukan untuk semua dialog. */
+.modal-kaca.modal-pil {
+  border-radius: 34px;
+  /* 94%: kaca tetap tipis, tetapi di mode terang panel tidak terlihat kelabu
+     karena tirai gelap di belakangnya ikut terbaca. */
+  background: color-mix(in srgb, var(--padat) 94%, transparent);
+  border: 1px solid var(--kaca-garis);
+  -webkit-backdrop-filter: blur(26px) saturate(1.7);
+  backdrop-filter: blur(26px) saturate(1.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 40px 90px -40px rgba(7, 20, 18, 0.6);
+}
+
 .tirai-kaca {
   background: rgba(7, 20, 18, 0.45);
   -webkit-backdrop-filter: none;
@@ -4516,6 +4532,14 @@ input[type="search"]::-webkit-search-results-decoration {
 .pil-putih:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Kolom isian berbentuk pil penuh. Ditulis sebagai kelas pasangan .input
+   karena .input menetapkan --radius-kendali (4 px) di aturan yang tidak
+   berlapis, sehingga utility rounded-full kalah olehnya. */
+.input.input-pil {
+  border-radius: 999px;
+  padding-left: 1rem;
 }
 
 /* Isian mengapung (floating fill): pil putih terangkat di atas latar dengan

@@ -564,23 +564,35 @@ export function PeminjamanBarcode({
     !kodeTidakDikenal;
 
   return (
-    <Modal open={open} onClose={onClose} title="Transaksi Peminjaman" width="max-w-2xl">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Transaksi Peminjaman"
+      width="max-w-2xl"
+      bentuk="pil"
+    >
       {/* Tahapan transaksi memakai komponen bersama: satu sumber status
-          langkah, lengkap dengan garis progres dan penanda aria-current. */}
-      <Stepper
-        className="mb-4"
-        tahap={TAHAPAN}
-        aktif={langkah}
-        bolehPilih={(id) =>
-          id === "anggota" ||
-          (id === "buku" && Boolean(anggota)) ||
-          (id === "ringkasan" && Boolean(anggota) && cart.length > 0)
-        }
-        onPilih={(id) => setLangkah(id)}
-      />
+          langkah, lengkap dengan garis progres dan penanda aria-current.
+          Barisan langkah duduk di dalam pil mengambang agar terpisah dari isi
+          formulir di bawahnya. */}
+      <div className="mb-4 rounded-full border border-[var(--kaca-garis)] bg-[var(--fill)] px-3 py-2 shadow-[0_14px_30px_-26px_rgba(14,42,32,0.5)]">
+        <Stepper
+          tahap={TAHAPAN}
+          aktif={langkah}
+          bolehPilih={(id) =>
+            id === "anggota" ||
+            (id === "buku" && Boolean(anggota)) ||
+            (id === "ringkasan" && Boolean(anggota) && cart.length > 0)
+          }
+          onPilih={(id) => setLangkah(id)}
+        />
+      </div>
 
       {langkah === "anggota" && (
-        <div className="space-y-4">          <div className="rounded-xl border border-[var(--brand)]/20 bg-[var(--brand-soft)]/40 p-3">
+        <div className="space-y-4">
+          {/* Kartu pindai: pil mengambang dengan bayangan lembut, bukan kotak
+              rata di atas permukaan dialog. */}
+          <div className="rounded-[26px] border border-[var(--brand)]/20 bg-[var(--brand-soft)]/55 p-4 shadow-[0_18px_36px_-30px_rgba(14,42,32,0.55)]">
             <label className="label" htmlFor="scan-kartu-anggota-barcode">
               Scan kartu atau cari siswa
             </label>
@@ -588,7 +600,7 @@ export function PeminjamanBarcode({
               <input
                 id="scan-kartu-anggota-barcode"
                 ref={inputAnggotaRef}
-                className="input w-full font-mono uppercase"
+                className="input input-pil w-full font-mono uppercase"
                 value={kodeKartu}
                 onChange={(e) => {
                   setKodeKartu(e.target.value);
@@ -641,7 +653,7 @@ export function PeminjamanBarcode({
             )}
 
             {saranSiswa.length > 0 && (
-              <ul className="mt-2 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
+              <ul className="mt-2 overflow-hidden rounded-[22px] border border-[var(--border)] bg-[var(--card)]">
                 {saranSiswa.map((s) => {
                   const status =
                     s.statusSiswa ?? (s.aktif ? "aktif" : "nonaktif");
@@ -692,7 +704,7 @@ export function PeminjamanBarcode({
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
-                className="btn btn-ghost text-xs"
+                className="btn btn-ghost min-h-9 px-4 text-xs"
                 onClick={() => setKameraAnggota((v) => !v)}
               >
                 {kameraAnggota ? "Tutup Kamera" : "Gunakan Kamera"}
@@ -873,14 +885,14 @@ export function PeminjamanBarcode({
 
       {langkah === "buku" && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-[var(--brand)]/20 bg-[var(--brand-soft)]/40 p-3">
+          <div className="rounded-[26px] border border-[var(--brand)]/20 bg-[var(--brand-soft)]/55 p-4 shadow-[0_18px_36px_-30px_rgba(14,42,32,0.55)]">
             <label className="label" htmlFor="scan-barcode-buku-barcode">
               Scan barcode buku
             </label>
             <div className="flex gap-2">
               <input
                 id="scan-barcode-buku-barcode"
-                className="input w-full font-mono uppercase"
+                className="input input-pil w-full font-mono uppercase"
                 value={kodeBuku}
                 onChange={(e) => setKodeBuku(e.target.value)}
                 onKeyDown={(e) => {
@@ -909,7 +921,7 @@ export function PeminjamanBarcode({
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
-                className="btn btn-ghost text-xs"
+                className="btn btn-ghost min-h-9 px-4 text-xs"
                 onClick={() => setKameraBuka((v) => !v)}
               >
                 {kameraBuka ? "Tutup Kamera" : "Gunakan Kamera"}
