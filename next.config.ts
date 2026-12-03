@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Mode admin-only: PustakaKu hanya berisi halaman pengelola perpustakaan.
+  // Akar situs dialihkan ke /login karena halaman publik sudah tidak ada.
+  async redirects() {
+    return [{ source: "/", destination: "/login", permanent: false }];
+  },
+
   /* config options here */
   // cacheComponents dimatikan karena route memakai render dinamis
   // (perhitungan denda bergantung waktu sekarang).
