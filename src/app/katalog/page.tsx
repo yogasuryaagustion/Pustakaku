@@ -149,6 +149,9 @@ const IKON = {
   bukuTerbuka:
     "M12 7v14 M3 18V5a2 2 0 0 1 2-2h3a4 4 0 0 1 4 4 4 4 0 0 1 4-4h3a2 2 0 0 1 2 2v13 M3 18h5a4 4 0 0 1 4 3 4 4 0 0 1 4-3h5",
   arsip: "M3 7h18v3H3z M5 10v10h14V10 M9 14h6",
+  cetak:
+    "M6 9V3h12v6 M6 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1 M7 14h10v7H7z",
+  impor: "M12 3v12 M7 10l5 5 5-5 M4 21h16",
   kategori: "M4 5h7v7H4z M13 5h7v7h-7z M4 14h7v7H4z M13 14h7v7h-7z",
   peringatan:
     "M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
@@ -905,43 +908,52 @@ function KatalogKonten() {
           </p>
         </div>
 
-        {/* Satu halaman untuk judul dan salinannya. Alat inventaris yang lebih
-            rinci (label, hitung fisik, riwayat) tetap bisa dibuka dari sini. */}
+        {/* Satu halaman untuk judul dan salinannya. Alat inventaris (label,
+            impor, hitung fisik, arsip) dikelompokkan dalam satu pil tersegmen
+            agar tidak bersaing dengan aksi utama di sebelahnya. */}
         {bolehKelolaBuku && sedangMasuk && (
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-            <button
-              type="button"
-              onClick={() => setLabelTerbuka(true)}
-              className="pil-putih inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
-            >
-              Cetak Label
-            </button>
-            <button
-              type="button"
-              onClick={bukaImpor}
-              className="pil-putih inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
-            >
-              Impor CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => void perbaikiSelisih()}
-              disabled={memperbaiki}
-              className="pil-putih inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)] disabled:opacity-50"
-            >
-              {memperbaiki ? "Memperbaiki…" : "Perbaiki Selisih"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setBukaArsip(true);
-                void muatArsip();
-              }}
-              className="pil-putih inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
-            >
-              <Ikon d={IKON.arsip} size={17} />
-              Buku Diarsipkan
-            </button>
+            <div className="flex min-h-11 w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-[var(--kaca-garis)] bg-[var(--surface)] p-1 sm:w-auto sm:flex-nowrap sm:rounded-full">
+              <button
+                type="button"
+                onClick={() => setLabelTerbuka(true)}
+                className="inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 py-2 text-[12.5px] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-soft)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--brand-soft)]"
+              >
+                <Ikon d={IKON.cetak} size={16} />
+                Cetak Label
+              </button>
+              <span aria-hidden className="my-2 hidden w-px self-stretch bg-[var(--border)] sm:block" />
+              <button
+                type="button"
+                onClick={bukaImpor}
+                className="inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 py-2 text-[12.5px] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-soft)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--brand-soft)]"
+              >
+                <Ikon d={IKON.impor} size={16} />
+                Impor CSV
+              </button>
+              <span aria-hidden className="my-2 hidden w-px self-stretch bg-[var(--border)] sm:block" />
+              <button
+                type="button"
+                onClick={() => void perbaikiSelisih()}
+                disabled={memperbaiki}
+                className="inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 py-2 text-[12.5px] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-soft)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--brand-soft)] disabled:opacity-50"
+              >
+                <Ikon d={IKON.cek} size={16} />
+                {memperbaiki ? "Memperbaiki…" : "Perbaiki Selisih"}
+              </button>
+              <span aria-hidden className="my-2 hidden w-px self-stretch bg-[var(--border)] sm:block" />
+              <button
+                type="button"
+                onClick={() => {
+                  setBukaArsip(true);
+                  void muatArsip();
+                }}
+                className="inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 py-2 text-[12.5px] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-soft)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--brand-soft)]"
+              >
+                <Ikon d={IKON.arsip} size={16} />
+                Buku Diarsipkan
+              </button>
+            </div>
             <button
               type="button"
               onClick={bukaTambah}
