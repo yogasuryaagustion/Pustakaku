@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { apiFetch } from "@/lib/api";
@@ -13,36 +13,58 @@ import { LABEL_KONDISI, LABEL_STATUS } from "@/lib/supabase/inventaris";
 // Label tab memakai bahasa sehari-hari (hitung fisik, salinan) supaya staf
 // baru tidak perlu tahu istilah pustakawan seperti opname/rekonsiliasi.
 export const TAB_INVENTARIS = [
-  { href: "/inventaris", label: "Stok per Judul" },
+  // Ringkasan stok per judul kini menyatu di halaman Katalog.
+  { href: "/katalog", label: "Katalog & Stok" },
   { href: "/inventaris/eksemplar", label: "Salinan Buku" },
   { href: "/inventaris/opname", label: "Hitung Fisik" },
   { href: "/inventaris/rekonsiliasi", label: "Perbaiki Selisih" },
   { href: "/inventaris/riwayat", label: "Riwayat Hitung" },
 ];
 
-export function NavigasiInventaris({
-  tertanam = false,
-}: {
-  tertanam?: boolean;
-} = {}) {
-  const path = usePathname();
+/**
+ * Kepala bersama halaman inventaris — mengikuti kepala halaman Katalog:
+ * label kecil, judul besar, satu kalimat penjelas, dan aksi di kanan.
+ */
+export function KepalaInventaris({ aksi }: { aksi?: ReactNode }) {
   return (
-    <nav className="flex flex-wrap gap-2" aria-label="Navigasi inventaris">
+    <div className="flex flex-wrap items-end justify-between gap-5">
+      <div>
+        <span className="inline-flex rounded-[6px] bg-[var(--nada-teal-bg)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--brand-ink)]">
+          Koleksi perpustakaan
+        </span>
+        <h1 className="pk-h1 mt-3">Manajemen Buku</h1>
+        <p className="pk-lead">
+          Kelola judul, stok, dan salinan fisik koleksi perpustakaan dalam satu
+          tempat.
+        </p>
+      </div>
+
+      {aksi && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">{aksi}</div>
+      )}
+    </div>
+  );
+}
+
+export function NavigasiInventaris() {
+  const path = usePathname();
+
+  return (
+    <nav
+      className="pil-trek tanpa-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto"
+      aria-label="Navigasi inventaris"
+    >
       {TAB_INVENTARIS.map((t) => {
-        // Saat tampil di tab Katalog, "Stok per Judul" tetap aktif dan
-        // menaut ke tab yang sama — bukan ke halaman penuh yang menghilangkan
-        // header & tab Katalog.
-        const tabUtama = t.href === "/inventaris";
-        const aktif = tertanam ? tabUtama : path === t.href;
+        const aktif = path === t.href;
         return (
           <Link
             key={t.href}
-            href={tertanam && tabUtama ? "/katalog?tab=inventaris" : t.href}
+            href={t.href}
             aria-current={aktif ? "page" : undefined}
             className={
               aktif
-                ? "rounded-full bg-[var(--brand-solid)] px-4 py-2 text-sm font-semibold text-white"
-                : "rounded-full border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm font-semibold text-[var(--muted)] transition hover:border-[var(--brand)] hover:text-[var(--brand-ink)]"
+                ? "shrink-0 rounded-full px-[18px] py-[9px] text-[13px] pil-trek-aktif"
+                : "shrink-0 rounded-full px-[18px] py-[9px] text-[13px] pil-trek-idle transition hover:text-[var(--brand-ink)]"
             }
           >
             {t.label}

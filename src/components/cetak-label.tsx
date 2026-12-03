@@ -446,16 +446,48 @@ export function CetakLabel({
             Buka pratinjau lembar penuh
           </Link>
 
-          <div className="flex gap-2">
-            <button type="button" className="btn btn-ghost" onClick={onTutup}>
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              className="tombol-pil"
+              onClick={onTutup}
+            >
+              <svg
+                aria-hidden
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
               Batal
             </button>
             <button
               type="button"
-              className="btn btn-primary"
+              className="tombol-pil tombol-pil-utama"
               onClick={cetak}
               disabled={memuat || tampil.length === 0}
             >
+              <svg
+                aria-hidden
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M6 9V3h12v6" />
+                <rect x="3" y="9" width="18" height="8" rx="2" />
+                <path d="M6 14h12v7H6z" />
+              </svg>
               Cetak {tampil.length > 0 ? `${tampil.length} label` : "label"}
             </button>
           </div>
