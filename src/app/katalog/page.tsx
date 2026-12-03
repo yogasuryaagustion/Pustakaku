@@ -1833,13 +1833,6 @@ function KatalogKonten() {
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                className="btn btn-ghost"
-                onClick={() => setLabelTerbuka(true)}
-              >
-                Cetak Label
-              </button>
-              <button
-                type="button"
                 className="btn btn-primary"
                 onClick={() => void tambahSalinan(detailTarget)}
                 disabled={menambahSalinan === detailTarget.id}

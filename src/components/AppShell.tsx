@@ -645,7 +645,7 @@ function AkunMenu({ peran }: { peran: Peran }) {
       {buka && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-[17rem] rounded-[20px] border border-[var(--border)] bg-[var(--card)] p-3 shadow-[0_24px_50px_-24px_rgba(14,42,32,0.34),0_2px_8px_-4px_rgba(14,42,32,0.14)]"
+          className="absolute right-0 top-full z-50 mt-2 w-[13.5rem] rounded-[16px] border border-[var(--border)] bg-[var(--card)] p-2 shadow-[0_24px_50px_-24px_rgba(14,42,32,0.34),0_2px_8px_-4px_rgba(14,42,32,0.14)]"
         >
           {/* Isi menu hanya sakelar tema: baris tema dengan label tetap
               "Tema gelap", sakelar menunjukkan keadaannya. Seluruh baris dapat
@@ -655,7 +655,7 @@ function AkunMenu({ peran }: { peran: Peran }) {
             role="switch"
             aria-checked={gelap}
             onClick={() => terapkanTema(gelap ? "light" : "dark")}
-            className="flex w-full items-center gap-2.5 rounded-xl px-1 py-3 text-left text-[13.5px] font-bold text-[var(--foreground)] transition-colors hover:bg-[var(--fill)]"
+            className="flex w-full items-center gap-2.5 rounded-[11px] px-2.5 py-2.5 text-left text-[13px] font-bold text-[var(--foreground)] transition-colors hover:bg-[var(--fill)]"
           >
             {gelap ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
             <span className="flex-1">Tema gelap</span>
