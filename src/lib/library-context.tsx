@@ -356,8 +356,11 @@ interface LibraryState {
 
   ubahBuku: (id: string, patch: Partial<Buku>) => Promise<Hasil>;
 
-  /** `diarsipkan` true bila buku beriwayat hanya disembunyikan dari katalog. */
-  hapusBuku: (id: string) => Promise<Hasil & { diarsipkan?: boolean }>;
+  // Hapus permanen; server menolak bila buku masih tertaut riwayat/salinan.
+  hapusBuku: (id: string) => Promise<Hasil>;
+
+  // Sembunyikan buku dari katalog tanpa menghapus riwayat peminjamannya.
+  arsipkanBuku: (id: string) => Promise<Hasil>;
 
   // Penambahan anggota manual sudah dihapus; anggota baru hanya lahir dari
   // sinkronisasi akademik (OnCard) di /api/integrasi/oncard/sync.
@@ -542,21 +545,22 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   );
 
   const hapusBuku = useCallback(
-    async (id: string): Promise<Hasil & { diarsipkan?: boolean }> => {
-      const hasil = await jalankan(
-        () =>
-          apiFetch<{ ok: boolean; diarsipkan?: boolean }>(`/api/buku/${id}`, {
-            method: "DELETE",
-          }),
+    (id: string) =>
+      jalankan(
+        () => apiFetch(`/api/buku/${id}`, { method: "DELETE" }),
         "Buku dihapus.",
         ["buku"],
-      );
-      return {
-        ok: hasil.ok,
-        pesan: hasil.pesan,
-        diarsipkan: hasil.data?.diarsipkan,
-      };
-    },
+      ),
+    [],
+  );
+
+  const arsipkanBuku = useCallback(
+    (id: string) =>
+      jalankan(
+        () => apiFetch(`/api/buku/${id}/arsip`, { method: "POST" }),
+        "Buku diarsipkan.",
+        ["buku"],
+      ),
     [],
   );
 
@@ -822,6 +826,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       tambahBuku,
       ubahBuku,
       hapusBuku,
+      arsipkanBuku,
 
       ubahAnggota,
       hapusAnggota,
@@ -844,6 +849,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       tambahBuku,
       ubahBuku,
       hapusBuku,
+      arsipkanBuku,
       ubahAnggota,
       hapusAnggota,
       pinjamBuku,

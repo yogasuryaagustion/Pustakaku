@@ -82,44 +82,47 @@ export async function DELETE(_request: Request, { params }: Params) {
 
     const buku = sebelum as BarisBuku;
 
-    // Buku tanpa riwayat dibuang permanen. Buku yang pernah dipinjam ditolak FK
-    // `peminjaman.buku_id on delete restrict`; untuk itu barisnya hanya ditandai
-    // dihapus_pada — katalog bersih, riwayat peminjaman/denda tetap utuh.
-    const { error } = await k.supabase.from("buku").delete().eq("id", id);
-    if (!error) {
-      await catatJejakServer(k, {
-        jenis: "buku",
-        aksi: "Buku dihapus",
-        objek: buku.judul,
-        detail: buku.kategori,
-      });
-      return json({ ok: true, diarsipkan: false });
+    // Salinan fisik (eksemplar_buku.buku_id) memakai ON DELETE CASCADE, jadi
+    // baris eksemplar TIDAK menghalangi hapus permanen — ia ikut terhapus.
+    // Yang menghalangi hanyalah riwayat peminjaman
+    // (`peminjaman.buku_id on delete restrict`). Periksa lebih dulu agar
+    // pesannya menyebut sebab yang sebenarnya, bukan FK generik.
+    const { count: jumlahPinjam, error: errPinjam } = await k.supabase
+      .from("peminjaman")
+      .select("id", { count: "exact", head: true })
+      .eq("buku_id", id);
+    if (errPinjam) throw dariSupabase(errPinjam);
+
+    if ((jumlahPinjam ?? 0) > 0) {
+      throw new GalatApi(
+        `Buku "${buku.judul}" punya ${jumlahPinjam} riwayat peminjaman sehingga tidak bisa dihapus permanen. Pilih Arsipkan agar buku hilang dari katalog dengan riwayat tetap tersimpan.`,
+        409
+      );
     }
-    if (error.code !== "23503") throw dariSupabase(error);
 
-    const { error: errArsip } = await k.supabase
-      .from("buku")
-      .update({ dihapus_pada: new Date().toISOString() })
-      .eq("id", id);
+    // Hanya untuk keterangan jejak; jumlahnya tidak menghalangi apa pun.
+    const { count: jumlahEksemplar } = await k.supabase
+      .from("eksemplar_buku")
+      .select("id", { count: "exact", head: true })
+      .eq("buku_id", id);
 
-    if (errArsip) {
-      // Kolom belum ada berarti migrasi 202611120001 belum dijalankan; beri tahu
-      // langkah perbaikannya alih-alih pesan FK yang membingungkan.
-      if (kolomBelumAda(errArsip)) {
+    const { error } = await k.supabase.from("buku").delete().eq("id", id);
+    if (error) {
+      if (error.code === "23503") {
         throw new GalatApi(
-          "Buku ini punya riwayat peminjaman sehingga tidak bisa dihapus permanen. Jalankan migrasi supabase/migrations/202611120001_arsip_buku.sql agar buku bisa diarsipkan.",
+          `Buku "${buku.judul}" masih tertaut data lain sehingga tidak bisa dihapus permanen. Pilih Arsipkan agar buku hilang dari katalog dengan riwayat tetap tersimpan.`,
           409
         );
       }
-      throw dariSupabase(errArsip);
+      throw dariSupabase(error);
     }
 
     await catatJejakServer(k, {
       jenis: "buku",
-      aksi: "Buku diarsipkan",
+      aksi: "Buku dihapus",
       objek: buku.judul,
-      detail: `riwayat peminjaman dipertahankan · ${buku.kategori}`,
+      detail: `${buku.kategori} · ${jumlahEksemplar ?? 0} salinan ikut dihapus`,
     });
-    return json({ ok: true, diarsipkan: true });
+    return json({ ok: true, eksemplarDihapus: jumlahEksemplar ?? 0 });
   });
 }
