@@ -497,14 +497,12 @@ export function PeminjamanBarcode({
   // menunggu, saran lokal langsung tampil agar petugas tidak melihat kolom
   // kosong; hasil server menggantikannya (termasuk NIS/kelas terbaru).
   const kataCari = !anggota ? kataSiswa.trim() : "";
+  // Pencarian hanya aktif bila kata kunci cukup panjang. Dipakai efek di
+  // bawah sekaligus tampilan, agar efek tidak perlu mengosongkan state.
+  const cariSiswaAktif = normalisasiKode(kataCari).length >= 2;
 
   useEffect(() => {
-    if (normalisasiKode(kataCari).length < 2) {
-      setSaranServer(null);
-      setGalatCari(null);
-      setMencariSiswa(false);
-      return;
-    }
+    if (!cariSiswaAktif) return;
 
     const kontrol = new AbortController();
     const jam = window.setTimeout(async () => {
@@ -546,7 +544,7 @@ export function PeminjamanBarcode({
       window.clearTimeout(jam);
       kontrol.abort();
     };
-  }, [kataCari]);
+  }, [kataCari, cariSiswaAktif]);
 
   // Saran muncul saat belum ada siswa terpilih dan kata kunci sudah cukup
   // panjang (2 karakter) agar daftar tidak berkedip di setiap ketukan.
@@ -558,6 +556,7 @@ export function PeminjamanBarcode({
       : [];
   const belumAdaHasil =
     !anggota &&
+    cariSiswaAktif &&
     !mencariSiswa &&
     saranServer !== null &&
     saranSiswa.length === 0 &&
@@ -635,12 +634,12 @@ export function PeminjamanBarcode({
               nama/NIS (boleh sebagian). Kamera browser juga bisa dipakai.
             </p>
 
-            {mencariSiswa && (
+            {cariSiswaAktif && mencariSiswa && (
               <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
                 Mencari siswa di server…
               </p>
             )}
-            {galatCari && (
+            {cariSiswaAktif && galatCari && (
               <p className="mt-1 text-[11px] text-[var(--nada-amber-ink)]">
                 {galatCari}
               </p>

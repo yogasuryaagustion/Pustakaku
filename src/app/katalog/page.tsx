@@ -265,15 +265,28 @@ function KatalogKonten() {
 
   const [detailTarget, setDetailTarget] = useState<Buku | null>(null);
   // Salinan fisik tiap judul, tampil di kartu katalog dan Detail Buku.
-  const [petaSalinan, setPetaSalinan] = useState<Map<string, SalinanDetail[]>>(
-    new Map(),
-  );
-  const [memuatSalinan, setMemuatSalinan] = useState(false);
+  const [petaSalinanMentah, setPetaSalinan] = useState<{
+    data: Map<string, SalinanDetail[]>;
+    generasi: number;
+  } | null>(null);
   const [segarSalinan, setSegarSalinan] = useState(0);
 
   // Ringkasan inventaris untuk kartu statistik di atas katalog.
-  const [ringkasanKatalog, setRingkasanKatalog] =
+  const [ringkasanMentah, setRingkasanKatalog] =
     useState<RingkasanKatalog | null>(null);
+
+  // Data inventaris hanya bermakna bila peran berhak mengelolanya. Nilainya
+  // diturunkan saat render, bukan dikosongkan lewat efek, supaya efek pemuat
+  // di bawah tidak memanggil setState secara sinkron.
+  const petaSalinan: Map<string, SalinanDetail[]> = bolehKelolaBuku
+    ? (petaSalinanMentah?.data ?? new Map())
+    : new Map();
+  const ringkasanKatalog = bolehKelolaBuku ? ringkasanMentah : null;
+  // Data dianggap masih dimuat selama yang tersimpan berasal dari generasi
+  // segar yang lebih lama; dihitung saat render supaya efek tidak perlu
+  // menyalakan penanda muat secara sinkron.
+  const memuatSalinan =
+    bolehKelolaBuku && petaSalinanMentah?.generasi !== segarSalinan;
 
   // Impor CSV massal dan perbaikan selisih stok, dibuka dari kepala halaman.
   const [imporBuka, setImporBuka] = useState(false);
@@ -442,13 +455,10 @@ function KatalogKonten() {
 
   // Inventaris per judul dimuat sekali untuk seluruh katalog.
   useEffect(() => {
-    if (!bolehKelolaBuku) {
-      setPetaSalinan(new Map());
-      return;
-    }
+    if (!bolehKelolaBuku) return;
 
     let batal = false;
-    setMemuatSalinan(true);
+    const generasi = segarSalinan;
 
     apiFetch<{ eksemplar: SalinanDetail[] }>("/api/eksemplar")
       .then((res) => {
@@ -459,13 +469,10 @@ function KatalogKonten() {
           daftar.push(e);
           peta.set(e.buku_id, daftar);
         }
-        setPetaSalinan(peta);
+        setPetaSalinan({ data: peta, generasi });
       })
       .catch(() => {
-        if (!batal) setPetaSalinan(new Map());
-      })
-      .finally(() => {
-        if (!batal) setMemuatSalinan(false);
+        if (!batal) setPetaSalinan({ data: new Map(), generasi });
       });
 
     return () => {
@@ -575,10 +582,7 @@ function KatalogKonten() {
   };
 
   useEffect(() => {
-    if (!bolehKelolaBuku) {
-      setRingkasanKatalog(null);
-      return;
-    }
+    if (!bolehKelolaBuku) return;
 
     let batal = false;
 
