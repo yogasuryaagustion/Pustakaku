@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test \"tests/**/*.test.mjs\"",
+    "db:lokal:migrasi": "node scripts/db-lokal-migrasi.mjs",
     "demo:oncard:seed": "node scripts/demo-oncard/seed.mjs",
     "demo:oncard:reset": "node scripts/demo-oncard/seed.mjs --reset",
     "demo:oncard:server": "node scripts/demo-oncard/server.mjs"
