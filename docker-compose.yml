@@ -1,0 +1,60 @@
+# Postgres lokal untuk PustakaKu.
+#
+# BATASAN PENTING: aplikasi Next.js ini berbicara ke Supabase lewat HTTP
+# (@supabase/ssr -> PostgREST + GoTrue), bukan lewat koneksi PostgreSQL.
+# Container ini TIDAK bisa menggantikan NEXT_PUBLIC_SUPABASE_URL. Gunanya:
+#
+#   1. menjalankan 42 migrasi di supabase/migrations/ untuk memeriksa SQL-nya;
+#   2. mencoba psql / pg_dump / pg_restore tanpa memasang PostgreSQL di Windows;
+#   3. latihan pemulihan backup sebelum menyentuh staging atau produksi.
+#
+# Pemakaian: docker compose up -d  |  docker compose down
+# Nilai di bawah bisa ditimpa dari shell, mis.
+#   POSTGRES_PASSWORD=rahasia docker compose up -d
+# atau dari berkas .env (sudah di-ignore git) berisi baris POSTGRES_PASSWORD=...
+
+name: pustakaku
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: pustakaku-db
+    # "no" disengaja: engine tidak boleh menyalakan database ini sendiri
+    # dan memakan RAM tanpa diminta.
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pustakaku}
+      POSTGRES_DB: ${POSTGRES_DB:-pustakaku}
+      # Supabase menyimpan timestamp dalam UTC; disamakan agar hasil uji mirip.
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      # 5433 di host supaya tidak bentrok bila kelak ada PostgreSQL lain di 5432.
+      # Diikat ke 127.0.0.1 saja: database ini tidak boleh terbuka ke jaringan.
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Skrip di folder ini hanya dijalankan saat volume masih kosong.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-pustakaku}
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    # Mesin ini hanya punya 7,7 GB RAM; batasi agar tidak ikut melahap memori.
+    shm_size: 256mb
+    command:
+      - postgres
+      - -c
+      - max_connections=50
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - log_min_duration_statement=1000
+
+volumes:
+  pgdata:
