@@ -10,6 +10,7 @@ import {
 import { apiFetch } from "./api";
 import { cekIzin, peranEfektif } from "./akses";
 import { ambilKebijakan, useKebijakan } from "./kebijakan";
+import { lupakanBootstrap, muatBootstrap } from "./bootstrap";
 
 // === Autentikasi: Supabase Auth =============================================
 // Kata sandi dikelola sepenuhnya oleh Supabase Auth (bcrypt di server mereka).
@@ -87,15 +88,25 @@ function pesanApi(e: unknown): string {
 }
 
 async function muatSesi(): Promise<void> {
+  // Sesi ikut dikirim /api/bootstrap, jadi halaman tidak perlu request
+  // terpisah hanya untuk mengetahui siapa yang sedang masuk.
   try {
-    const { pengguna } = await apiFetch<{ pengguna: Pengguna | null }>("/api/auth/sesi");
+    const { pengguna } = await muatBootstrap();
     snapshot = { ...snapshot, pengguna: pengguna ?? null, siap: true };
     // Daftar akun hanya untuk Super Admin — /api/akun menolak peran lain.
     if (pengguna?.peran === "superadmin") await muatDaftar();
     else snapshot = { ...snapshot, daftar: [] };
-  } catch (e) {
-    snapshot = { ...snapshot, pengguna: null, siap: true };
-    console.warn("[auth] sesi gagal dimuat:", pesanApi(e));
+  } catch {
+    // Bootstrap gagal total: pakai endpoint sesi tunggal seperti sebelumnya.
+    try {
+      const { pengguna } = await apiFetch<{ pengguna: Pengguna | null }>("/api/auth/sesi");
+      snapshot = { ...snapshot, pengguna: pengguna ?? null, siap: true };
+      if (pengguna?.peran === "superadmin") await muatDaftar();
+      else snapshot = { ...snapshot, daftar: [] };
+    } catch (e) {
+      snapshot = { ...snapshot, pengguna: null, siap: true };
+      console.warn("[auth] sesi gagal dimuat:", pesanApi(e));
+    }
   }
   beritahu();
 }
@@ -126,6 +137,9 @@ function ambilSnapshot(): Snapshot {
 }
 
 function setPengguna(p: Pengguna | null, daftar?: Pengguna[]) {
+  // Identitas berubah: hasil bootstrap lama (dibaca dengan sesi sebelumnya)
+  // tidak boleh dipakai ulang.
+  lupakanBootstrap();
   snapshot = {
     pengguna: p,
     daftar: daftar ?? (p?.peran === "superadmin" ? snapshot.daftar : []),

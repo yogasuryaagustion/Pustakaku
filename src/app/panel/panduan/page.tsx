@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { INFO_PERAN, peranEfektif } from "@/lib/akses";
 import { useAuth, useBoleh } from "@/lib/auth";
 import { useSistem } from "@/lib/sistem";
 
 // Panduan Petugas — pengganti /panel/bantuan (halaman bantuan anggota yang
-// dihapus saat mode admin-only). Isinya murni statis dan hanya menautkan ke
-// halaman yang memang masih ada, jadi tidak ada tautan mati. Rute dijaga izin
-// `panel.bantuan` (RUTE_IZIN di src/lib/akses.ts), dan tautan khusus Super
-// Admin baru muncul bila izinnya benar-benar aktif.
+// dihapus saat mode admin-only). Isinya murni statis. Rute ini dijaga izin
+// `panel.bantuan` (RUTE_IZIN di src/lib/akses.ts), dan izin itu juga aktif
+// untuk anggota — jadi halaman ini harus tetap ramah anggota: setiap tautan
+// dan kartu operasional diperiksa izinnya sendiri, lalu disembunyikan bila
+// izinnya tidak aktif. Tidak ada tautan yang berujung layar "Akses Ditolak".
 
 type Langkah = {
   no: string;
@@ -34,6 +36,7 @@ const PERSIAPAN: Langkah[] = [
     isi: "Setiap salinan punya nomor inventaris. Cetak label QR atau Barcode 1D, tempel di buku fisik, lalu pindai label itu saat melayani peminjaman.",
     href: "/inventaris/label",
     label: "Cetak Label Buku",
+    izin: "katalog.kelola",
   },
   {
     no: "03",
@@ -41,6 +44,7 @@ const PERSIAPAN: Langkah[] = [
     isi: "Tambah anggota satu per satu atau biarkan mereka mendaftar sendiri. Setiap anggota mendapat nomor seperti AGT-0001 untuk dicetak di kartu.",
     href: "/anggota",
     label: "Buka Data Anggota",
+    izin: "anggota.lihat",
   },
   {
     no: "04",
@@ -59,6 +63,8 @@ const HARIAN: {
   label: string;
   ikon: string;
   nada: "green" | "sky" | "amber" | "rose";
+  /** Izin yang harus aktif agar kartunya dirender. */
+  izin: string;
 }[] = [
   {
     judul: "Catat kunjungan",
@@ -67,6 +73,9 @@ const HARIAN: {
     label: "Ke Check-in",
     ikon: "M12 21s-7-4.5-7-10a7 7 0 0114 0c0 5.5-7 10-7 10z M12 11a2.5 2.5 0 100-5 2.5 2.5 0 000 5z",
     nada: "sky",
+    // /kunjungan tidak punya izin rute sendiri (RUTE_TERBUKA), jadi dipakai
+    // izin operasional terdekat: petugas yang boleh mencatat sirkulasi.
+    izin: "sirkulasi.kelola",
   },
   {
     judul: "Layani peminjaman",
@@ -75,6 +84,7 @@ const HARIAN: {
     label: "Ke Peminjaman",
     ikon: "M4 19.5A2.5 2.5 0 016.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z",
     nada: "green",
+    izin: "sirkulasi.lihat",
   },
   {
     judul: "Terima pengembalian",
@@ -83,6 +93,7 @@ const HARIAN: {
     label: "Ke Pengembalian",
     ikon: "M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15",
     nada: "amber",
+    izin: "sirkulasi.lihat",
   },
   {
     judul: "Hitung fisik berkala",
@@ -91,6 +102,7 @@ const HARIAN: {
     label: "Ke Hitung Fisik",
     ikon: "M9 11l3 3 8-8 M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9",
     nada: "rose",
+    izin: "katalog.kelola",
   },
 ];
 
@@ -123,20 +135,38 @@ function IkonKartu({ path }: { path: string }) {
 export default function PanduanPetugasPage() {
   const sistem = useSistem();
   const { sedangMasuk } = useAuth();
+  // Label peran diambil dari katalog izin supaya anggota tidak pernah
+  // tertulis "Admin".
+  const peran = peranEfektif(sedangMasuk?.peran);
+
+  // useBoleh adalah hook, jadi semuanya dipanggil di tingkat atas komponen;
+  // filter/map di bawah hanya membaca peta hasilnya.
   const bolehPengaturan = useBoleh("pengaturan.kelola");
   const bolehAkun = useBoleh("akun.kelola");
-  const superadmin = sedangMasuk?.peran === "superadmin";
+  const bolehKelolaBuku = useBoleh("katalog.kelola");
+  const bolehAnggota = useBoleh("anggota.lihat");
+  const bolehSirkulasi = useBoleh("sirkulasi.lihat");
+  const bolehSirkulasiKelola = useBoleh("sirkulasi.kelola");
+  const bolehLaporan = useBoleh("laporan.lihat");
 
-  // Izin dipetakan sekali di luar render daftar: useBoleh adalah hook, jadi
-  // tidak boleh dipanggil di dalam filter/map. Saat ini hanya langkah
-  // Pengaturan yang butuh izin; langkahnya tetap tampil sebagai catatan tanpa
-  // tautan bila izin itu tidak aktif (agar tidak ada tautan mati).
   const izinAktif: Record<string, boolean> = {
     "pengaturan.kelola": bolehPengaturan,
+    "katalog.kelola": bolehKelolaBuku,
+    "anggota.lihat": bolehAnggota,
+    "sirkulasi.lihat": bolehSirkulasi,
+    "sirkulasi.kelola": bolehSirkulasiKelola,
+    "laporan.lihat": bolehLaporan,
   };
+  const izinOn = (id?: string) => (id ? izinAktif[id] === true : true);
+
+  // Langkah persiapan tetap tampil sebagai catatan, tetapi tautannya dilepas
+  // bila izinnya belum aktif agar tidak menuju layar "Akses Ditolak".
   const persiapan = PERSIAPAN.map((l) =>
-    l.izin && !izinAktif[l.izin] ? { ...l, href: undefined, label: undefined } : l,
+    izinOn(l.izin) ? l : { ...l, href: undefined, label: undefined },
   );
+  // Kartu rutinitas harian yang izinnya tidak aktif tidak dirender sama sekali,
+  // bukan sekadar tanpa tautan.
+  const harian = HARIAN.filter((h) => izinOn(h.izin));
 
   return (
     <div className="mx-auto w-full max-w-[1100px] space-y-5">
@@ -157,7 +187,7 @@ export default function PanduanPetugasPage() {
         {sedangMasuk && (
           <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-[var(--fill)] px-3 py-1 text-[11.5px] font-semibold text-[var(--text-secondary)]">
             <i className="h-1.5 w-1.5 rounded-full bg-[var(--brand-solid)]" />
-            Anda masuk sebagai {superadmin ? "Super Admin" : "Admin"} ·{" "}
+            Anda masuk sebagai {INFO_PERAN[peran].label} ·{" "}
             {sedangMasuk.nama}
           </p>
         )}
@@ -196,9 +226,9 @@ export default function PanduanPetugasPage() {
                     <span aria-hidden>→</span>
                   </Link>
                 )}
-                {l.izin && !bolehPengaturan && (
+                {l.izin && !izinOn(l.izin) && (
                   <p className="mt-2 text-[11px] font-semibold text-[var(--muted)]">
-                    Hanya Super Admin
+                    Butuh izin yang belum aktif untuk peran Anda.
                   </p>
                 )}
               </div>
@@ -207,46 +237,48 @@ export default function PanduanPetugasPage() {
         </ol>
       </section>
 
-      {/* Rutinitas harian */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-[var(--sh-1)]">
-        <h2 className="text-[15px] font-bold text-[var(--foreground)]">
-          Rutinitas harian
-        </h2>
-        <p className="mt-1 text-[12px] text-[var(--muted)]">
-          Empat pekerjaan yang paling sering dibuka petugas.
-        </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {HARIAN.map((h) => (
-            <Link
-              key={h.judul}
-              href={h.href}
-              className="group flex gap-3 rounded-xl border border-[var(--border)] p-4 transition-colors hover:border-[var(--brand-solid)] hover:bg-[var(--surface-soft)]"
-            >
-              <span
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px]"
-                style={{
-                  background: `var(--nada-${h.nada}-bg)`,
-                  color: `var(--nada-${h.nada}-ink)`,
-                }}
+      {/* Rutinitas harian — hanya kartu yang izinnya aktif */}
+      {harian.length > 0 && (
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-[var(--sh-1)]">
+          <h2 className="text-[15px] font-bold text-[var(--foreground)]">
+            Rutinitas harian
+          </h2>
+          <p className="mt-1 text-[12px] text-[var(--muted)]">
+            Pekerjaan yang paling sering dibuka petugas.
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {harian.map((h) => (
+              <Link
+                key={h.judul}
+                href={h.href}
+                className="group flex gap-3 rounded-xl border border-[var(--border)] p-4 transition-colors hover:border-[var(--brand-solid)] hover:bg-[var(--surface-soft)]"
               >
-                <IkonKartu path={h.ikon} />
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-[13px] font-bold text-[var(--foreground)] group-hover:text-[var(--brand-ink)]">
-                  {h.judul}
-                </h3>
-                <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
-                  {h.isi}
-                </p>
-                <span className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-bold text-[var(--brand-solid)]">
-                  {h.label}
-                  <span aria-hidden>→</span>
+                <span
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px]"
+                  style={{
+                    background: `var(--nada-${h.nada}-bg)`,
+                    color: `var(--nada-${h.nada}-ink)`,
+                  }}
+                >
+                  <IkonKartu path={h.ikon} />
                 </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+                <div className="min-w-0">
+                  <h3 className="text-[13px] font-bold text-[var(--foreground)] group-hover:text-[var(--brand-ink)]">
+                    {h.judul}
+                  </h3>
+                  <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+                    {h.isi}
+                  </p>
+                  <span className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-bold text-[var(--brand-solid)]">
+                    {h.label}
+                    <span aria-hidden>→</span>
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         {/* Catatan penting */}
@@ -279,12 +311,14 @@ export default function PanduanPetugasPage() {
             Muncul sesuai izin peran Anda.
           </p>
           <div className="mt-3 space-y-2">
-            <Link
-              href="/laporan"
-              className="flex items-center justify-between rounded-xl bg-[var(--fill)] px-3.5 py-2.5 text-[12.5px] font-semibold text-[var(--foreground)] hover:bg-[var(--surface-soft)]"
-            >
-              Laporan & cetak PDF <span aria-hidden>→</span>
-            </Link>
+            {bolehLaporan && (
+              <Link
+                href="/laporan"
+                className="flex items-center justify-between rounded-xl bg-[var(--fill)] px-3.5 py-2.5 text-[12.5px] font-semibold text-[var(--foreground)] hover:bg-[var(--surface-soft)]"
+              >
+                Laporan & cetak PDF <span aria-hidden>→</span>
+              </Link>
+            )}
             <Link
               href="/panel/profil"
               className="flex items-center justify-between rounded-xl bg-[var(--fill)] px-3.5 py-2.5 text-[12.5px] font-semibold text-[var(--foreground)] hover:bg-[var(--surface-soft)]"
@@ -307,7 +341,7 @@ export default function PanduanPetugasPage() {
                 Kelola akun petugas <span aria-hidden>→</span>
               </Link>
             )}
-            {superadmin && (
+            {peran === "superadmin" && (
               <Link
                 href="/admin/akses"
                 className="flex items-center justify-between rounded-xl bg-[var(--fill)] px-3.5 py-2.5 text-[12.5px] font-semibold text-[var(--foreground)] hover:bg-[var(--surface-soft)]"

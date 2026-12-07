@@ -16,6 +16,7 @@ import { useAuth, useBoleh } from "@/lib/auth";
 import { useSistem } from "@/lib/sistem";
 import { KATEGORI_LIST, type Buku, type Kategori } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
+import { ambilEksemplarAwal, ambilRekonsiliasiAwal } from "@/lib/awal-katalog";
 
 import {
   Modal,
@@ -32,7 +33,6 @@ import { CetakLabel } from "@/components/cetak-label";
 import {
   BadgeKondisi,
   BadgeStatus,
-  NavigasiInventaris,
   pesanGalat,
 } from "@/components/inventaris-ui";
 
@@ -460,7 +460,7 @@ function KatalogKonten() {
     let batal = false;
     const generasi = segarSalinan;
 
-    apiFetch<{ eksemplar: SalinanDetail[] }>("/api/eksemplar")
+    ambilEksemplarAwal<{ eksemplar: SalinanDetail[] }>(generasi)
       .then((res) => {
         if (batal) return;
         const peta = new Map<string, SalinanDetail[]>();
@@ -586,7 +586,7 @@ function KatalogKonten() {
 
     let batal = false;
 
-    apiFetch<RingkasanKatalog>("/api/eksemplar/rekonsiliasi")
+    ambilRekonsiliasiAwal<RingkasanKatalog>(segarSalinan)
       .then((res) => {
         if (!batal) setRingkasanKatalog(res);
       })

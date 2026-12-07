@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { apiFetch } from "./api";
+import { muatBootstrap } from "./bootstrap";
 import {
   SISTEM_DEFAULT,
   normalisasiSistem,
@@ -34,12 +35,20 @@ async function muatSistem() {
   if (diminta || typeof window === "undefined") return;
   diminta = true;
   try {
-    const { pengaturan } = await apiFetch<{ pengaturan: unknown }>("/api/pengaturan");
+    // Pengaturan ikut dikirim /api/bootstrap (dibaca dari cache server).
+    const { pengaturan } = await muatBootstrap();
     snapshot = normalisasiSistem(pengaturan);
     beritahu();
-  } catch (e) {
-    diminta = false;
-    console.warn("Gagal memuat pengaturan sistem:", e);
+  } catch {
+    // Bootstrap gagal total: pakai endpoint pengaturan tunggal seperti semula.
+    try {
+      const { pengaturan } = await apiFetch<{ pengaturan: unknown }>("/api/pengaturan");
+      snapshot = normalisasiSistem(pengaturan);
+      beritahu();
+    } catch (e) {
+      diminta = false;
+      console.warn("Gagal memuat pengaturan sistem:", e);
+    }
   }
 }
 

@@ -10,6 +10,7 @@ import {
   konteksRoute,
 } from "@/lib/supabase/konteks";
 import { catatJejakServer } from "@/lib/supabase/jejak";
+import { muatBuku } from "@/lib/supabase/muat";
 import { dariBuku, keBuku, type BarisBuku } from "@/lib/supabase/peta";
 import { sahkanBukuBody } from "@/lib/supabase/validasi";
 
@@ -20,71 +21,7 @@ export async function GET() {
     // GET ini tidak membaca k.pengguna, jadi konteksPublik (tanpa validasi sesi)
     // sudah cukup dan menghemat dua roundtrip per muat halaman.
     const k = await konteksPublik();
-
-    // Katalog hanya memuat buku yang belum diarsipkan. Buku beriwayat
-    // peminjaman tidak bisa dibuang permanen (FK buku_id on delete restrict),
-    // jadi penghapusannya berupa tanda dihapus_pada — riwayat tetap utuh.
-    const muatBuku = () =>
-      k.supabase
-        .from("buku")
-        .select("*")
-        .is("dihapus_pada", null)
-        .order("created_at", { ascending: false })
-        .order("ditambahkan_pada", { ascending: true });
-
-    // Daftar buku & agregat ketersediaan diambil PARALEL — roundtrip Supabase
-    // yang dulu berurutan kini tumpang tindih.
-    const [hasilBuku, hasilRpc, hasilTersedia] = await Promise.all([
-      muatBuku(),
-      k.supabase.rpc("jumlah_dipinjam"),
-      k.supabase.rpc("jumlah_tersedia"),
-    ]);
-
-    let dataBuku = hasilBuku.data;
-    if (hasilBuku.error && kolomBelumAda(hasilBuku.error)) {
-      // Migrasi arsip buku belum dijalankan: tampilkan katalog apa adanya agar
-      // halaman tetap terbuka (tanpa penyaringan arsip).
-      const ulang = await k.supabase
-        .from("buku")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .order("ditambahkan_pada", { ascending: true });
-      if (ulang.error) throw dariSupabase(ulang.error);
-      dataBuku = ulang.data;
-    } else if (hasilBuku.error) {
-      throw dariSupabase(hasilBuku.error);
-    }
-
-    // Jumlah peminjaman aktif per buku (agregat, tanpa identitas peminjam)
-    // agar ketersediaan stok benar untuk semua peran — bukan hanya admin.
-    const { data: hitung, error: errHitung } = hasilRpc;
-    const dipinjam: Record<string, number> = {};
-    if (!errHitung && Array.isArray(hitung)) {
-      for (const baris of hitung as { buku_id: string; jumlah: number }[]) {
-        dipinjam[baris.buku_id] = Number(baris.jumlah) || 0;
-      }
-    } else if (errHitung) {
-      console.warn("[buku] agregat ketersediaan gagal:", errHitung.message);
-    }
-
-    // Salinan yang benar-benar bisa dipinjam (rusak/hilang tidak dihitung).
-    // Bila fungsi belum ada (migrasi terlewat), biarkan kosong agar klien
-    // memakai perhitungan lama `stok - dipinjam`.
-    const { data: hitungTersedia, error: errTersedia } = hasilTersedia;
-    const tersedia: Record<string, number> = {};
-    if (!errTersedia && Array.isArray(hitungTersedia)) {
-      for (const baris of hitungTersedia as { buku_id: string; jumlah: number }[]) {
-        tersedia[baris.buku_id] = Number(baris.jumlah) || 0;
-      }
-    } else if (errTersedia) {
-      console.warn("[buku] agregat salinan tersedia gagal:", errTersedia.message);
-    }
-
-    return json({
-      buku: ((dataBuku ?? []) as BarisBuku[]).map(keBuku),
-      dipinjam,
-      tersedia,
-    });
+    return json(await muatBuku(k.supabase));
   });
 }
 

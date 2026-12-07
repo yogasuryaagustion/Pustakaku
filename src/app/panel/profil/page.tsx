@@ -345,7 +345,6 @@ function ProfilStaf({ sedangMasuk }: { sedangMasuk: SedangMasuk }) {
   const jabatan = superadmin
     ? "Pengelola Sistem Perpustakaan"
     : "Administrator Perpustakaan";
-  const namaPeran = superadmin ? "Super Admin" : "Admin";
 
   // Kelengkapan profil dihitung dari empat sel Informasi Profil. Nomor telepon
   // belum disimpan untuk akun staf, jadi selalu dihitung belum terisi.

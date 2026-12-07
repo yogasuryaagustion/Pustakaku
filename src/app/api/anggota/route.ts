@@ -6,13 +6,8 @@
 // itu, setiap kartu baru selalu membawa NIS, kelas, dan status siswa — tidak
 // ada lagi anggota tanpa identitas akademik yang membuat pencarian NIS gagal.
 
-import {
-  dariSupabase,
-  jalankan,
-  json,
-  konteksPublik,
-} from "@/lib/supabase/konteks";
-import { keAnggota, type BarisAnggota } from "@/lib/supabase/peta";
+import { jalankan, json, konteksPublik } from "@/lib/supabase/konteks";
+import { muatAnggota } from "@/lib/supabase/muat";
 
 export async function GET() {
   return jalankan(async () => {
@@ -20,13 +15,6 @@ export async function GET() {
     // (dibutuhkan panel & halaman profil); tamu tidak melihat apa pun.
     // GET ini tidak membaca k.pengguna → konteksPublik tanpa validasi sesi.
     const k = await konteksPublik();
-    const { data, error } = await k.supabase
-      .from("anggota")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .order("bergabung_pada", { ascending: true })
-      .order("nomor_anggota", { ascending: true });
-    if (error) throw dariSupabase(error);
-    return json({ anggota: ((data ?? []) as BarisAnggota[]).map(keAnggota) });
+    return json({ anggota: await muatAnggota(k.supabase) });
   });
 }

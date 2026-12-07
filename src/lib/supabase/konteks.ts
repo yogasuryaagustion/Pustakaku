@@ -115,8 +115,13 @@ export async function konteksPublik(): Promise<Konteks> {
  * Bangun konteks request: klien Supabase bersistes, profil/kebijakan terbaca,
  * lalu terapkan gerbang yang diminta. Melempar GalatApi bila ditolak.
  */
-export async function konteksRoute(opsi: OpsiKonteks = {}): Promise<Konteks> {
-  const supabase = await createSupabaseServer();
+export async function konteksRoute(
+  opsi: OpsiKonteks = {},
+  /** Klien yang sudah dibuat pemanggil — dipakai bootstrap agar query data
+   *  bisa berjalan paralel dengan validasi sesi di bawah. */
+  supabaseSiap?: SupabaseClient,
+): Promise<Konteks> {
+  const supabase = supabaseSiap ?? (await createSupabaseServer());
 
   // Validasi sesi (GoTrue) dan pembacaan matriks izin berjalan PARALEL —
   // dahulu berurutan, sehingga menambah satu jeda roundtrip penuh tiap request.

@@ -14,46 +14,19 @@ import {
   konteksRoute,
 } from "@/lib/supabase/konteks";
 import { catatJejakServer } from "@/lib/supabase/jejak";
-import {
-  keEksemplar,
-  keInventarisPerBuku,
-  type BarisEksemplar,
-  type BarisInventarisPerBuku,
-} from "@/lib/supabase/peta";
+import { keEksemplar, type BarisEksemplar } from "@/lib/supabase/peta";
+import { muatEksemplar } from "@/lib/supabase/muat";
 import {
   sahkanEksemplarBody,
   sahkanJumlahEksemplar,
 } from "@/lib/supabase/validasi";
 import { kondisiDikenal, statusDikenal } from "@/lib/supabase/inventaris";
 
-const KOLOM_EKSEMPLAR =
-  "id,buku_id,nomor_inventaris,status,kondisi_fisik,tanggal_pengadaan,keterangan,dibuat_pada,diedit_pada";
-
-const KOLOM_RINGKASAN =
-  "buku_id,judul,penulis,penerbit,tahun,isbn,kategori,rak,stok,total_eksemplar,tersedia,dipinjam,rusak,hilang";
-
 /** GET /api/eksemplar — daftar eksemplar + ringkasan per judul. */
 export async function GET() {
   return jalankan(async () => {
     const k = await konteksPublik();
-    const { data, error } = await k.supabase
-      .from("eksemplar_buku")
-      .select(KOLOM_EKSEMPLAR)
-      .order("nomor_inventaris", { ascending: true });
-    if (error) throw dariSupabase(error);
-
-    const { data: ringkasan, error: errRingkasan } = await k.supabase
-      .from("v_inventaris_per_buku")
-      .select(KOLOM_RINGKASAN)
-      .order("judul", { ascending: true });
-    if (errRingkasan) {
-      console.warn("[eksemplar] ringkasan inventaris gagal:", errRingkasan.message);
-    }
-
-    return json({
-      eksemplar: ((data ?? []) as BarisEksemplar[]).map(keEksemplar),
-      ringkasan: ((ringkasan ?? []) as BarisInventarisPerBuku[]).map(keInventarisPerBuku),
-    });
+    return json(await muatEksemplar(k.supabase));
   });
 }
 

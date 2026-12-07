@@ -20,6 +20,11 @@ import type {
 } from "./types";
 import { DENDA_PER_HARI, STATUS_BELUM_SELESAI } from "./types";
 import { ApiError, apiFetch } from "./api";
+import {
+  muatBootstrap,
+  type BagianBootstrap,
+  type DataBootstrap,
+} from "./bootstrap";
 import { useToast } from "@/components/toast";
 
 export type Hasil = { ok: boolean; pesan: string };
@@ -232,9 +237,103 @@ async function muatData(kunci: KunciData[] = SEMUA_KUNCI): Promise<void> {
   await Promise.all(kunci.map((key) => muatSatuData(key)));
 }
 
+/** Tandai satu entitas dari hasil bootstrap: tersedia, di luar izin, atau galat. */
+function tandaiBagian(
+  kunci: KunciData,
+  bagian: BagianBootstrap<unknown> | undefined,
+): void {
+  if (bagian && bagian.nilai !== undefined) {
+    dataTersedia.add(kunci);
+    dataDiLuarIzin.delete(kunci);
+    return;
+  }
+  if (bagian?.kode === 403) {
+    // Ditolak RLS: peran ini memang tidak berhak membaca entitas tersebut.
+    dataDiLuarIzin.add(kunci);
+    return;
+  }
+}
+
+/** Pesan galat satu bagian bootstrap (null bila berhasil atau ditolak izin). */
+function pesanBagian(
+  bagian: BagianBootstrap<unknown> | undefined,
+): string | null {
+  if (!bagian || bagian.nilai !== undefined || bagian.kode === 403) return null;
+  return pesanRamah(
+    bagian.galat ?? "Tidak bisa terhubung ke server. Periksa koneksi Anda.",
+  );
+}
+
+/**
+ * Isi seluruh entitas dari satu request /api/bootstrap. Mengembalikan false
+ * bila request gagal total, sehingga pemanggil bisa kembali ke jalur lama
+ * (satu request per entitas) tanpa kehilangan pesan galatnya.
+ */
+async function muatDariBootstrap(): Promise<boolean> {
+  let data: DataBootstrap;
+
+  try {
+    data = await muatBootstrap();
+  } catch (e) {
+    console.warn(
+      "[data] bootstrap gagal, memakai endpoint per entitas:",
+      pesanApi(e),
+    );
+    return false;
+  }
+
+  const daftarBuku = data.buku?.nilai;
+  if (daftarBuku && Array.isArray(daftarBuku.buku)) {
+    snapshot = {
+      ...snapshot,
+      buku: daftarBuku.buku,
+      dipinjam: daftarBuku.dipinjam ?? snapshot.dipinjam,
+      tersedia: daftarBuku.tersedia ?? snapshot.tersedia,
+    };
+  }
+  tandaiBagian("buku", data.buku);
+
+  const daftarAnggota = data.anggota?.nilai?.anggota;
+  if (Array.isArray(daftarAnggota)) {
+    snapshot = { ...snapshot, anggota: daftarAnggota };
+  }
+  tandaiBagian("anggota", data.anggota);
+
+  // Pengajuan pengembalian dimuat bersama pinjaman, sama seperti jalur
+  // per-entitas: satu bagian untuk dua daftar.
+  const daftarPeminjaman = data.peminjaman?.nilai?.peminjaman;
+  if (Array.isArray(daftarPeminjaman)) {
+    const daftarPengembalian = data.pengembalian?.nilai?.pengembalian;
+    snapshot = {
+      ...snapshot,
+      peminjaman: daftarPeminjaman,
+      pengembalian: Array.isArray(daftarPengembalian)
+        ? daftarPengembalian
+        : snapshot.pengembalian,
+    };
+  }
+  tandaiBagian("peminjaman", data.peminjaman);
+
+  snapshot = {
+    ...snapshot,
+    galat:
+      pesanBagian(data.buku) ??
+      pesanBagian(data.anggota) ??
+      pesanBagian(data.peminjaman),
+  };
+
+  perbaruiStatusSiap();
+  beritahu();
+  return true;
+}
+
 function langganan(kembali: () => void): () => void {
   pendengar.add(kembali);
-  void muatData();
+  // Satu request mengisi semua entitas; bila gagal total, jalur per entitas
+  // lama dipakai supaya perilaku & pesan galatnya tidak berubah.
+  void (async () => {
+    if (!(await muatDariBootstrap())) await muatData();
+  })();
 
   return () => {
     pendengar.delete(kembali);

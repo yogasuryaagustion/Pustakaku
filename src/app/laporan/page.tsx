@@ -266,46 +266,6 @@ export default function LaporanPage() {
     };
   }, [aktivitasPeriode, rentang]);
 
-  const perPengunjung = useMemo(() => {
-    const grup = new Map<
-      string,
-      {
-        anggotaId: string;
-        pinjam: number;
-        kembali: number;
-        telat: number;
-        denda: number;
-      }
-    >();
-
-    for (const p of aktivitasPeriode) {
-      const g = grup.get(p.anggotaId) ?? {
-        anggotaId: p.anggotaId,
-        pinjam: 0,
-        kembali: 0,
-        telat: 0,
-        denda: 0,
-      };
-
-      const diR = (iso?: string | null) =>
-        !!iso && !!rentang && iso >= rentang.mulai && iso <= rentang.akhir;
-
-      if (diR(p.tanggalPinjam)) g.pinjam += 1;
-
-      if (diR(p.tanggalKembaliAktual)) {
-        g.kembali += 1;
-        if (p.denda > 0) g.telat += 1;
-        g.denda += p.denda;
-      }
-
-      grup.set(p.anggotaId, g);
-    }
-
-    return Array.from(grup.values()).sort(
-      (a, b) => b.pinjam - a.pinjam || b.denda - a.denda
-    );
-  }, [aktivitasPeriode, rentang]);
-
   const dendaPeriode = useMemo(() => {
     if (!rentang) return [];
 

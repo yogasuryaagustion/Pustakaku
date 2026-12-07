@@ -6,7 +6,6 @@ import {
   useLibrary,
   useHelper,
   hariTerlambat,
-  PESAN_KONDISI_KEMBALI,
   type KondisiKembali,
 } from "@/lib/library-context";
 import { useAuth, useBoleh } from "@/lib/auth";
@@ -32,7 +31,6 @@ import {
 import { AngkaHitung, NaikBertahap } from "@/components/gerak";
 import { useToast } from "@/components/toast";
 import { PeminjamanBarcode } from "@/components/peminjaman-barcode";
-import { apiFetch } from "@/lib/api";
 import { cetakHTML, eskapHTML } from "@/lib/cetak";
 
 type Tab = "Semua" | "Aktif" | "Selesai";

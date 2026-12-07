@@ -6,10 +6,10 @@ import {
   GalatApi,
   jalankan,
   json,
-  kolomBelumAda,
   konteksPublik,
   konteksRoute,
 } from "@/lib/supabase/konteks";
+import { muatPeminjaman } from "@/lib/supabase/muat";
 import { kePeminjaman, type BarisPeminjaman } from "@/lib/supabase/peta";
 import { tanggal } from "@/lib/supabase/validasi";
 
@@ -19,38 +19,7 @@ export async function GET() {
     // miliknya sendiri (panel.pinjaman), tamu tidak melihat apa pun.
     // GET ini tidak membaca k.pengguna → konteksPublik tanpa validasi sesi.
     const k = await konteksPublik();
-
-    // Kolom baru menyusul per migrasi: kas (202611290001) lalu referensi
-    // non-tunai (202611290002). Daftar pinjaman harus tetap terbuka pada
-    // database yang baru menjalankan sebagian migrasi.
-    const KOLOM_DASAR =
-      "*,eksemplar_buku(nomor_inventaris),pembayaran_denda(id,nominal,catatan,dibuat_pada,diterima_oleh)";
-    const KOLOM_KAS =
-      "*,eksemplar_buku(nomor_inventaris),pembayaran_denda(id,nominal,catatan,dibuat_pada,diterima_oleh,metode,nomor_kwitansi,petugas_nama,dibatalkan_pada,alasan_batal)";
-    const KOLOM_REFERENSI =
-      "*,eksemplar_buku(nomor_inventaris),pembayaran_denda(id,nominal,catatan,dibuat_pada,diterima_oleh,metode,nomor_kwitansi,nomor_referensi,petugas_nama,dibatalkan_pada,alasan_batal)";
-
-    const ambil = (kolom: string) =>
-      k.supabase
-        .from("peminjaman")
-        .select(kolom)
-        .order("created_at", { ascending: false })
-        .order("kode_pinjam", { ascending: true });
-
-    let { data, error } = await ambil(KOLOM_REFERENSI);
-
-    if (kolomBelumAda(error)) {
-      ({ data, error } = await ambil(KOLOM_KAS));
-    }
-    if (kolomBelumAda(error)) {
-      ({ data, error } = await ambil(KOLOM_DASAR));
-    }
-    if (error) throw dariSupabase(error);
-    return json({
-      peminjaman: ((data ?? []) as unknown as BarisPeminjaman[]).map(
-        kePeminjaman,
-      ),
-    });
+    return json({ peminjaman: await muatPeminjaman(k.supabase) });
   });
 }
 
