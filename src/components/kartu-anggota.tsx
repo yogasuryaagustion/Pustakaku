@@ -13,6 +13,10 @@ export type DataKartuAnggota = {
   bergabungPada?: string;
   aktif: boolean;
   foto?: string | null;
+  /** Identitas akademik: tampil sebagai pil hijau di bawah nomor anggota. */
+  nis?: string | null;
+  /** Sekolah/instansi asal anggota; pil kedua di baris yang sama. */
+  instansi?: string | null;
 };
 
 const FORMAT_TANGGAL = new Intl.DateTimeFormat("id-ID", {
@@ -28,6 +32,8 @@ function tanggal(iso?: string): string {
 
   return Number.isNaN(date.getTime()) ? iso : FORMAT_TANGGAL.format(date);
 }
+
+type PilKartu = { label: string; nilai: string };
 
 /**
  * Pratinjau kartu identitas anggota berukuran ID-1, dipakai popup kelola
@@ -60,6 +66,22 @@ export function PratinjauKartuAnggota({
 
   const gambarBarcode =
     nomorAktif && barcode?.nomor === nomorAktif ? barcode.svg : null;
+
+  // Pil identitas akademik lebih dulu; tanpa NIS/instansi, kartu memakai data
+  // yang selalu ada agar barisnya tidak kosong.
+  const pilIdentitas: PilKartu[] = [];
+  if (anggota.nis) {
+    pilIdentitas.push({ label: "NIS", nilai: anggota.nis });
+  }
+  if (anggota.instansi) {
+    pilIdentitas.push({ label: "INSTANSI", nilai: anggota.instansi });
+  }
+  const pilKartu: PilKartu[] = pilIdentitas.length
+    ? pilIdentitas
+    : [
+        { label: "JENIS", nilai: anggota.jenis },
+        { label: "BERGABUNG", nilai: tanggal(anggota.bergabungPada) },
+      ];
 
   useEffect(() => {
     // Anggota nonaktif tidak diberi kode aktif — kartunya ditandai bukan kartu valid.
@@ -127,9 +149,19 @@ export function PratinjauKartuAnggota({
           <div className="membership-name">{anggota.nama}</div>
           <div className="membership-label">NOMOR ANGGOTA</div>
           <div className="membership-number">{anggota.nomorAnggota}</div>
-          <div className="membership-meta">
-            <span>Jenis: {anggota.jenis}</span>
-            <span>Bergabung: {tanggal(anggota.bergabungPada)}</span>
+
+          {/* Pil identitas seperti pada kartu fisik: NIS di kiri, instansi di
+              kanan. Bila keduanya belum ada, baris yang sama diisi data
+              keanggotaan (jenis & tanggal bergabung) supaya tidak tersisa
+              lubang kosong di bawah nomor anggota — kartu tetap rapi tanpa
+              mengubah tampilan saat NIS/instansi tersedia. */}
+          <div className="membership-pills">
+            {pilKartu.map((pil) => (
+              <span className="membership-pill" key={pil.label}>
+                <span className="membership-pill-label">{pil.label}</span>
+                <span className="membership-pill-value">{pil.nilai}</span>
+              </span>
+            ))}
           </div>
         </div>
       </div>

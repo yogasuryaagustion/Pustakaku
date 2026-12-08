@@ -455,7 +455,8 @@ section[class*="landing"]:not([class*="landing-hero"]):not(
 @keyframes nama-berganti-masuk {
   from {
     opacity: 0;
-    transform: translateY(0.55em);
+    /* Geseran kecil saja: logo tidak boleh keluar dari kotaknya saat muncul. */
+    transform: translateY(3px);
   }
   to {
     opacity: 1;
@@ -1018,8 +1019,8 @@ html.lenis body {
   aspect-ratio: 85.6 / 53.98;
   width: 100%;
   overflow: hidden;
-  border: 1.4mm solid var(--brand);
-  border-radius: 3.4mm;
+  border: 0.8mm solid var(--brand);
+  border-radius: 3mm;
   background: #fff;
   padding: 4.5%;
   color: #182233;
@@ -1090,7 +1091,7 @@ html.lenis body {
   text-shadow: 0 1px 1px rgb(4 42 38 / 0.22);
 }
 .membership-library-name {
-  color: var(--brand-ink);
+  color: var(--brand);
   font-size: clamp(10px, 2.8vw, 17px);
   line-height: 1.05;
   font-weight: 800;
@@ -1124,9 +1125,9 @@ html.lenis body {
   min-height: 59%;
 }
 .membership-avatar {
-  width: 22%;
+  width: 20%;
   aspect-ratio: 1;
-  border-radius: 3mm;
+  border-radius: 4mm;
   object-fit: cover;
 }
 .membership-details {
@@ -1136,30 +1137,55 @@ html.lenis body {
 .membership-name {
   overflow: hidden;
   color: #182233;
-  font-size: clamp(10px, 2.8vw, 17px);
+  font-size: clamp(11px, 2.9vw, 18px);
   line-height: 1.15;
   font-weight: 800;
   text-overflow: ellipsis;
 }
 .membership-number {
   margin-top: 0.5mm;
-  color: var(--brand-ink);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: clamp(10px, 2.7vw, 16px);
+  color: var(--brand);
+  font-size: clamp(11px, 3vw, 18px);
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
-.membership-meta {
-  display: grid;
-  gap: 0.6mm;
-  margin-top: 1.5mm;
-  color: #475569;
+/* Pil identitas (NIS, INSTANSI): hijau muda dengan teks hijau tua, satu baris
+   dan boleh membungkus ke baris kedua bila kartu sempit. */
+.membership-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4mm;
+  margin-top: 1.8mm;
+}
+.membership-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1.2mm;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #e8f5ee;
+  padding: 0.9mm 2.2mm;
+  color: #14532d;
   font-size: clamp(6px, 1.5vw, 9px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.membership-pill-label {
+  color: #15803d;
+  font-size: clamp(5px, 1.2vw, 7.5px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.membership-pill-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* Kaki kartu: barcode Code 128 selebar kartu — satu-satunya kode pada kartu
    (tanpa QR), jadi tiap batangnya cukup lebar untuk barcode gun. */
 .membership-card-foot {
-  border-top: 0.25mm solid #e2e8f0;
+  border-top: 0.25mm solid #d9ebe3;
   padding-top: 1.4mm;
   display: flex;
   flex-direction: column;
@@ -1172,7 +1198,7 @@ html.lenis body {
   text-align: center;
 }
 .membership-barcode {
-  width: 62%;
+  width: 56%;
   line-height: 0;
 }
 .membership-barcode svg {

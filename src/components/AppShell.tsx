@@ -312,7 +312,7 @@ function Sidebar({
       {/* HEADER LOGO DAN TOGGLE SIDEBAR */}
       <div
         className={`flex h-[74px] shrink-0 items-center ${
-          collapsed ? "justify-center gap-1 px-2" : "justify-between gap-2 px-4"
+          collapsed ? "justify-center gap-1 px-2" : "justify-between gap-2 px-3"
         }`}
       >
         {/* Saat ciut (80 px) hanya tombol ciut yang tersisa: lambang Q sudah
@@ -359,7 +359,10 @@ function Sidebar({
               {items
                 .filter((n) => labelGrup(n) === g)
                 .map((n) => (
-                  <div key={n.href} title={collapsed ? labelItem(n) : undefined}>
+                  <div
+                    key={n.href}
+                    title={collapsed ? labelItem(n) : undefined}
+                  >
                     <NavItem
                       href={n.href}
                       label={labelItem(n)}
@@ -515,11 +518,7 @@ function PintasanIkon({
 
 // "Switch Apps": pil putih berisi ubin empat titik hijau; membuka daftar
 // menu utama yang boleh dibuka peran ini.
-function SwitchApps({
-  daftar,
-}: {
-  daftar: { href: string; label: string }[];
-}) {
+function SwitchApps({ daftar }: { daftar: { href: string; label: string }[] }) {
   const [buka, setBuka] = useState(false);
 
   return (
@@ -657,7 +656,11 @@ function AkunMenu({ peran }: { peran: Peran }) {
             onClick={() => terapkanTema(gelap ? "light" : "dark")}
             className="flex w-full items-center gap-2.5 rounded-[11px] px-2.5 py-2.5 text-left text-[13px] font-bold text-[var(--foreground)] transition-colors hover:bg-[var(--fill)]"
           >
-            {gelap ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
+            {gelap ? (
+              <Sun size={17} aria-hidden />
+            ) : (
+              <Moon size={17} aria-hidden />
+            )}
             <span className="flex-1">Tema gelap</span>
             <span
               className={`relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full ring-1 ring-inset transition-colors ${
@@ -686,8 +689,7 @@ function TolakAkses({ peran, izin }: { peran: PeranAkses; izin: string }) {
   const kebijakan = useKebijakan();
   const daftar = DAFTAR_IZIN.find((z) => z.id === izin);
   const rumah = tujuanRumah(kebijakan, peran);
-  const labelRumah =
-    rumah === "/dashboard" ? "Dashboard" : "Katalog";
+  const labelRumah = rumah === "/dashboard" ? "Dashboard" : "Katalog";
   return (
     <div className="min-h-screen grid place-items-center p-6">
       <div className="card max-w-md w-full p-8 text-center">
@@ -708,7 +710,8 @@ function TolakAkses({ peran, izin }: { peran: PeranAkses; izin: string }) {
         </div>
         <h1 className="mt-4 text-xl font-bold">Akses Ditolak</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Peran <b className="text-[var(--foreground)]">{INFO_PERAN[peran].label}</b>{" "}
+          Peran{" "}
+          <b className="text-[var(--foreground)]">{INFO_PERAN[peran].label}</b>{" "}
           tidak memiliki izin{" "}
           <code className="rounded bg-[var(--fill)] px-1.5 py-0.5 font-mono text-xs">
             {izin}
@@ -858,9 +861,9 @@ function Shell({ children }: { children: React.ReactNode }) {
           ? "Katalog Buku"
           : pathname.startsWith("/katalog/")
             ? "Detail Buku"
-                          : pathname === "/login"
-                ? "Masuk"
-                : null);
+            : pathname === "/login"
+              ? "Masuk"
+              : null);
       return halaman
         ? `${halaman} — ${sistem.nama}`
         : `${sistem.nama} — ${sistem.tagline}`;
@@ -1005,7 +1008,8 @@ function Shell({ children }: { children: React.ReactNode }) {
               <SwitchApps
                 daftar={nav.slice(0, 5).map((n) => ({
                   href: n.href,
-                  label: peran !== "user" && n.labelAdmin ? n.labelAdmin : n.label,
+                  label:
+                    peran !== "user" && n.labelAdmin ? n.labelAdmin : n.label,
                 }))}
               />
 

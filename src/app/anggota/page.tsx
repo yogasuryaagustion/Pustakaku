@@ -35,6 +35,8 @@ type AnggotaData = {
   kode?: string;
   nomorIdentitas?: string;
   tanggalBergabung?: string;
+  /** Nama kolom tanggal di API anggota (dipakai kartu & tabel bergabung). */
+  bergabungPada?: string;
   tanggalDaftar?: string;
   createdAt?: string;
   foto?: string | null;
@@ -115,9 +117,13 @@ function dataKartu(a: AnggotaData) {
     nama: a.nama,
     nomorAnggota: nomorKartu(a),
     jenis: kategoriAnggota(a),
-    bergabungPada: a.tanggalBergabung || a.tanggalDaftar || a.createdAt,
+    bergabungPada:
+      a.tanggalBergabung || a.bergabungPada || a.tanggalDaftar || a.createdAt,
     aktif: a.aktif,
     foto: a.foto ?? null,
+    // Pil identitas pada kartu (NIS & instansi) memakai data anggota apa adanya.
+    nis: a.nis ?? null,
+    instansi: a.instansi ?? null,
   };
 }
 
@@ -1042,7 +1048,7 @@ export default function AnggotaPage() {
                 >
                   <div className="flex items-start gap-3">
                     <div
-                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-[13px] font-bold ${
+                      className={`grid h-11 w-11 shrink-0 place-items-center rounded-[12px] text-[13.5px] font-bold tracking-[0.01em] ${
                         a.aktif
                           ? `text-white ${warnaAvatar}`
                           : "bg-[var(--fill-strong)] text-[var(--muted)]"
@@ -1071,15 +1077,9 @@ export default function AnggotaPage() {
                           {a.aktif ? "Aktif" : "Nonaktif"}
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate font-mono text-[10.5px] text-[var(--text-muted)]">
+                      <p className="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">
                         {nomorKartu(a)}
                       </p>
-                      {(a.nis || a.kelas) && (
-                        <p className="truncate text-[10.5px] text-[var(--text-muted)]">
-                          {a.nis ? `NIS ${a.nis}` : "NIS belum ada"}
-                          {a.kelas ? ` · ${a.kelas}` : ""}
-                        </p>
-                      )}
                     </div>
 
                     <input
@@ -1088,51 +1088,49 @@ export default function AnggotaPage() {
                       onChange={() => togglePilihKartu(a.id)}
                       aria-label={`Pilih kartu ${a.nama}`}
                       title="Pilih untuk cetak massal"
-                      className="mt-0.5 h-[18px] w-[18px] shrink-0 cursor-pointer rounded-[5px] border-[var(--border)] accent-[var(--brand-solid)]"
+                      className="mt-0.5 h-[22px] w-[22px] shrink-0 cursor-pointer rounded-[7px] border-[var(--border)] accent-[var(--brand-solid)]"
                     />
                   </div>
 
-                  <div className="mt-3 flex-1 space-y-2 text-[11.5px] text-[var(--muted)]">
-                    <div className="flex min-w-0 items-start gap-2.5">
-                      <span className="mt-0.5 shrink-0 text-[var(--text-muted)]">
-                        {ikon("M4 4h16v16H4z M22 6l-10 7L2 6", 16)}
-                      </span>
-                      <span className="min-w-0 break-all">
-                        {nilai(a.email) || "Email belum tersedia"}
-                      </span>
-                    </div>
-
-                    <div className="flex items-start gap-2.5">
-                      <span className="mt-0.5 shrink-0 text-[var(--text-muted)]">
+                  {/* Identitas ringkas: NIS (tebal) lalu instansi (redup). */}
+                  <div className="mt-3.5 space-y-2 text-[12.5px]">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="shrink-0 text-[var(--text-muted)]">
                         {ikon(
-                          "M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.12.96.36 1.9.7 2.8a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.9.34 1.84.58 2.8.7a2 2 0 011.73 2.03z",
+                          "M2 5h20v14H2z M8 15a2.5 2.5 0 015 0 M10.5 8.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3 M15 11h4 M15 14h4",
                           16
                         )}
                       </span>
-                      <span>
-                        {nilai(a.telepon) || "Telepon belum tersedia"}
+                      <span className="min-w-0 truncate font-semibold text-[var(--foreground)]">
+                        {a.nis ? `NIS ${a.nis}` : "NIS belum ada"}
+                        {a.kelas ? (
+                          <span className="font-normal text-[var(--muted)]">
+                            {" · "}
+                            {a.kelas}
+                          </span>
+                        ) : null}
                       </span>
                     </div>
 
-                    <div className="flex min-w-0 items-start gap-2.5">
-                      <span className="mt-0.5 shrink-0 text-[var(--text-muted)]">
+                    <div className="flex min-w-0 items-center gap-2.5 text-[var(--muted)]">
+                      <span className="shrink-0 text-[var(--text-muted)]">
                         {ikon(
                           "M3 21h18 M5 21V7l8-4v18 M19 21V11l-6-4 M9 9v.01 M9 12v.01 M9 15v.01 M9 18v.01",
                           16
                         )}
                       </span>
-                      <span className="min-w-0 break-words">
+                      <span className="min-w-0 truncate">
                         {nilai(a.instansi) || "Instansi belum tersedia"}
                       </span>
                     </div>
                   </div>
 
-                  {/* Baris ringkas: kategori di kiri, jumlah pinjaman di kanan. */}
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-[var(--surface-soft)] px-2.5 py-2">
-                    <span className="rounded-full bg-[var(--surface)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--muted)]">
+                  {/* Trek ringkas: kategori di kiri (pil putih), pinjaman di kanan. */}
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-[var(--surface-soft)] p-1">
+                    <span className="rounded-full bg-[var(--surface)] px-3 py-1.5 text-[11px] font-semibold text-[var(--foreground)] shadow-[0_1px_2px_rgba(14,42,32,0.08)]">
                       {kategoriAnggota(a)}
                     </span>
-                    <span className="flex items-center gap-1.5 text-[10.5px] text-[var(--muted)]">
+                    <span className="flex items-center gap-1.5 pr-2.5 text-[11px] text-[var(--muted)]">
                       {ikon(
                         "M4 19.5A2.5 2.5 0 016.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z",
                         13
@@ -1150,7 +1148,7 @@ export default function AnggotaPage() {
                       type="button"
                       onClick={() => bukaKartu(a)}
                       disabled={!a.aktif}
-                      className={`inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-full border text-[12.5px] font-semibold transition ${
+                      className={`inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full border text-[12.5px] font-semibold transition ${
                         a.aktif
                           ? "border-[var(--kaca-garis)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-soft)]"
                           : "cursor-not-allowed border-transparent bg-[var(--fill)] text-[var(--muted)]"
@@ -1174,7 +1172,7 @@ export default function AnggotaPage() {
                       disabled={sedangMenghapus}
                       aria-label={`Hapus ${a.nama}`}
                       title="Hapus anggota"
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {ikon(
                         "M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14 M10 11v6 M14 11v6",

@@ -6,7 +6,8 @@ import { LambangQ } from "@/components/LambangQ";
 
 /**
  * Logo merek di halaman masuk.
- * - Panel hijau (`terang`): wordmark Qrion putih, tanpa ikon.
+ * - Panel hijau (`terang`): wordmark Qrion putih (dibalik lewat filter),
+ *   memakai berkas /images/qrion-wordmark.png yang sama dengan sidebar.
  * - Header form (latar terang): lambang Q diikuti nama sistem "PustakaKu".
  */
 export function LogoMerek({
@@ -24,11 +25,14 @@ export function LogoMerek({
   if (terang) {
     return (
       <Image
-        src="/images/qrion.png"
+        src="/images/qrion-wordmark.png"
         alt="Qrion"
-        width={281}
-        height={84}
+        width={1536}
+        height={449}
         priority={besar}
+        /* Berkas wordmark yang sama dengan sidebar (1536 px dengan margin),
+           jadi optimizer hanya mengecilkan ke ukuran tampil. */
+        quality={100}
         /* Di panel hijau wordmark dijadikan putih lewat filter agar kontras. */
         className={`h-auto shrink-0 object-contain brightness-0 invert ${
           besar ? "w-[180px]" : "w-[132px]"

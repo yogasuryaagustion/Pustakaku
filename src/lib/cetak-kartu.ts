@@ -23,6 +23,10 @@ export type DataKartuCetak = {
   bergabungPada?: string;
   aktif: boolean;
   foto?: string | null;
+  /** Identitas akademik: pil "NIS" di bawah nomor anggota. */
+  nis?: string | null;
+  /** Sekolah/instansi asal: pil "INSTANSI" di sebelahnya. */
+  instansi?: string | null;
 };
 
 const FORMAT_TANGGAL = new Intl.DateTimeFormat("id-ID", {
@@ -58,6 +62,20 @@ function warnaKartu(): { brand: [number, number, number]; muda: [number, number,
       number,
     ],
   };
+}
+
+/** Memotong teks agar muat satu baris pada lebar tertentu (dengan elipsis). */
+function potongTeks(
+  pdf: jsPDF,
+  teks: string,
+  lebarMaks: number,
+): string {
+  if (pdf.getTextWidth(teks) <= lebarMaks) return teks;
+  let hasil = teks;
+  while (hasil.length > 1 && pdf.getTextWidth(`${hasil}…`) > lebarMaks) {
+    hasil = hasil.slice(0, -1);
+  }
+  return `${hasil}…`;
 }
 
 /** Barcode Code 128 (PNG) nomor anggota — satu-satunya kode pada kartu. */
@@ -139,16 +157,40 @@ function gambarKartu(
   pdf.setFontSize(10);
   pdf.setTextColor(...brand);
   pdf.text(kartu.nomorAnggota, x + 30, y + 35);
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(7);
-  pdf.setTextColor(90, 105, 118);
-  // Jenis dan tanggal bergabung digabung satu baris agar ruang di bawahnya
-  // cukup untuk barcode 1D yang terbaca barcode gun.
-  pdf.text(
-    `${kartu.jenis} · Bergabung ${tanggal(kartu.bergabungPada)}`,
-    x + 30,
-    y + 39.5,
-  );
+
+  // Pil identitas (NIS, INSTANSI) mengikuti pratinjau di layar. Ruangnya dari
+  // kolom kanan sampai tepi dalam kartu; sisanya dipotong dengan elipsis.
+  // Tanpa NIS/instansi, barisnya diisi data keanggotaan yang selalu ada agar
+  // sama dengan pratinjau dan tidak menyisakan ruang kosong.
+  const pilIdentitas: { label: string; nilai: string }[] = [];
+  if (kartu.nis?.trim()) {
+    pilIdentitas.push({ label: "NIS", nilai: kartu.nis.trim() });
+  }
+  if (kartu.instansi?.trim()) {
+    pilIdentitas.push({ label: "INSTANSI", nilai: kartu.instansi.trim() });
+  }
+  const pil = pilIdentitas.length
+    ? pilIdentitas
+    : [
+        { label: "JENIS", nilai: kartu.jenis },
+        { label: "BERGABUNG", nilai: tanggal(kartu.bergabungPada) },
+      ];
+
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(5.6);
+  const tepiKanan = x + UKURAN_KARTU.lebar - 9;
+  let pilX = x + 30;
+  for (const { label, nilai } of pil) {
+    const sisa = tepiKanan - pilX;
+    if (sisa < 8) break;
+    const teks = potongTeks(pdf, `${label}  ${nilai}`, sisa - 2.6);
+    const lebar = Math.min(pdf.getTextWidth(teks) + 2.6, sisa);
+    pdf.setFillColor(...brandMuda);
+    pdf.roundedRect(pilX, y + 36.5, lebar, 4.4, 2.2, 2.2, "F");
+    pdf.setTextColor(...brand);
+    pdf.text(teks, pilX + 1.3, y + 39.6);
+    pilX += lebar + 1.6;
+  }
   // Barcode selebar kolom kanan (±46 mm) menjaga lebar modul ±0,35 mm pada
   // kartu ukuran asli, jadi lebih mudah dibaca barcode gun.
   pdf.addImage(barcode, "PNG", x + 30, y + 41.5, 46, 8.01, undefined, "FAST");

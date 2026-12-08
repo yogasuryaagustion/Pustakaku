@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
+    // Kualitas 100 dipakai logo merek (lihat LogoBerganti/LambangQ/LogoMerek)
+    // supaya tepinya tetap bersih setelah optimizer mengecilkan master 4K.
+    qualities: [75, 100],
     // Sampul buku berasal dari Open Library dan arsip Internet Archive. Host
     // itu harus terdaftar agar next/image boleh mengoptimasi (resize + format
     // modern) sampulnya; tanpa ini optimizer menolak URL luar tersebut.

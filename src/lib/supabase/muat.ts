@@ -104,9 +104,13 @@ export async function muatBuku(supabase: SupabaseClient): Promise<DataBuku> {
 export async function muatAnggota(
   supabase: SupabaseClient,
 ): Promise<Anggota[]> {
+  // sekolah(nama) di-embed lewat anggota.sekolah_id supaya baris "Instansi"
+  // di UI punya isi tanpa menambah kolom baru di tabel anggota. Kebijakan RLS
+  // tabel sekolah membuka SELECT untuk semua, jadi embed ini aman untuk
+  // admin maupun anggota biasa.
   const { data, error } = await supabase
     .from("anggota")
-    .select("*")
+    .select("*,sekolah(nama)")
     .order("created_at", { ascending: false })
     .order("bergabung_pada", { ascending: true })
     .order("nomor_anggota", { ascending: true });

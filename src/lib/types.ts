@@ -42,6 +42,10 @@ export interface Anggota {
   nis?: string;
   /** Kelas/rombel siswa, mis. "XI IPA 2". */
   kelas?: string;
+  /** Nama sekolah/instansi asal anggota, dibaca dari relasi
+   *  `anggota.sekolah_id → sekolah.nama` (bukan kolom sendiri di tabel
+   *  anggota). Kosong bila anggota belum tertaut ke sekolah. */
+  instansi?: string;
   /** Status siswa menurut akademik; `aktif` bukan penentu izin meminjam. */
   statusSiswa?: StatusSiswa;
   /** Asal identitas; bawaan "manual" bila belum pernah disinkronkan. */

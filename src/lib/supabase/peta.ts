@@ -85,6 +85,9 @@ export interface BarisAnggota {
   status_siswa?: string | null;
   sumber_data?: string | null;
   disinkron_pada?: string | null;
+  /** Relasi embed PostgREST `sekolah(nama)` lewat `anggota.sekolah_id`.
+   *  Tidak wajib ada: query yang tidak meng-embed akan mendapat undefined. */
+  sekolah?: { nama: string | null } | null;
 }
 
 export interface BarisPeminjaman {
@@ -275,6 +278,10 @@ export function keAnggota(r: BarisAnggota): Anggota {
     uidKartu: r.uid_kartu ?? null,
     nis: r.nis ?? "",
     kelas: r.kelas ?? "",
+    // Instansi tidak punya kolom sendiri: namanya diambil dari tabel sekolah
+    // lewat sekolah_id. Anggota tanpa relasi sekolah bernilai string kosong,
+    // sehingga UI menampilkan teks bawaannya ("Instansi belum tersedia").
+    instansi: r.sekolah?.nama?.trim() ?? "",
     statusSiswa: (r.status_siswa ?? "aktif") as Anggota["statusSiswa"],
     sumberData: (r.sumber_data ?? "manual") as Anggota["sumberData"],
     disinkronPada: r.disinkron_pada ?? null,
