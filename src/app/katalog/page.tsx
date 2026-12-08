@@ -189,7 +189,9 @@ function angka(nilai: number) {
 // Ukuran halaman katalog dihitung dari kisi yang sedang tampil: jumlah kolom ×
 // jumlah baris yang muat di jendela. Setiap halaman jadi berisi baris penuh,
 // berapa pun lebar perangkat, sebelum pindah ke halaman berikutnya.
-const BARIS_KARTU_MIN = 2;
+// Minimal 4 baris: di ponsel kartu katalog tinggi (±330 px) sehingga hitungan
+// "muat di layar" hanya 2 baris — terlalu sedikit untuk 22 judul.
+const BARIS_KARTU_MIN = 4;
 const BARIS_KARTU_MAKS = 5;
 // Perkiraan ruang untuk kepala halaman, paginasi, dan napas di bawah kisi.
 const RUANG_LAYAR_KARTU = 150;
