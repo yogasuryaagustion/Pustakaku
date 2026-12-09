@@ -54,7 +54,7 @@ Aturan yang tidak boleh dilanggar:
      **Authentication → Users → Add user** dengan **Auto Confirm User** dicentang,
      sehingga akun baru langsung bisa masuk tanpa tautan email.
 
-## 4. Menjalankan migrasi (37 berkas, urut)
+## 4. Menjalankan migrasi (42 berkas, urut)
 
 Migrasi ada di `supabase/migrations/` dan **harus dijalankan berurutan menurut
 nama berkas** (tanggal di depan nama). Semua migrasi bersifat menambah, tidak
@@ -62,7 +62,7 @@ menghapus data lama — tetapi tetap **backup dulu** (bagian 7).
 
 **Cara A — SQL Editor (paling mudah, tanpa CLI).**
 Buka Supabase → SQL Editor → tempel isi berkas → Run, satu berkas per satu kali,
-urut dari `202610260001_skema.sql` sampai `202611170001_kartu_rfid.sql`.
+urut dari `202610260001_skema.sql` sampai `202611290002_referensi_denda.sql`.
 
 Urutan lengkapnya:
 
@@ -104,6 +104,11 @@ Urutan lengkapnya:
 202611130001_anggota_oncard.sql
 202611160001_oncard_buat_anggota.sql
 202611170001_kartu_rfid.sql
+202611280001_anggota_akademik.sql
+202611280002_kunjungan_nis.sql
+202611280003_status_peminjaman.sql
+202611290001_kas_denda.sql
+202611290002_referensi_denda.sql
 ```
 
 **Cara B — Supabase CLI.** Repo ini belum punya `supabase/config.toml`, jadi
@@ -113,6 +118,25 @@ lakukan `supabase init` sekali, lalu:
 supabase link --project-ref <project-ref>
 supabase db push
 ```
+
+**Cara C — Postgres lokal lewat Docker (untuk latihan).**
+`docker-compose.yml` menyalakan PostgreSQL 17 di `127.0.0.1:5433` beserta skrip
+init yang meniru objek Supabase (`auth.uid()`, `auth.users`, role
+`anon`/`authenticated`/`service_role`) agar ke-42 migrasi bisa dijalankan. Satu
+perintah menyalakan container, menunggu healthcheck, lalu menjalankan semua
+migrasi berurutan dan berhenti pada galat pertama:
+
+```bash
+npm run db:lokal:migrasi              # nyalakan container, tunggu sehat, migrasi
+npm run db:lokal:migrasi -- --bersih  # hapus volume dulu, mulai dari nol
+docker compose down                   # matikan bila sudah selesai
+```
+
+Jalur ini **bukan pengganti Supabase**: aplikasi berbicara lewat HTTP
+(PostgREST/GoTrue), jadi `NEXT_PUBLIC_SUPABASE_URL` tetap harus menunjuk proyek
+Supabase, dan RLS tidak ditegakkan seperti di produksi. Gunanya memeriksa SQL
+migrasi, mencoba `pg_dump`/`pg_restore`, dan latihan pemulihan sebelum menyentuh
+staging.
 
 ### Verifikasi setelah migrasi
 
@@ -213,11 +237,11 @@ menyentuh data sekolah.
 | Akun anggota uji | `anggota.uji@staging.perpus.id` — sudah terkonfirmasi, kartu `AGT-0002` |
 
 Sudah dikerjakan saat penyiapan: 26 migrasi pertama diterapkan berurutan tanpa
-galat. Folder `supabase/migrations/` kini berisi **37** berkas (berakhir di
-`202611170001_kartu_rfid.sql`), jadi 11 migrasi sesudah
-`202611090005_kondisi_kembali_lengkap.sql` — mulai
-`202611100001_lama_pinjam_pilihan.sql` sampai `202611170001_kartu_rfid.sql` —
-perlu dijalankan di staging bila belum. Skema lengkap dari 37 migrasi itu berisi
+galat. Folder `supabase/migrations/` kini berisi **42** berkas (berakhir di
+`202611290002_referensi_denda.sql`), jadi 16 migrasi sesudah
+`202611100001_lama_pinjam_pilihan.sql` — mulai
+`202611100002_denda_tertunggak.sql` sampai `202611290002_referensi_denda.sql`
+— perlu dijalankan di staging bila belum. Skema lengkap dari 42 migrasi itu berisi
 **14 tabel publik** dengan RLS aktif (**43 kebijakan**), view inventaris, dan
 baris `pengaturan_sistem` bawaan; akun Super Admin terkonfirmasi bisa login, dan
 data tiruan awal terisi — 3 buku, 9 salinan, 5 anggota (4 tiruan + 1 kartu
@@ -294,7 +318,7 @@ lulus, ulangi bagian 4–6 pada proyek produksi (bagian 9).
 
 **Banyak sekolah:** karena satu instalasi hanya untuk satu perpustakaan, buat
 satu proyek Supabase + satu deployment per sekolah. Checklist per sekolah:
-variabel lingkungan sendiri, 37 migrasi, akun Super Admin, nama perpustakaan,
+variabel lingkungan sendiri, 42 migrasi, akun Super Admin, nama perpustakaan,
 domain, backup. Jangan pernah menaruh dua sekolah dalam satu database — RLS
 memeriksa peran, bukan institusi, sehingga petugas sekolah A akan melihat data
 sekolah B.

@@ -1,0 +1,97 @@
+
+> 2e7ed29a9662d3d1ef84934ef0e4a7b75c9d3e43ce4181c715b08c924760a9ca@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.4.6 (webpack)
+- Environments: .env.local
+✓ Running next.config.ts took 49ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 7.8s
+  Running TypeScript ...
+  Finished TypeScript in 4.1s ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/32) ...
+  Generating static pages using 11 workers (8/32) 
+  Generating static pages using 11 workers (16/32) 
+  Generating static pages using 11 workers (24/32) 
+✓ Generating static pages using 11 workers (32/32) in 2.1s
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ƒ /_not-found
+├ ƒ /admin/akses
+├ ƒ /admin/akun
+├ ƒ /admin/integrasi
+├ ƒ /admin/migrasi
+├ ƒ /admin/pengaturan
+├ ƒ /anggota
+├ ƒ /api/akun
+├ ƒ /api/akun/[id]
+├ ƒ /api/anggota
+├ ƒ /api/anggota/[id]
+├ ƒ /api/auth/daftar
+├ ƒ /api/auth/idp/callback
+├ ƒ /api/auth/idp/mulai
+├ ƒ /api/auth/keluar
+├ ƒ /api/auth/masuk
+├ ƒ /api/auth/sesi
+├ ƒ /api/bootstrap
+├ ƒ /api/buku
+├ ƒ /api/buku/[id]
+├ ƒ /api/buku/[id]/arsip
+├ ƒ /api/buku/[id]/pulihkan
+├ ƒ /api/buku/arsip
+├ ƒ /api/buku/search
+├ ƒ /api/eksemplar
+├ ƒ /api/eksemplar/[id]
+├ ƒ /api/eksemplar/[id]/pemeriksaan
+├ ƒ /api/eksemplar/cari
+├ ƒ /api/eksemplar/impor
+├ ƒ /api/eksemplar/label
+├ ƒ /api/eksemplar/rekonsiliasi
+├ ƒ /api/integrasi/akademik/sinkron
+├ ƒ /api/integrasi/oncard/sync
+├ ƒ /api/jejak
+├ ƒ /api/kebijakan
+├ ƒ /api/kunjungan
+├ ƒ /api/migrasi
+├ ƒ /api/opname
+├ ƒ /api/opname/[id]
+├ ƒ /api/pembayaran-denda/[id]/batal
+├ ƒ /api/peminjaman
+├ ƒ /api/peminjaman/[id]/ajukan-kembali
+├ ƒ /api/peminjaman/[id]/bayar-denda
+├ ƒ /api/peminjaman/[id]/kembali
+├ ƒ /api/peminjaman/[id]/konfirmasi
+├ ƒ /api/peminjaman/[id]/lunasi-denda
+├ ƒ /api/peminjaman/[id]/perpanjang
+├ ƒ /api/peminjaman/[id]/tolak-kembali
+├ ƒ /api/peminjaman/[id]/tolak-pinjam
+├ ƒ /api/peminjaman/[id]/verifikasi-kembali
+├ ƒ /api/pengaturan
+├ ƒ /api/pengembalian
+├ ƒ /api/profil
+├ ƒ /api/profil/sandi
+├ ƒ /api/siswa
+├ ƒ /dashboard
+├ ƒ /inventaris
+├ ƒ /inventaris/eksemplar
+├ ƒ /inventaris/label
+├ ƒ /inventaris/opname
+├ ƒ /inventaris/rekonsiliasi
+├ ƒ /inventaris/riwayat
+├ ƒ /katalog
+├ ƒ /katalog/[id]
+├ ƒ /kunjungan
+├ ƒ /kunjungan/checkin
+├ ƒ /laporan
+├ ƒ /login
+├ ƒ /panel/panduan
+├ ƒ /panel/profil
+└ ƒ /sirkulasi
+
+
+ƒ  (Dynamic)  server-rendered on demand
+
