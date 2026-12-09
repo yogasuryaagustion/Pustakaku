@@ -47,6 +47,8 @@ export default function TombolSso({ ssoAktif }: { ssoAktif: boolean }) {
   // AppShell memakai ?dari=, sedangkan detail katalog memakai ?redirect=.
   const next =
     tujuanAman(params.get("dari")) || tujuanAman(params.get("redirect"));
+  // Callback SSO yang gagal mengalihkan ke sini dengan ?galat=<pesan>.
+  const galat = (params.get("galat") ?? "").trim().slice(0, 400);
   const href =
     "/api/auth/idp/mulai" + (next ? `?next=${encodeURIComponent(next)}` : "");
 
@@ -149,6 +151,22 @@ export default function TombolSso({ ssoAktif }: { ssoAktif: boolean }) {
               halaman ini.
             </p>
 
+            {galat && (
+              <div
+                className="mt-5 flex items-start gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--nada-rose-bg)] px-3.5 py-3 text-sm font-medium text-[var(--nada-rose-ink)]"
+                role="alert"
+                data-uji="galat-sso"
+              >
+                <span className="mt-0.5 shrink-0">
+                  <Ikon
+                    path="M12 8v4m0 4h.01M22 12a10 10 0 11-20 0 10 10 0 0120 0z"
+                    size={17}
+                  />
+                </span>
+                <span>{galat}</span>
+              </div>
+            )}
+
             {ssoAktif ? (
               <a
                 href={href}
@@ -156,7 +174,7 @@ export default function TombolSso({ ssoAktif }: { ssoAktif: boolean }) {
                 data-uji="masuk-qms"
               >
                 <Ikon path={IKON.masuk} size={17} />
-                Masuk lewat QMS
+                {galat ? "Coba lagi" : "Masuk lewat QMS"}
               </a>
             ) : (
               <>

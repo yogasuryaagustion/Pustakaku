@@ -80,12 +80,35 @@ function petakanPeran(
   return { peran: null, klaimPeran, dasar: "tidak ada" };
 }
 
+/** Apakah permintaan ini navigasi browser (bukan panggilan API)? */
+function dariBrowser(request: Request): boolean {
+  return (request.headers.get("accept") ?? "").includes("text/html");
+}
+
+/**
+ * Gagal: browser diarahkan kembali ke /login dengan pesan rapi di ?galat=…,
+ * bukan JSON mentah. Klien non-browser tetap menerima JSON seperti sebelumnya.
+ * Pesan dipotong 400 karakter agar URL tetap wajar.
+ */
+async function balikKeLogin(request: Request, hasil: Response): Promise<Response> {
+  let pesan = "Login lewat QMS gagal. Coba lagi.";
+  try {
+    const data = (await hasil.clone().json()) as { pesan?: unknown };
+    if (typeof data?.pesan === "string" && data.pesan.trim()) pesan = data.pesan.trim();
+  } catch {
+    // Badan bukan JSON: pakai pesan umum di atas.
+  }
+  const balik = new URL("/login", new URL(request.url).origin);
+  balik.searchParams.set("galat", pesan.slice(0, 400));
+  return Response.redirect(balik.toString(), 303);
+}
+
 export async function GET(request: Request) {
   if (!idpAktif()) {
     return Response.json({ pesan: "Login eksternal tidak diaktifkan." }, { status: 404 });
   }
 
-  return jalankan(async () => {
+  const hasil = await jalankan(async () => {
     const url = new URL(request.url);
     const k = konfigIdp();
     const simpan = await cookies();
@@ -309,4 +332,12 @@ export async function GET(request: Request) {
       302
     );
   });
+
+  // Sukses (302 ke halaman tujuan) diteruskan apa adanya. Hanya kegagalan pada
+  // navigasi browser yang dialihkan ke halaman /login — sebelumnya pengguna
+  // melihat JSON galat mentah di tab browser. Catatan: `Response.ok` hanya
+  // benar untuk 200–299, sedangkan sukses di sini berupa 302, jadi dipakai
+  // pemeriksaan status < 400.
+  if (hasil.status < 400 || !dariBrowser(request)) return hasil;
+  return balikKeLogin(request, hasil);
 }
