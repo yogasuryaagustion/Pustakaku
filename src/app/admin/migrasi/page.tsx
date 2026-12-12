@@ -4,8 +4,12 @@ import { useMemo, useState } from "react";
 import { ConfirmDialog, EmptyState, StatCard } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { apiFetch } from "@/lib/api";
-import { KEY_TEMA } from "@/lib/theme";
 import { KATEGORI_LIST, type Buku } from "@/lib/types";
+
+// Kunci tema dari sistem tema lama. Sistemnya sudah dihapus, tetapi data di
+// browser pengguna mungkin masih menyimpannya — pemindai tetap melewati key
+// ini agar tema tidak ikut masuk ke database sebagai data perpustakaan.
+const KEY_TEMA_LAMA = "siperpu-tema";
 
 // === Migrasi data lama (localStorage → Supabase) =============================
 // Halaman ini adalah satu-satunya pemakai endpoint POST /api/migrasi.
@@ -219,7 +223,7 @@ function bacaSumber(): SumberKunci[] {
   const daftar: SumberKunci[] = [];
   for (let i = 0; i < window.localStorage.length; i++) {
     const key = window.localStorage.key(i);
-    if (!key || key === KEY_TEMA) continue; // tema dikelola terpisah, bukan data
+    if (!key || key === KEY_TEMA_LAMA) continue; // tema bukan data perpustakaan
     const mentah = window.localStorage.getItem(key);
     if (mentah === null) continue;
 
@@ -380,7 +384,7 @@ export default function MigrasiDataPage() {
 
   if (sumber.length === 0) {
     return (
-      <div className="space-y-4">
+      <div className="min-h-full space-y-5 pb-8">
         <KepalaMigrasi jumlahKunci={0} />
         <EmptyState
           pesan="Tidak ada data lama di browser ini"
@@ -388,7 +392,7 @@ export default function MigrasiDataPage() {
         />
         <div className="card flex items-center justify-between gap-3 p-4">
           <span className="text-xs text-[var(--muted)]">
-            Tema tampilan (key <span className="font-mono">{KEY_TEMA}</span>) sengaja tidak
+            Tema tampilan (key <span className="font-mono">{KEY_TEMA_LAMA}</span>) sengaja tidak
             ikut dimigrasikan — dikelola terpisah di /admin/pengaturan.
           </span>
           <button className="btn btn-ghost" onClick={pindai}>
@@ -400,7 +404,7 @@ export default function MigrasiDataPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-h-full space-y-5 pb-8">
       <KepalaMigrasi jumlahKunci={sumber.length} />
 
       {/* Ringkasan data terdeteksi */}
@@ -524,7 +528,7 @@ export default function MigrasiDataPage() {
           onChange={(e) => setSandiSementara(e.target.value)}
         />
         {perluSandi && (
-          <p className="mt-2 text-xs font-semibold text-amber-600">
+          <p className="mt-2 text-xs font-semibold text-[var(--nada-amber-ink)]">
             {kandidatAkun} akun lama terdeteksi — tanpa sandi sementara mereka hanya
             dicatat sebagai “perlu sandi baru”, tidak dibuat.
           </p>
@@ -595,7 +599,7 @@ export default function MigrasiDataPage() {
                     <td className="text-right">{g.berhasil}</td>
                     <td className="text-right">{g.dilewati}</td>
                     <td
-                      className={`text-right ${g.gagal > 0 ? "font-semibold text-rose-600" : ""}`}
+                      className={`text-right ${g.gagal > 0 ? "font-semibold text-[var(--nada-rose-ink)]" : ""}`}
                     >
                       {g.gagal}
                     </td>
@@ -618,7 +622,7 @@ export default function MigrasiDataPage() {
           </div>
 
           {hasil.pengguna.perluSandiBaru.length > 0 && (
-            <div className="border-t [var(--border)] bg-amber-50 px-5 py-3 text-xs text-amber-800">
+            <div className="border-t [var(--border)] bg-[var(--nada-amber-bg)] px-5 py-3 text-xs text-[var(--nada-amber-ink)]">
               <span className="font-semibold">
                 {hasil.pengguna.perluSandiBaru.length} akun belum dibuat
               </span>{" "}
@@ -640,7 +644,7 @@ export default function MigrasiDataPage() {
               <div className="text-xs font-semibold text-[var(--muted)]">
                 Catatan galat (maksimal 20 per jenis)
               </div>
-              <ul className="mt-1 space-y-0.5 text-xs text-slate-600">
+              <ul className="mt-1 space-y-0.5 text-xs text-[var(--muted)]">
                 {[
                   ...hasil.buku.catatan,
                   ...hasil.anggota.catatan,
@@ -669,9 +673,13 @@ export default function MigrasiDataPage() {
 
 function KepalaMigrasi({ jumlahKunci }: { jumlahKunci: number }) {
   return (
-    <div className="card p-6">
-      <h1 className="text-2xl font-bold tracking-tight">Migrasi Data</h1>
-      <p className="mt-1 max-w-3xl text-sm text-[var(--muted)]">
+    <div>
+      {/* Kepala halaman — bentuk yang sama dengan halaman Super Admin lain. */}
+      <span className="inline-flex rounded-[6px] bg-[var(--nada-teal-bg)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--brand-ink)]">
+        Sistem
+      </span>
+      <h1 className="pk-h1 mt-3">Migrasi Data</h1>
+      <p className="pk-lead">
         Memindahkan data lama dari localStorage browser ini ke Supabase lewat{" "}
         <span className="font-mono">POST /api/migrasi</span>. Aman dijalankan berulang:
         server memvalidasi ulang seluruh baris dan melewati data yang sudah ada.
@@ -680,13 +688,13 @@ function KepalaMigrasi({ jumlahKunci }: { jumlahKunci: number }) {
         <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-1 font-semibold text-[var(--brand-ink)]">
           Halaman khusus Super Admin (gerbang peran)
         </span>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-600">
+        <span className="rounded-full bg-[var(--fill)] px-2.5 py-1 font-semibold text-[var(--muted)]">
           Pratinjau dulu, impor belakangan
         </span>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-600">
+        <span className="rounded-full bg-[var(--fill)] px-2.5 py-1 font-semibold text-[var(--muted)]">
           Kata sandi lama tidak dipindahkan
         </span>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-600">
+        <span className="rounded-full bg-[var(--fill)] px-2.5 py-1 font-semibold text-[var(--muted)]">
           {jumlahKunci} key localStorage terdeteksi
         </span>
       </div>

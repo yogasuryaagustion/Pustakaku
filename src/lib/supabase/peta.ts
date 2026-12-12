@@ -29,8 +29,11 @@ export interface BarisBuku {
   rak: string;
   stok: number;
   deskripsi: string;
+  harga: number;
   gambar: string | null;
   ditambahkan_pada: string;
+  /** Kolom migrasi 202611120001 — buku beriwayat diarsipkan, bukan dihapus. */
+  dihapus_pada?: string | null;
 }
 
 export interface BarisEksemplar {
@@ -73,6 +76,18 @@ export interface BarisAnggota {
   bergabung_pada: string;
   aktif: boolean;
   foto: string | null;
+  /** Kolom migrasi 202611170001 — UID kartu RFID (opsional). */
+  uid_kartu?: string | null;
+  /** Kolom migrasi 202611280001 — identitas akademik (opsional agar aman
+   *  bila migrasi belum dijalankan; pemetaan memakai nilai bawaan). */
+  nis?: string | null;
+  kelas?: string | null;
+  status_siswa?: string | null;
+  sumber_data?: string | null;
+  disinkron_pada?: string | null;
+  /** Relasi embed PostgREST `sekolah(nama)` lewat `anggota.sekolah_id`.
+   *  Tidak wajib ada: query yang tidak meng-embed akan mendapat undefined. */
+  sekolah?: { nama: string | null } | null;
 }
 
 export interface BarisPeminjaman {
@@ -102,6 +117,33 @@ export interface BarisPembayaranDenda {
   nominal: number;
   catatan: string | null;
   dibuat_pada: string;
+  /** Kolom migrasi 202611290001 — opsional sebelum migrasi dijalankan. */
+  metode?: string | null;
+  nomor_kwitansi?: string | null;
+  nomor_referensi?: string | null;
+  petugas_nama?: string | null;
+  diterima_oleh?: string | null;
+  dibatalkan_pada?: string | null;
+  alasan_batal?: string | null;
+}
+
+/** Satu baris pembayaran_denda → tipe domain. */
+export function kePembayaranDenda(b: BarisPembayaranDenda) {
+  return {
+    id: b.id,
+    nominal: b.nominal,
+    catatan: b.catatan ?? "",
+    dibuatPada: b.dibuat_pada,
+    metode: (["tunai", "transfer", "qris"].includes(b.metode ?? "")
+      ? b.metode
+      : "tunai") as "tunai" | "transfer" | "qris",
+    nomorKwitansi: b.nomor_kwitansi ?? null,
+    nomorReferensi: b.nomor_referensi ?? null,
+    petugasNama: b.petugas_nama ?? null,
+    diterimaOleh: b.diterima_oleh ?? null,
+    dibatalkanPada: b.dibatalkan_pada ?? null,
+    alasanBatal: b.alasan_batal ?? null,
+  };
 }
 
 export interface BarisAjuanKembali {
@@ -167,6 +209,7 @@ export function keBuku(r: BarisBuku): Buku {
     rak: r.rak,
     stok: r.stok,
     deskripsi: r.deskripsi,
+    harga: Number(r.harga) || 0,
     gambar: r.gambar,
     ditambahkanPada: r.ditambahkan_pada,
   };
@@ -183,6 +226,7 @@ export function dariBuku(b: Partial<Buku>): Record<string, unknown> {
   if (b.rak !== undefined) p.rak = b.rak;
   if (b.stok !== undefined) p.stok = b.stok;
   if (b.deskripsi !== undefined) p.deskripsi = b.deskripsi;
+  if (b.harga !== undefined) p.harga = b.harga;
   if (b.gambar !== undefined) p.gambar = b.gambar;
   if (b.ditambahkanPada !== undefined) p.ditambahkan_pada = b.ditambahkanPada;
   return p;
@@ -231,6 +275,16 @@ export function keAnggota(r: BarisAnggota): Anggota {
     bergabungPada: r.bergabung_pada,
     aktif: r.aktif,
     foto: r.foto,
+    uidKartu: r.uid_kartu ?? null,
+    nis: r.nis ?? "",
+    kelas: r.kelas ?? "",
+    // Instansi tidak punya kolom sendiri: namanya diambil dari tabel sekolah
+    // lewat sekolah_id. Anggota tanpa relasi sekolah bernilai string kosong,
+    // sehingga UI menampilkan teks bawaannya ("Instansi belum tersedia").
+    instansi: r.sekolah?.nama?.trim() ?? "",
+    statusSiswa: (r.status_siswa ?? "aktif") as Anggota["statusSiswa"],
+    sumberData: (r.sumber_data ?? "manual") as Anggota["sumberData"],
+    disinkronPada: r.disinkron_pada ?? null,
   };
 }
 
@@ -244,6 +298,7 @@ export function dariAnggota(a: Partial<Anggota>): Record<string, unknown> {
   if (a.jenis !== undefined) p.jenis = a.jenis;
   if (a.aktif !== undefined) p.aktif = a.aktif;
   if (a.foto !== undefined) p.foto = a.foto;
+  if (a.uidKartu !== undefined) p.uid_kartu = a.uidKartu;
   return p;
 }
 
@@ -262,12 +317,7 @@ export function kePeminjaman(r: BarisPeminjaman): Peminjaman {
     dendaDibayar: r.denda_dibayar ?? 0,
     dendaDibayarPada: r.denda_dibayar_pada ?? null,
     pembayaranDenda: (r.pembayaran_denda ?? [])
-      .map((b) => ({
-        id: b.id,
-        nominal: b.nominal,
-        catatan: b.catatan ?? "",
-        dibuatPada: b.dibuat_pada,
-      }))
+      .map(kePembayaranDenda)
       .sort((a, b) => (a.dibuatPada < b.dibuatPada ? 1 : -1)),
     catatan: r.catatan,
     eksemplarId: r.eksemplar_id ?? null,

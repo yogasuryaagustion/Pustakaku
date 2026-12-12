@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import {
   BookOpen,
@@ -19,7 +20,6 @@ import {
   Printer,
   Users,
   QrCode,
-  LockKeyhole,
 } from "lucide-react";
 
 type HasilCheckIn = {
@@ -27,6 +27,10 @@ type HasilCheckIn = {
     status?: "baru" | "sudah-tercatat";
     nama?: string;
     nomorAnggota?: string;
+    /** Dikenali lewat nomor kartu, UID RFID, atau NIS. */
+    dicocokkan?: "nomor" | "kartu" | "nis" | null;
+    nis?: string | null;
+    kelas?: string | null;
     tanggal?: string;
     waktuMasuk?: string;
   };
@@ -63,6 +67,10 @@ function waktuWIB(iso?: string): string {
 }
 
 export default function CheckInKunjunganPage() {
+  // Navigasi lewat router agar kios tetap berada di aplikasi Next (bukan reload
+  // penuh), sesuai aturan no-location-assign-relative-destination.
+  const router = useRouter();
+
   // Nilai awal harus konsisten antara server dan browser.
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
@@ -73,6 +81,9 @@ export default function CheckInKunjunganPage() {
   const [galat, setGalat] = useState("");
   const [hasil, setHasil] = useState<HasilCheckIn | null>(null);
   const [countdown, setCountdown] = useState(8);
+  const [mode, setMode] = useState<"manual" | "scan">("manual");
+  const [kodeScan, setKodeScan] = useState("");
+  const [kameraBuka, setKameraBuka] = useState(false);
 
   const sudahTercatat = hasil?.kunjungan?.status === "sudah-tercatat";
 
@@ -169,12 +180,12 @@ export default function CheckInKunjunganPage() {
     }
   }
 
-  async function lakukanCheckIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const nomor = nomorAnggota.trim().toUpperCase();
+  async function prosesCheckIn(nomorInput?: string) {
+    const nomor = (nomorInput ?? nomorAnggota).trim().toUpperCase();
 
     if (!nomor || sedangProses) return;
+
+    setNomorAnggota(nomor);
 
     setSedangProses(true);
     setGalat("");
@@ -202,6 +213,11 @@ export default function CheckInKunjunganPage() {
     } finally {
       setSedangProses(false);
     }
+  }
+
+  async function lakukanCheckIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await prosesCheckIn();
   }
 
   function resetKiosk() {
@@ -232,50 +248,50 @@ export default function CheckInKunjunganPage() {
     : "--:--:--";
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-gradient-to-br from-[#f2faf7] via-[#eaf4f1] to-[#e1eee9] font-sans text-slate-800">
+    <div className="app-kaca relative flex min-h-screen flex-col overflow-x-hidden bg-[var(--background)] font-sans text-[var(--foreground)]">
       {/* HEADER */}
       <header className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-3 pt-5 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/70 bg-white/80 px-5 py-3.5 shadow-sm backdrop-blur-md">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[var(--glass-border)] bg-[var(--glass-surface)] px-5 py-3.5 shadow-sm backdrop-blur-md">
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => window.location.assign("/")}
+              onClick={() => router.push("/")}
               title="Kembali ke Beranda"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#005f56] text-white shadow-md transition hover:scale-105"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-solid)] text-white shadow-md transition hover:scale-105"
             >
               <BookOpen className="h-5 w-5" />
             </button>
 
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-black tracking-tight text-slate-900">
+                <h1 className="text-base font-black tracking-tight text-[var(--foreground)]">
                   PustakaKu
                 </h1>
 
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--nada-green-bg)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--nada-green-ink)]">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
                   KIOSK AKTIF
                 </span>
               </div>
 
-              <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+              <p className="mt-0.5 text-[11px] font-medium text-[var(--muted)]">
                 Kios Presensi Mandiri Pengunjung Perpustakaan
               </p>
             </div>
           </div>
 
-          <div className="hidden items-center gap-3 rounded-2xl border border-slate-200/60 bg-slate-100/80 px-4 py-1.5 font-mono text-xs md:flex">
-            <Calendar className="h-3.5 w-3.5 text-slate-500" />
+          <div className="hidden items-center gap-3 rounded-2xl border border-[var(--border)] bg-slate-100/80 px-4 py-1.5 font-mono text-xs md:flex">
+            <Calendar className="h-3.5 w-3.5 text-[var(--muted)]" />
 
-            <span className="font-semibold text-slate-700">
+            <span className="font-semibold text-[var(--foreground)]">
               {tanggalSekarang}
             </span>
 
             <span className="text-slate-300">|</span>
 
-            <Clock className="h-3.5 w-3.5 text-[#005f56]" />
+            <Clock className="h-3.5 w-3.5 text-[var(--brand-solid)]" />
 
-            <span className="text-sm font-bold text-slate-900">
+            <span className="text-sm font-bold text-[var(--foreground)]">
               {jamSekarang}
             </span>
           </div>
@@ -287,8 +303,8 @@ export default function CheckInKunjunganPage() {
               title={soundEnabled ? "Matikan suara" : "Aktifkan suara"}
               className={`rounded-xl p-2 transition ${
                 soundEnabled
-                  ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                  : "bg-slate-100 text-slate-400 hover:bg-slate-200"
+                  ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)] hover:bg-emerald-100"
+                  : "bg-[var(--fill)] text-[var(--muted)] hover:bg-slate-200"
               }`}
             >
               {soundEnabled ? (
@@ -302,7 +318,7 @@ export default function CheckInKunjunganPage() {
               type="button"
               onClick={toggleFullscreen}
               title="Layar penuh"
-              className="rounded-xl bg-slate-100 p-2 text-slate-600 transition hover:bg-slate-200"
+              className="rounded-xl bg-[var(--fill)] p-2 text-[var(--muted)] transition hover:bg-slate-200"
             >
               {isFullscreen ? (
                 <Minimize2 className="h-4 w-4" />
@@ -313,8 +329,8 @@ export default function CheckInKunjunganPage() {
 
             <button
               type="button"
-              onClick={() => window.location.assign("/")}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200"
+              onClick={() => router.push("/")}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--fill)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] transition hover:bg-slate-200"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Keluar
@@ -329,60 +345,76 @@ export default function CheckInKunjunganPage() {
           <div className="animate-in space-y-6 fade-in zoom-in-95 duration-300">
             {/* BRANDING */}
             <div className="space-y-2 text-center">
-              <div className="mb-1 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#005f56] text-white shadow-xl shadow-[#005f56]/20 ring-4 ring-[#005f56]/10">
+              <div className="mb-1 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--brand-solid)] text-white shadow-xl shadow-[var(--brand-solid)]/20 ring-4 ring-[var(--brand-solid)]/10">
                 <BookOpen className="h-7 w-7" />
               </div>
 
-              <p className="text-xs font-black uppercase tracking-[0.25em] text-[#005f56]">
+              <p className="text-xs font-black uppercase tracking-[0.25em] text-[var(--brand-solid)]">
                 PUSTAKAKU
               </p>
 
-              <h2 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
+              <h2 className="text-2xl font-black tracking-tight text-[var(--foreground)] sm:text-3xl lg:text-4xl">
                 Check-in Pengunjung
               </h2>
 
-              <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
-                Selamat datang di perpustakaan. Masukkan nomor anggota untuk
-                mencatat kunjungan Anda.
+              <p className="mx-auto max-w-md text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
+                Selamat datang di perpustakaan. Masukkan nomor anggota atau NIS
+                untuk mencatat kunjungan Anda.
               </p>
             </div>
 
             {/* MODE */}
-            <div className="mx-auto flex max-w-xl items-center gap-1 rounded-2xl border border-slate-200 bg-white/90 p-1.5 shadow-sm">
-              <div className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#005f56] py-2.5 text-xs font-extrabold text-white shadow-sm">
+            <div className="mx-auto flex max-w-xl items-center gap-1 rounded-2xl border border-[var(--border)] bg-[var(--glass-strong)] p-1.5 shadow-sm">
+              <button
+                type="button"
+                onClick={() => setMode("manual")}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-extrabold shadow-sm transition ${
+                  mode === "manual"
+                    ? "bg-[var(--brand-solid)] text-white"
+                    : "text-[var(--muted)] hover:bg-[var(--fill)]"
+                }`}
+              >
                 <CreditCard className="h-4 w-4" />
-                <span>Nomor Anggota</span>
-              </div>
+                <span>Nomor / NIS</span>
+              </button>
 
-              <div className="flex flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-slate-400">
+              <button
+                type="button"
+                onClick={() => setMode("scan")}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-extrabold shadow-sm transition ${
+                  mode === "scan"
+                    ? "bg-[var(--brand-solid)] text-white"
+                    : "text-[var(--muted)] hover:bg-[var(--fill)]"
+                }`}
+              >
                 <QrCode className="h-4 w-4" />
-                <span>QR / Barcode</span>
-                <LockKeyhole className="h-3 w-3" />
-              </div>
+                <span>Scan Kartu / NIS</span>
+              </button>
             </div>
 
             {/* ERROR */}
             {galat && (
               <div
                 role="alert"
-                className="mx-auto flex max-w-xl items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800"
+                className="mx-auto flex max-w-xl items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--nada-rose-bg)] p-3.5 text-xs text-[var(--nada-rose-ink)]"
               >
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                <AlertCircle className="h-4 w-4 shrink-0 text-[var(--nada-rose-ink)]" />
                 <span className="font-semibold">{galat}</span>
               </div>
             )}
 
-            {/* FORM */}
-            <div className="relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xl sm:p-8">
-              <div className="absolute left-0 right-0 top-0 h-1.5 bg-gradient-to-r from-[#003833] via-[#005f56] to-[#10b981]" />
+            {/* FORM / SCAN */}
+            {mode === "manual" ? (
+            <div className="relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-xl sm:p-8">
+              <div className="absolute left-0 right-0 top-0 h-1.5 bg-gradient-to-r from-[var(--brand-solid-hover)] via-[var(--brand-solid)] to-[var(--brand)]" />
 
               <form onSubmit={lakukanCheckIn} className="space-y-5">
                 <div>
                   <label
                     htmlFor="nomor-anggota"
-                    className="mb-2 block text-xs font-extrabold uppercase tracking-wide text-slate-800"
+                    className="mb-2 block text-xs font-extrabold uppercase tracking-wide text-[var(--foreground)]"
                   >
-                    Nomor Anggota
+                    Nomor Anggota / NIS
                   </label>
 
                   <input
@@ -392,7 +424,7 @@ export default function CheckInKunjunganPage() {
                     autoComplete="off"
                     autoCapitalize="characters"
                     spellCheck={false}
-                    maxLength={30}
+                    maxLength={40}
                     required
                     value={nomorAnggota}
                     onChange={(event) => {
@@ -400,24 +432,24 @@ export default function CheckInKunjunganPage() {
                       setGalat("");
                     }}
                     disabled={sedangProses}
-                    placeholder="Contoh: AGT-0001"
-                    className="w-full rounded-2xl border-2 border-slate-200 px-4 py-3.5 text-center font-mono text-lg font-black tracking-wider text-slate-900 outline-none transition placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-300 focus:border-[#005f56] focus:ring-4 focus:ring-[#005f56]/10 disabled:bg-slate-100 sm:text-left"
+                    placeholder="Contoh: AGT-0001 atau 2024001"
+                    className="w-full rounded-2xl border-2 border-[var(--border)] px-4 py-3.5 text-center font-mono text-lg font-black tracking-wider text-[var(--foreground)] outline-none transition placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-300 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand-solid)]/10 disabled:bg-slate-100 sm:text-left"
                   />
 
-                  <p className="mt-2 text-[11px] text-slate-500">
-                    Pastikan nomor anggota sudah benar dan terdaftar sebagai
-                    anggota aktif.
+                  <p className="mt-2 text-[11px] text-[var(--muted)]">
+                    Nomor kartu (AGT-0001) maupun NIS siswa bisa dipakai.
+                    Pastikan terdaftar sebagai anggota aktif.
                   </p>
                 </div>
 
                 <button
                   type="submit"
                   disabled={sedangProses || !nomorAnggota.trim()}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#005f56] px-6 py-3.5 text-sm font-extrabold tracking-wide text-white shadow-lg shadow-[#005f56]/20 transition hover:bg-[#004d46] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:text-base"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--brand-solid)] px-6 py-3.5 text-sm font-extrabold tracking-wide text-white shadow-lg shadow-[var(--brand-solid)]/20 transition hover:bg-[var(--brand-solid-hover)] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[var(--fill-strong)] disabled:text-[var(--muted)] disabled:shadow-none disabled:hover:bg-[var(--fill-strong)] sm:text-base"
                 >
                   {sedangProses ? (
                     <>
-                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--glass-border)] border-t-white" />
                       Memproses check-in...
                     </>
                   ) : (
@@ -429,8 +461,69 @@ export default function CheckInKunjunganPage() {
                 </button>
               </form>
             </div>
+            ) : (
+            <div className="relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-xl sm:p-8">
+              <div className="absolute left-0 right-0 top-0 h-1.5 bg-gradient-to-r from-[var(--brand-solid-hover)] via-[var(--brand-solid)] to-[var(--brand)]" />
 
-            <div className="space-y-1 pt-2 text-center text-xs font-medium text-slate-500">
+              <div className="space-y-5">
+                <div>
+                  <label className="mb-2 block text-xs font-extrabold uppercase tracking-wide text-[var(--foreground)]">
+                    Tempelkan Kartu RFID / Scan Barcode / NIS
+                  </label>
+                  <input
+                    type="text"
+                    autoFocus
+                    autoComplete="off"
+                    value={kodeScan}
+                    onChange={(e) => setKodeScan(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        const kode = e.currentTarget.value.trim();
+                        setKodeScan("");
+                        void prosesCheckIn(kode);
+                      }
+                    }}
+                    placeholder="Kartu RFID, barcode kartu, atau NIS..."
+                    disabled={sedangProses}
+                    className="w-full rounded-2xl border-2 border-[var(--border)] px-4 py-3.5 text-center font-mono text-lg font-black tracking-wider text-[var(--foreground)] outline-none transition placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-300 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand-solid)]/10 disabled:bg-slate-100 sm:text-left"
+                  />
+                  <p className="mt-2 text-[11px] text-[var(--muted)]">
+                    Tempelkan kartu RFID ke reader USB (UID terbaca otomatis),
+                    pindai barcode kartu/NIS, atau gunakan kamera browser.
+                  </p>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-ghost text-xs"
+                    onClick={() => setKameraBuka((v) => !v)}
+                  >
+                    {kameraBuka ? "Tutup Kamera" : "Gunakan Kamera"}
+                  </button>
+                </div>
+
+                {kameraBuka && (
+                  <PemindaiKameraCheckin
+                    onDeteksi={(kode) => {
+                      setKodeScan("");
+                      void prosesCheckIn(kode);
+                    }}
+                  />
+                )}
+
+                {sedangProses && (
+                  <div className="flex items-center justify-center gap-2 text-sm text-[var(--muted)]">
+                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--brand-solid)]" />
+                    Memproses check-in...
+                  </div>
+                )}
+              </div>
+            </div>
+            )}
+
+            <div className="space-y-1 pt-2 text-center text-xs font-medium text-[var(--muted)]">
               <p>
                 Data kunjungan dicatat secara otomatis oleh sistem PustakaKu.
               </p>
@@ -468,83 +561,90 @@ export default function CheckInKunjunganPage() {
               </div>
             </div>
 
-            <div className="relative space-y-5 overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-7">
-              <div className="flex items-center justify-between border-b border-dashed border-slate-200 pb-4">
+            <div className="relative space-y-5 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-2xl sm:p-7">
+              <div className="flex items-center justify-between border-b border-dashed border-[var(--border)] pb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#005f56] text-white">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--brand-solid)] text-white">
                     <BookOpen className="h-4 w-4" />
                   </div>
 
                   <div>
-                    <h4 className="text-xs font-black uppercase text-slate-900">
+                    <h4 className="text-xs font-black uppercase text-[var(--foreground)]">
                       PustakaKu Perpustakaan
                     </h4>
-                    <p className="text-[10px] text-slate-400">
+                    <p className="text-[10px] text-[var(--muted)]">
                       Digital Visitor Pass
                     </p>
                   </div>
                 </div>
 
-                <span className="rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">
+                <span className="rounded-md bg-[var(--nada-green-bg)] px-2 py-1 text-[10px] font-bold text-[var(--nada-green-ink)]">
                   {sudahTercatat ? "TERCATAT" : "BERHASIL"}
                 </span>
               </div>
 
               <div>
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                   Nama Pengunjung
                 </span>
 
-                <p className="mt-1 text-base font-black text-slate-900">
+                <p className="mt-1 text-base font-black text-[var(--foreground)]">
                   {hasil.kunjungan?.nama}
                 </p>
+
+                {hasil.kunjungan?.nis && (
+                  <p className="mt-1 text-[11px] text-[var(--muted)]">
+                    NIS {hasil.kunjungan.nis}
+                    {hasil.kunjungan.kelas ? ` · ${hasil.kunjungan.kelas}` : ""}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                  <span className="block text-[10px] font-bold uppercase text-slate-400">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--fill)] p-3">
+                  <span className="block text-[10px] font-bold uppercase text-[var(--muted)]">
                     No. Anggota
                   </span>
 
-                  <p className="mt-1 break-all font-mono text-xs font-bold text-slate-800">
+                  <p className="mt-1 break-all font-mono text-xs font-bold text-[var(--foreground)]">
                     {hasil.kunjungan?.nomorAnggota || nomorAnggota}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                  <span className="block text-[10px] font-bold uppercase text-slate-400">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--fill)] p-3">
+                  <span className="block text-[10px] font-bold uppercase text-[var(--muted)]">
                     Waktu Check-in
                   </span>
 
-                  <p className="mt-1 text-xs font-bold text-slate-800">
+                  <p className="mt-1 text-xs font-bold text-[var(--foreground)]">
                     {waktuWIB(hasil.kunjungan?.waktuMasuk) || jamSekarang} WIB
                   </p>
                 </div>
               </div>
 
               {hasil.kunjungan?.tanggal && (
-                <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                  <span className="block text-[10px] font-bold uppercase text-slate-400">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--fill)] p-3">
+                  <span className="block text-[10px] font-bold uppercase text-[var(--muted)]">
                     Tanggal Kunjungan
                   </span>
 
-                  <p className="mt-1 text-xs font-semibold text-slate-800">
+                  <p className="mt-1 text-xs font-semibold text-[var(--foreground)]">
                     {hasil.kunjungan.tanggal}
                   </p>
                 </div>
               )}
 
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--nada-green-bg)] p-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]">
                     <CheckCircle2 className="h-4 w-4" />
                   </div>
 
                   <div>
-                    <p className="text-[10px] font-black uppercase text-emerald-900">
+                    <p className="text-[10px] font-black uppercase text-[var(--nada-green-ink)]">
                       Status Kunjungan
                     </p>
-                    <p className="text-xs font-semibold text-emerald-800">
+                    <p className="text-xs font-semibold text-[var(--nada-green-ink)]">
                       {hasil.pesan || "Data kunjungan telah diproses."}
                     </p>
                   </div>
@@ -555,7 +655,7 @@ export default function CheckInKunjunganPage() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-200"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--fill)] py-2.5 text-xs font-bold text-[var(--foreground)] transition hover:bg-slate-200"
                 >
                   <Printer className="h-4 w-4" />
                   Cetak Slip
@@ -564,14 +664,14 @@ export default function CheckInKunjunganPage() {
                 <button
                   type="button"
                   onClick={resetKiosk}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#005f56] py-2.5 text-xs font-bold text-white transition hover:bg-[#004d46]"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--brand-solid)] py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-solid-hover)]"
                 >
                   <RotateCcw className="h-4 w-4" />
                   Selesai
                 </button>
               </div>
 
-              <p className="text-center text-[10px] text-slate-400">
+              <p className="text-center text-[10px] text-[var(--muted)]">
                 Kembali ke layar utama dalam {countdown} detik...
               </p>
             </div>
@@ -581,18 +681,18 @@ export default function CheckInKunjunganPage() {
 
       {/* FOOTER */}
       <footer className="relative z-10 mx-auto w-full max-w-6xl px-4 py-4 sm:px-6">
-        <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/70 p-3 text-xs shadow-sm backdrop-blur-md md:flex-row sm:px-5">
-          <div className="flex items-center gap-2 text-[11px] text-slate-600">
-            <Users className="h-3.5 w-3.5 text-[#005f56]" />
+        <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)] p-3 text-xs shadow-sm backdrop-blur-md md:flex-row sm:px-5">
+          <div className="flex items-center gap-2 text-[11px] text-[var(--muted)]">
+            <Users className="h-3.5 w-3.5 text-[var(--brand-solid)]" />
             <span>
               Sistem Presensi Pengunjung
-              <strong className="ml-1 font-mono text-slate-900">
+              <strong className="ml-1 font-mono text-[var(--foreground)]">
                 PustakaKu
               </strong>
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 text-[11px] text-emerald-700">
+          <div className="flex items-center gap-1.5 text-[11px] text-[var(--nada-green-ink)]">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
             Sistem Check-in Aktif
           </div>
@@ -623,6 +723,119 @@ export default function CheckInKunjunganPage() {
           }
         }
       `}</style>
+    </div>
+  );
+}
+
+// === Kamera browser (BarcodeDetector) untuk check-in ===
+function PemindaiKameraCheckin({ onDeteksi }: { onDeteksi: (kode: string) => void }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [galat, setGalat] = useState<string | null>(null);
+  const [didukung, setDidukung] = useState(true);
+  const terakhirRef = useRef<{ kode: string; waktu: number } | null>(null);
+
+  useEffect(() => {
+    let batal = false;
+    let berjalan = true;
+    let stream: MediaStream | null = null;
+
+    async function mulai() {
+      if (!("BarcodeDetector" in window)) {
+        setDidukung(false);
+        setGalat(
+          "Browser ini tidak mendukung pemindai kamera. Gunakan scanner USB atau input manual.",
+        );
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+        });
+        if (batal) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        const BarcodeDetectorCtor = (
+          window as unknown as {
+            BarcodeDetector: new (o: { formats: string[] }) => {
+              detect: (source: HTMLVideoElement) => Promise<
+                Array<{ rawValue: string }>
+              >;
+            };
+          }
+        ).BarcodeDetector;
+        const detector = new BarcodeDetectorCtor({
+          formats: ["code_128", "qr_code", "ean_13", "code_39", "upc_a"],
+        });
+        const loop = async () => {
+          if (!berjalan || batal) return;
+          try {
+            if (videoRef.current && videoRef.current.readyState >= 2) {
+              const barcodes = await detector.detect(videoRef.current);
+              if (barcodes && barcodes.length > 0) {
+                const kode = String(barcodes[0].rawValue ?? "").trim();
+                if (kode) {
+                  const now = Date.now();
+                  const terakhir = terakhirRef.current;
+                  if (
+                    !terakhir ||
+                    terakhir.kode !== kode ||
+                    now - terakhir.waktu > 2000
+                  ) {
+                    terakhirRef.current = { kode, waktu: now };
+                    onDeteksi(kode);
+                  }
+                }
+              }
+            }
+          } catch {
+            // Abaikan error deteksi per-frame.
+          }
+          if (berjalan) requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      } catch (e) {
+        setGalat(
+          "Tidak bisa mengakses kamera: " +
+            (e instanceof Error ? e.message : String(e)),
+        );
+      }
+    }
+
+    void mulai();
+
+    return () => {
+      batal = true;
+      berjalan = false;
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, [onDeteksi]);
+
+  if (!didukung) {
+    return (
+      <p className="mt-2 rounded-lg bg-[var(--nada-amber-bg)] px-3 py-2 text-xs text-[var(--nada-amber-ink)]">
+        {galat}
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-2 space-y-2">
+      <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-black">
+        <video ref={videoRef} className="h-48 w-full object-cover" playsInline muted />
+      </div>
+      {galat && (
+        <p className="rounded-lg bg-[var(--nada-rose-bg)] px-3 py-2 text-xs text-[var(--nada-rose-ink)]">
+          {galat}
+        </p>
+      )}
+      <p className="text-xs text-[var(--text-secondary)]">
+        Arahkan kamera ke barcode/QR pada kartu anggota atau NIS siswa.
+      </p>
     </div>
   );
 }

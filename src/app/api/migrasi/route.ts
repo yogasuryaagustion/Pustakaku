@@ -198,8 +198,23 @@ export async function POST(request: Request) {
         let aktual = raw.tanggalKembaliAktual ?? raw.tanggal_kembali_aktual ?? null;
         aktual = typeof aktual === "string" && /^\d{4}-\d{2}-\d{2}$/.test(aktual) ? aktual : null;
         let status = teks(raw.status) || "Dipinjam";
-        if (!["Dipinjam", "Dikembalikan", "Terlambat"].includes(status)) status = "Dipinjam";
-        if (status === "Dipinjam") aktual = null;
+        const STATUS_DIIZINKAN = [
+          "Menunggu Konfirmasi",
+          "Dipinjam",
+          "Menunggu Verifikasi Pengembalian",
+          "Dikembalikan",
+          "Terlambat",
+        ];
+        if (!STATUS_DIIZINKAN.includes(status)) status = "Dipinjam";
+        if (
+          [
+            "Menunggu Konfirmasi",
+            "Dipinjam",
+            "Menunggu Verifikasi Pengembalian",
+          ].includes(status)
+        ) {
+          aktual = null;
+        }
         else if (!aktual) aktual = tglKembali; // data lama tanpa tanggal aktual
         if (tglKembali < tglPinjam) throw new GalatApi("Tanggal jatuh tempo sebelum tanggal pinjam.");
 

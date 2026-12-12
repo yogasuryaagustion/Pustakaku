@@ -1,0 +1,9 @@
+
+> 2e7ed29a9662d3d1ef84934ef0e4a7b75c9d3e43ce4181c715b08c924760a9ca@0.1.0 start
+> next start --hostname 127.0.0.1 --port 3100
+
+▲ Next.js 16.4.6
+- Local:         http://127.0.0.1:3100
+- Network:       http://127.0.0.1:3100
+✓ Ready in 421ms
+✓ Running next.config.ts took 66ms

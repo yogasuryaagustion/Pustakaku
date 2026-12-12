@@ -17,6 +17,10 @@ interface BarisKunjunganRPC {
   status: "baru" | "sudah-tercatat";
   nama: string;
   nomor_anggota: string | null;
+  /** Jalur pengenalan anggota oleh RPC: nomor kartu, kartu RFID, atau NIS. */
+  dicocokkan?: "nomor" | "kartu" | "nis" | null;
+  nis?: string | null;
+  kelas?: string | null;
   tanggal: string;
   waktu_masuk: string;
 }
@@ -96,11 +100,12 @@ export async function POST(request: Request) {
           : "";
 
       if (!nomor) {
-        throw new GalatApi("Nomor anggota wajib diisi.");
+        throw new GalatApi("Nomor anggota, NIS, atau kartu wajib diisi.");
       }
 
-      if (nomor.length > 30 || !/^[A-Za-z0-9 ./_-]+$/.test(nomor)) {
-        throw new GalatApi("Format nomor anggota tidak valid.");
+      // 40 karakter: batas yang sama dengan constraint anggota.nis.
+      if (nomor.length > 40 || !/^[A-Za-z0-9 ./_-]+$/.test(nomor)) {
+        throw new GalatApi("Format nomor anggota/NIS tidak valid.");
       }
 
       const hasil = await supabase.rpc("catat_kunjungan", {
@@ -148,6 +153,9 @@ export async function POST(request: Request) {
         jenisPengunjung: jenis,
         nama: r.nama,
         nomorAnggota: r.nomor_anggota ?? null,
+        nis: r.nis ?? null,
+        kelas: r.kelas ?? null,
+        dicocokkan: r.dicocokkan ?? null,
         tanggal: r.tanggal,
         waktuMasuk: r.waktu_masuk,
       },
@@ -274,12 +282,18 @@ export async function GET(request: Request) {
       // Untuk pencarian gabungan, gunakan dua kueri di bawah.
     }
 
-    const mulai = semua ? 0 : (hal - 1) * per;
-    const akhir = semua
-      ? mulai + BATAS_EKSPOR - 1
-      : mulai + per - 1;
+    // Tanpa pencarian, halaman diambil langsung dari database dan jumlah total
+    // dihitung terpisah. Dengan pencarian, hasil tamu + anggota digabung dulu,
+    // jadi seluruh kandidat (sampai BATAS_EKSPOR) diambil lalu dipotong per
+    // halaman — kalau hanya satu halaman yang diambil, total dan halaman
+    // berikutnya akan salah.
+    const offsetHalaman = (hal - 1) * per;
+    const mulai = semua || q ? 0 : offsetHalaman;
+    const akhir = semua || q
+      ? BATAS_EKSPOR - 1
+      : offsetHalaman + per - 1;
 
-    const [hasilSemua, hasilAnggota] = await Promise.all([
+    const [hasilSemua, hasilAnggota, hasilHitung] = await Promise.all([
       kueriBaris
         .order(kolomUrut, { ascending: !turun })
         .order("waktu_masuk", { ascending: !turun })
@@ -307,6 +321,15 @@ export async function GET(request: Request) {
             .order("waktu_masuk", { ascending: !turun })
             .range(0, BATAS_EKSPOR - 1)
         : Promise.resolve(null),
+
+      // Jumlah baris tanpa pencarian; dipakai untuk paginasi.
+      q
+        ? Promise.resolve(null)
+        : k.supabase
+            .from("kunjungan")
+            .select("id", { count: "exact", head: true })
+            .gte("tanggal_kunjungan", dari)
+            .lte("tanggal_kunjungan", sampai),
     ]);
 
     if (hasilSemua.error) {
@@ -315,6 +338,10 @@ export async function GET(request: Request) {
 
     if (hasilAnggota?.error) {
       throw dariSupabase(hasilAnggota.error);
+    }
+
+    if (hasilHitung?.error) {
+      throw dariSupabase(hasilHitung.error);
     }
 
     // Gabungkan hasil tamu dan anggota berdasarkan ID.
@@ -383,8 +410,9 @@ export async function GET(request: Request) {
           : 0;
     });
 
-    // Ambil seluruh data yang telah digabung untuk paginasi.
-    const total = baris.length;
+    // Saat mencari, total mengikuti hasil gabungan (maksimal BATAS_EKSPOR);
+    // tanpa pencarian, pakai hitungan exact dari database.
+    const total = q ? baris.length : (hasilHitung?.count ?? 0);
     const halamanTerakhir = Math.max(
       1,
       Math.ceil(total / per)
@@ -392,7 +420,9 @@ export async function GET(request: Request) {
 
     const dataHalaman = semua
       ? baris.slice(0, BATAS_EKSPOR)
-      : baris.slice(mulai, mulai + per);
+      : q
+        ? baris.slice(offsetHalaman, offsetHalaman + per)
+        : baris;
 
     // Agregat statistik.
     const kueriAgregat = k.supabase

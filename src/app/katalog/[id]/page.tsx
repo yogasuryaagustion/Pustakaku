@@ -6,7 +6,6 @@ import { useParams, useRouter } from "next/navigation";
 
 import { useLibrary, useHelper } from "@/lib/library-context";
 import { useAuth, useBoleh } from "@/lib/auth";
-import { useSistem } from "@/lib/sistem";
 import { SampulBuku } from "@/components/ui";
 import type { Buku } from "@/lib/types";
 
@@ -33,7 +32,6 @@ export default function DetailBukuPage() {
 
   const { sedangMasuk, siap: authSiap } = useAuth();
   const bolehPinjam = useBoleh("katalog.pinjam");
-  const sistem = useSistem();
 
   const [memuat, setMemuat] = useState(true);
   const [memproses, setMemproses] = useState(false);
@@ -65,10 +63,10 @@ export default function DetailBukuPage() {
 
   if (memuat && !item) {
     return (
-      <main className="flex min-h-[70vh] items-center justify-center bg-[#f3f7f6] px-4">
+      <main className="flex min-h-[70vh] items-center justify-center bg-[var(--background)] px-4">
         <div className="text-center">
-          <div className="mx-auto h-9 w-9 animate-spin rounded-full border-4 border-teal-100 border-t-teal-700" />
-          <p className="mt-3 text-sm text-slate-500">Memuat detail buku...</p>
+          <div className="mx-auto h-9 w-9 animate-spin rounded-full border-4 border-[var(--border)] border-t-teal-700" />
+          <p className="mt-3 text-sm text-[var(--muted)]">Memuat detail buku...</p>
         </div>
       </main>
     );
@@ -76,18 +74,18 @@ export default function DetailBukuPage() {
 
   if (!item) {
     return (
-      <main className="flex min-h-[70vh] items-center justify-center bg-[#f3f7f6] px-4">
-        <div className="max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+      <main className="flex min-h-[70vh] items-center justify-center bg-[var(--background)] px-4">
+        <div className="max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-center shadow-sm">
           <div className="text-4xl">📚</div>
-          <h1 className="mt-3 text-lg font-bold text-slate-900">
+          <h1 className="mt-3 text-lg font-bold text-[var(--foreground)]">
             Buku tidak ditemukan
           </h1>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-[var(--muted)]">
             Buku mungkin sudah dihapus atau tidak tersedia.
           </p>
           <Link
             href="/katalog"
-            className="mt-5 inline-flex rounded-xl bg-teal-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-900"
+            className="mt-5 inline-flex rounded-xl bg-[var(--brand-solid)] px-5 py-2.5 text-sm font-bold text-white hover:bg-[var(--brand-solid-hover)]"
           >
             Kembali ke Katalog
           </Link>
@@ -166,23 +164,23 @@ export default function DetailBukuPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f3f7f6] px-4 py-6 sm:px-6 sm:py-9">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-6 sm:px-6 sm:py-9">
       <div className="mx-auto w-full max-w-4xl">
         {/* Navigasi kembali */}
         <Link
           href="/katalog"
-          className="mb-4 inline-flex items-center gap-2 text-xs font-semibold text-slate-500 transition hover:text-teal-800 sm:text-sm"
+          className="mb-4 inline-flex items-center gap-2 text-xs font-semibold text-[var(--muted)] transition hover:text-[var(--brand-ink)] sm:text-sm"
         >
           <span aria-hidden="true">←</span>
           Kembali ke Katalog
         </Link>
 
         {/* Panel detail buku */}
-        <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-lg shadow-slate-900/5 sm:rounded-3xl sm:p-6">
+        <section className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-lg sm:rounded-3xl sm:p-6">
           <Link
             href="/katalog"
             aria-label="Tutup detail buku"
-            className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-xl text-slate-600 transition hover:bg-slate-200 sm:right-4 sm:top-4"
+            className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fill)] text-xl text-[var(--muted)] transition hover:bg-[var(--fill-strong)] sm:right-4 sm:top-4"
           >
             ×
           </Link>
@@ -198,13 +196,13 @@ export default function DetailBukuPage() {
                 />
               </div>
 
-              <div className="mt-3 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5 text-xs sm:text-sm">
-                <span className="font-semibold text-slate-600">
+              <div className="mt-3 flex items-center justify-between rounded-lg bg-[var(--fill)] px-3 py-2.5 text-xs sm:text-sm">
+                <span className="font-semibold text-[var(--muted)]">
                   Ketersediaan
                 </span>
                 <span
                   className={`font-bold ${
-                    tersedia ? "text-emerald-700" : "text-slate-500"
+                    tersedia ? "text-[var(--nada-green-ink)]" : "text-[var(--muted)]"
                   }`}
                 >
                   {tersedia ? `${stok} tersedia` : "Tidak tersedia"}
@@ -218,8 +216,8 @@ export default function DetailBukuPage() {
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold sm:text-xs ${
                     tersedia
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-slate-100 text-slate-600"
+                      ? "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+                      : "bg-[var(--fill)] text-[var(--muted)]"
                   }`}
                 >
                   <span>{tersedia ? "✓" : "○"}</span>
@@ -227,46 +225,46 @@ export default function DetailBukuPage() {
                 </span>
 
                 {item.kategori && (
-                  <span className="rounded-full bg-teal-50 px-2.5 py-1 text-[10px] font-semibold text-teal-700 sm:text-xs">
+                  <span className="rounded-full bg-[var(--nada-teal-bg)] px-2.5 py-1 text-[10px] font-semibold text-[var(--brand-ink)] sm:text-xs">
                     {item.kategori}
                   </span>
                 )}
               </div>
 
-              <h1 className="mt-3 pr-8 text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-3xl">
+              <h1 className="mt-3 pr-8 text-2xl font-extrabold leading-tight tracking-tight text-[var(--foreground)] sm:text-3xl">
                 {item.judul}
               </h1>
 
-              <p className="mt-2 text-sm font-semibold text-teal-800 sm:text-base">
+              <p className="mt-2 text-sm font-semibold text-[var(--brand-ink)] sm:text-base">
                 Penulis: {item.penulis || "Tidak diketahui"}
               </p>
 
               {detail.penerbit && (
-                <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+                <p className="mt-1 text-xs text-[var(--muted)] sm:text-sm">
                   Penerbit: {detail.penerbit}
                 </p>
               )}
 
               {/* Statistik */}
-              <div className="mt-5 grid grid-cols-3 border-y border-slate-100 py-3 sm:py-4">
+              <div className="mt-5 grid grid-cols-3 border-y border-[var(--border)] py-3 sm:py-4">
                 <div className="text-center">
-                  <p className="text-xs text-slate-400">Rating</p>
-                  <p className="mt-1 text-sm font-bold text-slate-800">
+                  <p className="text-xs text-[var(--text-muted)]">Rating</p>
+                  <p className="mt-1 text-sm font-bold text-[var(--foreground)]">
                     <span className="text-amber-500">★</span>{" "}
                     {detail.rating ?? "—"}
                   </p>
                 </div>
 
-                <div className="border-x border-slate-100 text-center">
-                  <p className="text-xs text-slate-400">Halaman</p>
-                  <p className="mt-1 text-sm font-bold text-slate-800">
+                <div className="border-x border-[var(--border)] text-center">
+                  <p className="text-xs text-[var(--text-muted)]">Halaman</p>
+                  <p className="mt-1 text-sm font-bold text-[var(--foreground)]">
                     {jumlahHalaman ? `${jumlahHalaman} Hal` : "—"}
                   </p>
                 </div>
 
                 <div className="text-center">
-                  <p className="text-xs text-slate-400">Estimasi</p>
-                  <p className="mt-1 text-sm font-bold text-slate-800">
+                  <p className="text-xs text-[var(--text-muted)]">Estimasi</p>
+                  <p className="mt-1 text-sm font-bold text-[var(--foreground)]">
                     {jumlahHalaman ? estimasiBaca(jumlahHalaman) : "—"}
                   </p>
                 </div>
@@ -274,18 +272,18 @@ export default function DetailBukuPage() {
 
               {/* Sinopsis */}
               <div className="mt-5">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   Sinopsis Buku
                 </h2>
 
-                <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">
+                <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[var(--muted)]">
                   {sinopsis}
                 </p>
               </div>
 
               {/* ISBN */}
               {detail.isbn && (
-                <p className="mt-3 text-xs text-slate-400">
+                <p className="mt-3 text-xs text-[var(--text-muted)]">
                   ISBN: {detail.isbn}
                 </p>
               )}
@@ -296,8 +294,8 @@ export default function DetailBukuPage() {
                   role="status"
                   className={`mt-4 rounded-lg border px-3 py-2.5 text-xs sm:text-sm ${
                     sukses
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                      : "border-amber-200 bg-amber-50 text-amber-800"
+                      ? "border-[var(--nada-green-bg)] bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]"
+                      : "border-[var(--nada-amber-bg)] bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]"
                   }`}
                 >
                   {pesan}
@@ -310,7 +308,7 @@ export default function DetailBukuPage() {
                   type="button"
                   onClick={() => void handlePinjam()}
                   disabled={!tersedia || memproses}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-teal-800 px-5 py-3 text-xs font-bold text-white shadow-md shadow-teal-900/10 transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none sm:text-sm"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--brand-solid)] px-5 py-3 text-xs font-bold text-white shadow-md  transition hover:bg-[var(--brand-solid-hover)] disabled:cursor-not-allowed disabled:bg-[var(--fill-strong)] disabled:shadow-none sm:text-sm"
                 >
                   <span aria-hidden="true">▣</span>
                   {memproses
@@ -325,7 +323,7 @@ export default function DetailBukuPage() {
                     href={detail.sampelBabUrl || detail.fileSampel}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-4 py-3 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-800 sm:text-sm"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] px-4 py-3 text-xs font-bold text-[var(--foreground)] transition hover:border-[var(--brand-solid)] hover:text-[var(--brand-ink)] sm:text-sm"
                   >
                     Baca Sampel Bab
                   </a>
@@ -334,7 +332,7 @@ export default function DetailBukuPage() {
                     type="button"
                     disabled
                     title="Sampel bab belum tersedia"
-                    className="inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-xl border border-slate-200 px-4 py-3 text-xs font-bold text-slate-400 sm:text-sm"
+                    className="inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-xl border border-[var(--border)] px-4 py-3 text-xs font-bold text-[var(--text-muted)] sm:text-sm"
                   >
                     Sampel Belum Tersedia
                   </button>
@@ -342,13 +340,13 @@ export default function DetailBukuPage() {
 
                 <Link
                   href="/katalog"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-4 py-3 text-xs font-bold text-slate-600 transition hover:border-teal-700 hover:text-teal-800 sm:text-sm"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] px-4 py-3 text-xs font-bold text-[var(--muted)] transition hover:border-[var(--brand-solid)] hover:text-[var(--brand-ink)] sm:text-sm"
                 >
                   ← Kembali
                 </Link>
               </div>
 
-              <p className="mt-3 text-[11px] leading-5 text-slate-400">
+              <p className="mt-3 text-[11px] leading-5 text-[var(--text-muted)]">
                 Lama peminjaman mengikuti kebijakan perpustakaan yang berlaku.
               </p>
             </div>

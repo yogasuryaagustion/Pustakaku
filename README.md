@@ -21,7 +21,7 @@ npm install
 npm run dev                  # http://localhost:3000
 ```
 
-Database perlu disiapkan lebih dulu: jalankan 26 berkas di
+Database perlu disiapkan lebih dulu: jalankan 42 berkas di
 `supabase/migrations/` sesuai urutan nama, lalu buat akun Super Admin pertama.
 Langkah lengkapnya ada di [`SUPABASE.md`](./SUPABASE.md) bagian 3–5.
 
@@ -34,7 +34,27 @@ Langkah lengkapnya ada di [`SUPABASE.md`](./SUPABASE.md) bagian 3–5.
 | `npm run start` | Menjalankan hasil build |
 | `npm run lint` | ESLint |
 | `npm run test` | Uji aturan inventaris (node:test, tanpa dependensi tambahan) |
+| `npm run db:lokal:migrasi` | Jalankan 42 migrasi ke Postgres lokal (Docker) |
 | `npx tsc --noEmit -p tsconfig.json` | Pemeriksaan tipe |
+
+## Postgres lokal (opsional)
+
+`docker-compose.yml` menyediakan PostgreSQL 17 di `127.0.0.1:5433` dengan skrip
+init yang meniru objek Supabase (`auth.uid()`, `auth.users`, role
+`anon`/`authenticated`/`service_role`). Skripnya dipakai untuk menjalankan ke-42
+migrasi di `supabase/migrations/` tanpa menyentuh staging:
+
+```bash
+npm run db:lokal:migrasi              # nyalakan container, tunggu sehat, migrasi
+npm run db:lokal:migrasi -- --bersih  # hapus volume dulu, mulai dari nol
+docker exec -it pustakaku-db psql -U postgres -d pustakaku   # masuk ke psql
+docker compose down                   # matikan (data tetap di volume)
+```
+
+Aplikasi **tidak** memakai container ini: ia berbicara ke Supabase lewat HTTP,
+jadi `NEXT_PUBLIC_SUPABASE_URL` tetap harus menunjuk proyek Supabase dan RLS
+tidak ditegakkan seperti di produksi. Jalur ini hanya untuk memeriksa SQL
+migrasi, `pg_dump`/`pg_restore`, dan latihan pemulihan.
 
 ## Catatan penting
 

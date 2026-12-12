@@ -1,6 +1,7 @@
 // Rekonsiliasi inventaris: bandingkan stok tercatat (buku.stok) dengan jumlah
 // eksemplar fisik (eksemplar_buku) dan perbaiki bila menyimpang.
-// Hanya Super Admin — operasi ini mengubah stok katalog secara massal.
+// Terbuka untuk seluruh Admin — operasi ini mengubah stok katalog secara massal,
+// jadi tetap dijaga izin `katalog.kelola` (izin kelola buku), bukan hanya peran.
 
 import {
   dariSupabase,
@@ -18,7 +19,11 @@ const KOLOM_RINGKASAN =
 /** GET /api/eksemplar/rekonsiliasi — hasil sinkronisasi stok vs eksemplar. */
 export async function GET() {
   return jalankan(async () => {
-    const k = await konteksRoute({ wajibMasuk: true, wajibSuperAdmin: true });
+    const k = await konteksRoute({
+      wajibMasuk: true,
+      wajibAdmin: true,
+      wajibIzin: "katalog.kelola",
+    });
 
     const { data, error } = await k.supabase
       .from("v_inventaris_per_buku")
@@ -53,7 +58,11 @@ export async function GET() {
  */
 export async function POST() {
   return jalankan(async () => {
-    const k = await konteksRoute({ wajibMasuk: true, wajibSuperAdmin: true });
+    const k = await konteksRoute({
+      wajibMasuk: true,
+      wajibAdmin: true,
+      wajibIzin: "katalog.kelola",
+    });
 
     const { data, error } = await k.supabase.rpc("rekonsiliasi_stok_inventaris");
     if (error) throw dariSupabase(error);

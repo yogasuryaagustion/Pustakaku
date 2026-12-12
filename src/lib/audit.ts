@@ -17,7 +17,9 @@ export type JenisJejak =
   | "buku"
   | "anggota"
   | "akun"
-  | "sistem";
+  | "sistem"
+  | "denda"
+  | "keuangan";
 
 export interface JejakAksi {
   id: string;

@@ -215,24 +215,18 @@ export default function HalamanAkun() {
   }
 
   return (
-    <div className="min-h-full space-y-6 bg-slate-50/70 p-1 sm:p-3 lg:p-5">
-
-      {/* Header */}
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="min-h-full space-y-5 pb-8">
+      {/* Kepala halaman — label, judul, deskripsi, dan aksi mengikuti kepala
+          halaman Super Admin lain (Hak Akses, Pengaturan, Integrasi). */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-400">
-            <span>Pengaturan</span>
-            <span>/</span>
-            <span className="text-teal-700">Kelola Akun</span>
-          </div>
-
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            Kelola Akun
-          </h1>
-
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-            Manajemen kredensial, peran operasional, dan hak akses
-            pengguna perpustakaan PustakaKu.
+          <span className="inline-flex rounded-[6px] bg-[var(--nada-teal-bg)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--brand-ink)]">
+            Sistem
+          </span>
+          <h1 className="pk-h1 mt-3">Kelola Akun</h1>
+          <p className="pk-lead">
+            Manajemen kredensial, peran operasional, dan hak akses pengguna
+            perpustakaan PustakaKu.
           </p>
         </div>
 
@@ -242,7 +236,7 @@ export default function HalamanAkun() {
             setForm({ ...KOSONG });
             setOpenBuat(true);
           }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-800 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-900 focus:outline-none focus:ring-4 focus:ring-teal-100"
+          className="pil-utama inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[14.5px] transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[var(--brand-soft)]"
         >
           <Ikon nama="plus" ukuran={17} />
           Tambah Baru
@@ -251,69 +245,69 @@ export default function HalamanAkun() {
 
       {/* Statistik akun */}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <article className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-teal-50 text-teal-700">
+        <article className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-[var(--card)] p-5 shadow-sm">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand-ink)]">
             <Ikon nama="users" ukuran={23} />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">
               Total Akun Terdaftar
             </p>
-            <p className="mt-1 text-2xl font-extrabold text-slate-900">
+            <p className="mt-1 text-2xl font-extrabold text-[var(--foreground)]">
               {pengguna.length} Akun
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--muted)]">
               Seluruh akun terdaftar
             </p>
           </div>
         </article>
 
-        <article className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-teal-50 text-teal-700">
+        <article className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-[var(--card)] p-5 shadow-sm">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand-ink)]">
             <Ikon nama="shield" ukuran={23} />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">
               Akun Super Admin
             </p>
-            <p className="mt-1 text-2xl font-extrabold text-slate-900">
+            <p className="mt-1 text-2xl font-extrabold text-[var(--foreground)]">
               {jumlahSuperAdmin} Super Admin
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--muted)]">
               Kelola akun, hak akses, & pengaturan
             </p>
           </div>
         </article>
 
-        <article className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
+        <article className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-[var(--card)] p-5 shadow-sm">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]">
             <Ikon nama="check" ukuran={23} />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">
               Akun Admin
             </p>
-            <p className="mt-1 text-2xl font-extrabold text-slate-900">
+            <p className="mt-1 text-2xl font-extrabold text-[var(--foreground)]">
               {jumlahAdmin} Admin
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--muted)]">
               Operasional: katalog, sirkulasi, anggota, laporan
             </p>
           </div>
         </article>
 
-        <article className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <article className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-[var(--card)] p-5 shadow-sm">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand-ink)]">
             <Ikon nama="shield" ukuran={23} />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">
               Akun Anggota
             </p>
-            <p className="mt-1 text-2xl font-extrabold text-slate-900">
+            <p className="mt-1 text-2xl font-extrabold text-[var(--foreground)]">
               {jumlahAnggota} Anggota
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--muted)]">
               Akun dengan hak akses anggota
             </p>
           </div>
@@ -321,32 +315,32 @@ export default function HalamanAkun() {
       </section>
 
       {/* Direktori akun */}
-      <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-[var(--card)] shadow-sm">
 
-        <div className="flex flex-col justify-between gap-2 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
+        <div className="flex flex-col justify-between gap-2 border-b border-[var(--border)] px-5 py-5 sm:flex-row sm:items-center sm:px-6">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-bold text-[var(--foreground)]">
               Direktori Akun Pengguna
             </h2>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--muted)]">
               Informasi akun, hak akses, dan kartu anggota yang terhubung.
             </p>
           </div>
 
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-[var(--muted)]">
             Menampilkan {hasil.length} dari {pengguna.length} akun
           </span>
         </div>
 
         {/* Pencarian dan filter */}
-        <div className="flex flex-col gap-3 border-b border-slate-100 bg-white p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 border-b border-[var(--border)] bg-[var(--card)] p-4 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
               <Ikon nama="search" ukuran={17} />
             </span>
 
             <input
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-10 pr-4 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-teal-400 focus:bg-white focus:ring-4 focus:ring-teal-50"
+              className="pil-putih tanpa-kotak-fokus h-10 w-full rounded-full pl-10 pr-4 text-[13px] outline-none transition placeholder:text-[var(--text-muted)]"
               placeholder="Cari nama, email, atau ID akun..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -355,7 +349,7 @@ export default function HalamanAkun() {
           </div>
 
           <select
-            className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 outline-none focus:border-teal-400 focus:ring-4 focus:ring-teal-50"
+            className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm text-[var(--muted)] outline-none focus:border-teal-400 focus:ring-4 focus:ring-teal-50"
             value={filterPeran}
             onChange={(e) => setFilterPeran(e.target.value)}
             aria-label="Filter peran akun"
@@ -379,22 +373,22 @@ export default function HalamanAkun() {
             <table className="w-full min-w-[960px] border-collapse text-left">
               <thead>
                 <tr className="bg-slate-50/90">
-                  <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                     Akun & Kontak
                   </th>
-                  <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                     ID Akun
                   </th>
-                  <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                     Peran Akses
                   </th>
-                  <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                     Kartu Anggota
                   </th>
-                  <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                     Tanggal Dibuat
                   </th>
-                  <th className="px-5 py-4 text-right text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <th className="px-5 py-4 text-right text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                     Tindakan
                   </th>
                 </tr>
@@ -419,8 +413,8 @@ export default function HalamanAkun() {
                   return (
                     <tr
                       key={u.id}
-                      className={`border-t border-slate-100 transition hover:bg-teal-50/30 ${
-                        sendiri ? "bg-teal-50/40" : "bg-white"
+                      className={`border-t border-[var(--border)] transition hover:bg-[var(--brand-soft)] ${
+                        sendiri ? "bg-[var(--brand-soft)]" : "bg-[var(--card)]"
                       }`}
                     >
                       <td className="px-5 py-4">
@@ -435,17 +429,17 @@ export default function HalamanAkun() {
 
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-bold text-slate-800">
+                              <span className="text-sm font-bold text-[var(--foreground)]">
                                 {u.nama}
                               </span>
 
                               {sendiri && (
-                                <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700">
+                                <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--brand-ink)]">
                                   Anda
                                 </span>
                               )}
                             </div>
-                            <p className="mt-1 text-xs text-slate-400">
+                            <p className="mt-1 text-xs text-[var(--muted)]">
                               {u.email}
                             </p>
                           </div>
@@ -453,7 +447,7 @@ export default function HalamanAkun() {
                       </td>
 
                       <td className="px-4 py-4">
-                        <span className="font-mono text-xs text-slate-600">
+                        <span className="font-mono text-xs text-[var(--muted)]">
                           {u.id}
                         </span>
                       </td>
@@ -466,20 +460,20 @@ export default function HalamanAkun() {
 
                       <td className="px-4 py-4">
                         {u.peran !== "user" ? (
-                          <span className="text-xs text-slate-300">—</span>
+                          <span className="text-xs text-[var(--muted)]">—</span>
                         ) : kartu ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs text-teal-700">
+                          <span className="inline-flex items-center gap-1.5 text-xs text-[var(--brand-ink)]">
                             <Ikon nama="link" ukuran={13} />
                             {kartu.nomorAnggota}
                           </span>
                         ) : (
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-[var(--muted)]">
                             Tanpa kartu
                           </span>
                         )}
                       </td>
 
-                      <td className="px-4 py-4 text-xs text-slate-500">
+                      <td className="px-4 py-4 text-xs text-[var(--muted)]">
                         {tanggalPanjang(u.dibuatPada)}
                       </td>
 
@@ -487,7 +481,7 @@ export default function HalamanAkun() {
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
-                            className="whitespace-nowrap rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-100"
+                            className="whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--brand-soft)] px-3 py-2 text-xs font-semibold text-[var(--brand-ink)] transition hover:bg-[var(--fill-strong)]"
                             onClick={() => {
                               setPeranTarget(u);
                               setPeranBaru(u.peran);
@@ -498,7 +492,7 @@ export default function HalamanAkun() {
 
                           <button
                             type="button"
-                            className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
+                            className="whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] transition hover:border-[var(--brand)] hover:bg-[var(--fill)] hover:text-[var(--brand)]"
                             onClick={() => {
                               setResetTarget(u);
                               setSandiBaru("");
@@ -509,7 +503,7 @@ export default function HalamanAkun() {
 
                           <button
                             type="button"
-                            className="whitespace-nowrap rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--nada-rose-bg)] px-3 py-2 text-xs font-semibold text-[var(--nada-rose-ink)] transition hover:bg-[var(--nada-rose-bg)] disabled:cursor-not-allowed disabled:opacity-40"
                             disabled={sendiri}
                             title={
                               sendiri
@@ -531,11 +525,11 @@ export default function HalamanAkun() {
         )}
 
         {/* Footer direktori */}
-        <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-slate-400">
+        <div className="flex flex-col gap-2 border-t border-[var(--border)] bg-slate-50/60 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-[var(--muted)]">
             Akun admin: pengelolaan dilakukan melalui halaman ini.
           </p>
-          <p className="text-xs font-medium text-slate-500">
+          <p className="text-xs font-medium text-[var(--muted)]">
             Total {pengguna.length} akun terdaftar
           </p>
         </div>
@@ -631,7 +625,7 @@ export default function HalamanAkun() {
                 ))}
               </select>
 
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[var(--muted)]">
                 Anggota yang mendaftar secara publik sudah otomatis terpaut.
               </p>
             </div>
@@ -698,7 +692,7 @@ export default function HalamanAkun() {
         <form onSubmit={submitPeran} className="space-y-4">
           <p className="text-xs text-[var(--muted)]">
             Peran saat ini:{" "}
-            <span className="font-bold text-slate-700">
+            <span className="font-bold text-[var(--foreground)]">
               {peranTarget
                 ? peranTarget.peran === "superadmin"
                   ? "Super Admin"
@@ -726,14 +720,14 @@ export default function HalamanAkun() {
             </select>
           </div>
 
-          <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+          <p className="rounded-xl border border-[var(--border)] bg-[var(--fill)] p-3 text-xs leading-relaxed text-[var(--muted)]">
             Perubahan berlaku seketika: menu, halaman, dan seluruh izin mengikuti
             peran baru. Kewenangan sistem (Kelola Akun, Kelola Akses, Pengaturan)
             hanya dimiliki Super Admin.
           </p>
 
           {peranTarget?.id === sedangMasuk?.id && peranBaru !== "superadmin" && (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold leading-relaxed text-amber-800">
+            <p className="rounded-xl border border-[var(--border)] bg-[var(--nada-amber-bg)] p-3 text-xs font-semibold leading-relaxed text-[var(--nada-amber-ink)]">
               Anda mengubah akun sendiri — sesudah ini Anda tidak lagi bisa
               membuka halaman Kelola Akun.
             </p>

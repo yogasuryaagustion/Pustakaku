@@ -9,7 +9,7 @@
 //     elemen langsung tampil tanpa gerak.
 //   * Pembungkus tidak menambah gaya layout; kelas pemanggil tetap berlaku.
 
-import { Children, type ReactNode } from "react";
+import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
 
 /** Kurva & durasi bersama untuk seluruh animasi masuk. */
@@ -76,6 +76,74 @@ export function NaikBertahap({
         </motion.div>
       ))}
     </motion.div>
+  );
+}
+
+/**
+ * Number counter: angka naik dari 0 (atau dari nilai sebelumnya) ke `nilai`
+ * dengan easing keluar lembut. Dipakai untuk angka ringkasan agar perhatian
+ * jatuh ke besaran, tanpa memperlambat pembacaan — animasi ≤ 0,9 dtk dan
+ * dilewati sepenuhnya bila pengguna meminta reduced-motion.
+ */
+export function AngkaHitung({
+  nilai,
+  durasi = 900,
+  className,
+}: {
+  nilai: number;
+  durasi?: number;
+  className?: string;
+}) {
+  const kurangi = useReducedMotion();
+  // Render pertama (server & klien) selalu 0 agar hidrasi tidak berbeda.
+  const [tampil, setTampil] = useState(0);
+  const sekarang = useRef(0);
+
+  useEffect(() => {
+    if (!Number.isFinite(nilai)) return;
+
+    // Reduced-motion: lompat langsung ke angka akhir, tetapi lewat callback
+    // rAF agar tidak ada setState sinkron di dalam effect.
+    if (kurangi) {
+      const raf = requestAnimationFrame(() => {
+        sekarang.current = nilai;
+        setTampil(nilai);
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+
+    const dari = sekarang.current;
+    if (dari === nilai) return;
+
+    let raf = 0;
+    // Jaring pengaman: bila rAF dihentikan peramban (tab di latar belakang),
+    // angka tetap berakhir di nilai benar tanpa menunggu tab terlihat lagi.
+    const akhir = window.setTimeout(() => {
+      sekarang.current = nilai;
+      setTampil(nilai);
+    }, durasi + 80);
+    const mulai = performance.now();
+    const langkah = (kini: number) => {
+      const t = Math.min(1, (kini - mulai) / durasi);
+      // ease-out cubic: cepat di awal, melambat tepat di angka akhir.
+      const halus = 1 - Math.pow(1 - t, 3);
+      const angka = Math.round(dari + (nilai - dari) * halus);
+      sekarang.current = angka;
+      setTampil(angka);
+      if (t < 1) raf = requestAnimationFrame(langkah);
+    };
+    raf = requestAnimationFrame(langkah);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(akhir);
+    };
+  }, [nilai, durasi, kurangi]);
+
+  return (
+    <span className={className}>
+      {tampil.toLocaleString("id-ID")}
+    </span>
   );
 }
 

@@ -69,11 +69,11 @@ export function useKebijakan(store: KebijakanStore): Kebijakan {
 
 export function bolehRute(kb: Kebijakan, peran: PeranAkses, path: string): boolean {
   // Rute publik (path tidak cocok dengan apapun di matriks) → boleh
-  const publik = ["/", "/login", "/register", "/katalog", "/katalog/[id]", "/sirkulasi", "/laporan", "/dashboard", "/panel", "/panel/pinjaman", "/panel/profil", "/panel/riwayat", "/panel/bantuan", "/katalog/search", "/katalog/[id]", "/katalog/[id]/detail"];
+  const publik = ["/login", "/katalog", "/katalog/[id]", "/sirkulasi", "/laporan", "/dashboard", "/panel/profil", "/katalog/search", "/katalog/[id]/detail"];
   if (path === "/" || publik.includes(path)) return true;
   // Rute yang bersifat global (tidak terkait halaman tertentu) → boleh untuk
   // peran yang mengizinkan akses global (user, admin, superadmin)
-  const globalRute = ["/katalog/search", "/katalog/[id]", "/katalog/[id]/detail", "/sirkulasi", "/laporan", "/dashboard", "/panel", "/panel/pinjaman", "/panel/profil", "/panel/riwayat", "/panel/bantuan", "/kunjungan", "/kunjungan/checkin", "/katalog/[id]", "/katalog/[id]/detail"];
+  const globalRute = ["/katalog/search", "/katalog/[id]", "/katalog/[id]/detail", "/sirkulasi", "/laporan", "/dashboard", "/panel/profil", "/kunjungan", "/kunjungan/checkin"];
   if (globalRute.includes(path)) {
     return peran !== "tamu";
   }
@@ -83,8 +83,7 @@ export function bolehRute(kb: Kebijakan, peran: PeranAkses, path: string): boole
 
 export function tujuanRumah(kb: Kebijakan, peran: PeranAkses): string {
   if (peran === "admin" || peran === "superadmin") return "/dashboard";
-  if (peran === "user") return "/panel";
-  return "/";
+  return "/katalog";
 }
 
 export const DAFTAR_IZIN: DefinisiIzin[] = [
@@ -106,11 +105,16 @@ export const DAFTAR_IZIN: DefinisiIzin[] = [
   I("anggota.kelola", "Data anggota (kelola)", "Tambah, ubah, hapus, & status anggota", "Operasional", false, false, true),
   I("laporan.lihat", "Laporan", "Statistik & daftar tunggakan", "Operasional", false, false, true),
   I("laporan.ekspor", "Ekspor laporan", "Mengunduh laporan CSV", "Operasional", false, false, true),
+  I("keuangan.lihat", "Kas denda (lihat)", "Melihat penerimaan & rekap kas denda", "Operasional", false, false, true),
+  I("keuangan.kelola", "Kas denda (kelola)", "Membatalkan penerimaan kas, hanya Super Admin dan bukan kwitansi sendiri", "Operasional", false, false, false, true),
   // Sistem & akun
   I("akun.daftar", "Pendaftaran publik", "Formulir daftar terbuka untuk tamu", "Sistem & Akun", true, false, false),
   // Kelola akun, akses, & pengaturan = kewenangan SUPER ADMIN saja.
   I("akun.kelola", "Kelola akun login", "Buat, reset sandi, & hapus akun", "Sistem & Akun", false, false, false, true),
   I("pengaturan.kelola", "Pengaturan sistem", "Tema, nama, lama pinjam, & denda", "Sistem & Akun", false, false, false, true),
+  // Integrasi OnCard ditulis migrasi 202611130001 ke kebijakan_akses. Cukup
+  // ada di katalog: normalisasiKebijakan() hanya mempertahankan key di sini.
+  I("integrasi.kelola", "Kelola integrasi OnCard", "Sinkronisasi pemetaan anggota ↔ kartu OnCard", "Sistem & Akun", false, false, false, true),
   // Catatan: "akses.kelola" sengaja TIDAK ada di matriks — akses halaman
   // Kontrol Akses dijaga gerbang peran Super Admin (RUTE_PERAN), sehingga anggota
   // takkan pernah kena penolakan izin untuk halaman ini.
@@ -122,8 +126,10 @@ export const GRUP_IZIN: string[] = Array.from(new Set(DAFTAR_IZIN.map((z) => z.g
 
 /**
  * Izin yang DIPAKSA aktif untuk peran tertentu (anti-lockout). Ditegakkan
- * saat memuat maupun menyimpan kebijakan. Saat ini kosong — mekanismenya
- * disiapkan untuk izin lain yang wajib melekat di peran tertentu.
+ * saat memuat maupun menyimpan kebijakan, dan selnya dikunci di Kontrol Akses.
+ * Hanya untuk izin yang bila dicabut akan mengunci pengelola sistem — bukan
+ * sekadar "izin superadmin saja"; izin khusus lain tetap bisa dicabut lewat
+ * matriks.
  */
 export const KUNCI_IZIN: Partial<Record<string, PeranAkses[]>> = {
   // Hak dasar Super Admin

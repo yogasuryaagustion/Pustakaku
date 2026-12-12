@@ -24,20 +24,22 @@ const ToastContext = createContext<ToastState | null>(null);
 
 let berikutnya = 0;
 
+// Warna status memakai token nada agar versi gelap ikut terbaca tanpa
+// mengubah cara toast dipanggil.
 const GAYA: Record<JenisToast, { chip: string; ring: string; svg: string }> = {
   sukses: {
-    chip: "bg-emerald-100 text-emerald-700",
-    ring: "border-emerald-200",
+    chip: "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]",
+    ring: "border-[var(--border)]",
     svg: "M5 13l4 4L19 7",
   },
   gagal: {
-    chip: "bg-rose-100 text-rose-700",
-    ring: "border-rose-200",
+    chip: "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]",
+    ring: "border-[var(--border)]",
     svg: "M6 6l12 12M18 6L6 18",
   },
   info: {
-    chip: "bg-sky-100 text-sky-700",
-    ring: "border-sky-200",
+    chip: "bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]",
+    ring: "border-[var(--border)]",
     svg: "M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
   },
 };
@@ -81,7 +83,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           return (
             <div
               key={t.id}
-              className={`toast-masuk card flex items-start gap-3 border px-4 py-3 shadow-lg ${g.ring}`}
+              className={`toast-masuk card flex items-start gap-3 rounded-[var(--radius-kartu)] border px-4 py-3 shadow-[var(--sh-3)] ${g.ring}`}
             >
               <span
                 className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${g.chip}`}

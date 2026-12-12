@@ -2,6 +2,9 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Lenis from "lenis";
+import { useLenis } from "lenis/react";
 import type { Buku } from "@/lib/types";
 
 // Komponen UI kecil yang dipakai lintas halaman.
@@ -130,12 +133,17 @@ export function StatCard({
   /** Path stroke SVG (viewBox 24) — ikon opsional di sudut kanan atas. */
   ikon?: string;
 }) {
+  // Nada memakai token status, bukan skala Tailwind, agar versi gelap ikut
+  // terbaca tanpa mengubah props atau struktur kartu.
   const tones: Record<string, string> = {
-    brand: "bg-[var(--brand-soft)] text-[var(--brand-ink)]",
-    amber: "bg-amber-100 text-amber-700",
-    rose: "bg-rose-100 text-rose-700",
-    sky: "bg-sky-100 text-sky-700",
-    slate: "bg-slate-100 text-slate-700",
+    brand:
+      "bg-[var(--nada-teal-bg)] text-[var(--nada-teal-ink)]",
+    amber:
+      "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]",
+    rose: "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]",
+    sky: "bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]",
+    slate:
+      "bg-[var(--nada-slate-bg)] text-[var(--nada-slate-ink)]",
   };
   return (
     <div className="card card-raised relative overflow-hidden p-5">
@@ -165,12 +173,12 @@ export type BadgeTone = "teal" | "green" | "amber" | "rose" | "sky" | "slate";
 
 export function Badge({ children, tone = "slate" }: { children: React.ReactNode; tone?: BadgeTone }) {
   const tones: Record<BadgeTone, string> = {
-    teal: "bg-teal-100 text-teal-700",
-    green: "bg-emerald-100 text-emerald-700",
-    amber: "bg-amber-100 text-amber-700",
-    rose: "bg-rose-100 text-rose-700",
-    sky: "bg-sky-100 text-sky-700",
-    slate: "bg-slate-100 text-slate-600",
+    teal: "bg-[var(--nada-teal-bg)] text-[var(--nada-teal-ink)]",
+    green: "bg-[var(--nada-green-bg)] text-[var(--nada-green-ink)]",
+    amber: "bg-[var(--nada-amber-bg)] text-[var(--nada-amber-ink)]",
+    rose: "bg-[var(--nada-rose-bg)] text-[var(--nada-rose-ink)]",
+    sky: "bg-[var(--nada-sky-bg)] text-[var(--nada-sky-ink)]",
+    slate: "bg-[var(--nada-slate-bg)] text-[var(--nada-slate-ink)]",
   };
   return (
     <span
@@ -181,19 +189,133 @@ export function Badge({ children, tone = "slate" }: { children: React.ReactNode;
   );
 }
 
+// === Kunci scroll latar ====================================================
+// Dialog menutup pandangan ke halaman di belakang, tetapi halaman itu masih
+// bisa digulir (roda mouse, sentuhan, tombol panah) sehingga latar bergerak —
+// terutama pada dialog yang isinya pendek. Penghitung dipakai agar dialog yang
+// bertumpuk (mis. konfirmasi di atas modal lain) tidak saling membuka kunci
+// lebih awal ketika salah satunya ditutup.
+let jumlahKunciScroll = 0;
+let overflowSemula = "";
+let paddingKananSemula = "";
+
+export function useKunciScroll(aktif: boolean) {
+  // Lenis memegang kendali roda mouse; `body{overflow:hidden}` saja tidak
+  // menghentikannya. Hentikan juga inersia gulir selama dialog terbuka.
+  const lenis = useLenis();
+
+  useEffect(() => {
+    if (!aktif) return;
+
+    const body = document.body;
+
+    if (jumlahKunciScroll === 0) {
+      overflowSemula = body.style.overflow;
+      paddingKananSemula = body.style.paddingRight;
+
+      // Lebar scrollbar diganti padding agar tata letak tidak melompat saat
+      // scrollbar hilang.
+      const lebarScrollbar =
+        window.innerWidth - document.documentElement.clientWidth;
+
+      body.style.overflow = "hidden";
+
+      if (lebarScrollbar > 0) {
+        body.style.paddingRight = `${lebarScrollbar}px`;
+      }
+
+      lenis?.stop();
+    }
+
+    jumlahKunciScroll += 1;
+
+    return () => {
+      jumlahKunciScroll = Math.max(0, jumlahKunciScroll - 1);
+
+      if (jumlahKunciScroll === 0) {
+        body.style.overflow = overflowSemula;
+        body.style.paddingRight = paddingKananSemula;
+        lenis?.start();
+      }
+    };
+  }, [aktif, lenis]);
+}
+
 export function Modal({
   open,
   onClose,
   title,
+  subtitle,
   children,
+  footer,
   width = "max-w-lg",
+  bentuk = "biasa",
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  // Subjudul memakai kepala dialog gaya formulir (judul + keterangan, tanpa
+  // garis pemisah): hanya dipakai dialog yang memang didesain begitu.
+  subtitle?: string;
   children: React.ReactNode;
+  /** Aksi tetap di bawah dialog, di luar area gulir. Cocok untuk tombol
+   *  formulir agar selalu terlihat saat isi dialog panjang. */
+  footer?: React.ReactNode;
   width?: string;
+  /** "pil" memberi panel sudut lebih besar, permukaan kaca tipis, dan bayangan
+   *  melayang — untuk dialog yang mengikuti gaya pil mengambang. */
+  bentuk?: "biasa" | "pil";
 }) {
+  // Halaman di belakang dialog tidak boleh ikut bergulir.
+  useKunciScroll(open);
+
+  // Isi dialog yang lebih tinggi dari layar digulir dengan Lenis sendiri:
+  // gulir jendela sudah dihentikan useKunciScroll, jadi tanpa instance ini
+  // roda mouse di dalam dialog terasa kaku. Wrapper = kotak bergulir, content
+  // = satu anak di dalamnya (dibungkus agar selalu tepat satu elemen).
+  const wadahGulir = useRef<HTMLDivElement>(null);
+  const isiGulir = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const wadah = wadahGulir.current;
+    const isi = isiGulir.current;
+    if (!wadah || !isi) return;
+
+    // Dialog selalu terbuka dari bagian paling atas, bukan posisi gulir
+    // terakhir dari dialog sebelumnya.
+    wadah.scrollTop = 0;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const lembut = new Lenis({
+      wrapper: wadah,
+      content: isi,
+      lerp: 0.1,
+      smoothWheel: true,
+      syncTouch: false,
+    });
+
+    // Isi dialog bisa bertambah/berkurang (hasil pencarian, pesan validasi,
+    // buka/tutup bagian formulir). ResizeObserver menjaga batas gulir Lenis
+    // tetap benar agar gulir halus tidak berhenti sebelum ujung isi.
+    const pengamat = new ResizeObserver(() => lembut.resize());
+    pengamat.observe(isi);
+
+    let raf = 0;
+    const putar = (waktu: number) => {
+      lembut.raf(waktu);
+      raf = requestAnimationFrame(putar);
+    };
+    raf = requestAnimationFrame(putar);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      pengamat.disconnect();
+      lembut.destroy();
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -205,25 +327,69 @@ export function Modal({
 
   if (!open) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 pt-16 tirai-masuk">
-      <div className={`card modal-masuk w-full ${width} shadow-2xl`}>
-        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
-          <h3 className="font-bold">{title}</h3>
-          <button
-            onClick={onClose}
-            className="rounded-md p-1 text-[var(--muted)] hover:bg-slate-100"
-            aria-label="Tutup"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
+  // Dirender ke <body> lewat portal, jadi isi dialog wajib memakai token
+  // (--card, --border, --foreground, dst.) agar tetap benar di mode gelap.
+  const dialog = (
+    <div className="tirai-kaca fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 pt-8 tirai-masuk">
+      {/* Tinggi dialog dikunci ke viewport: header dan tombol aksi tetap di
+          tempat, dan pada layar pendek hanya isi dialog yang bergulir — bukan
+          seluruh halaman di belakangnya. */}
+      <div
+        className={`card modal-kaca modal-masuk flex max-h-[calc(100vh_-_3rem)] w-full flex-col overflow-hidden rounded-[var(--radius-panel)] ${bentuk === "pil" ? "modal-pil" : ""} ${width}`}
+      >
+        {subtitle ? (
+          <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5">
+            <div className="min-w-0">
+              <h3 className="text-[17px] font-extrabold leading-[1.2]">
+                {title}
+              </h3>
+              <p className="mt-1 text-[11.5px] leading-[1.45] text-[var(--text-secondary)]">
+                {subtitle}
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--fill)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--fill-strong)]"
+              aria-label="Tutup"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        ) : (
+          <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-5 py-3">
+            <h3 className="font-bold">{title}</h3>
+            <button
+              onClick={onClose}
+              className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--fill)]"
+              aria-label="Tutup"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        )}
+        <div
+          ref={wadahGulir}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5"
+        >
+          <div ref={isiGulir}>{children}</div>
         </div>
-        <div className="p-5">{children}</div>
+        {footer && (
+          <div className="shrink-0 border-t border-[var(--border)] bg-[var(--card)] px-5 py-3.5">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );
+
+  // Dirender ke <body>: leluhur halaman memakai transform (animasi masuk),
+  // sehingga `fixed` akan mengikuti elemen itu dan dialog bisa keluar dari
+  // viewport sehingga harus digulir.
+  return createPortal(dialog, document.body);
 }
 
 export function ConfirmDialog({
@@ -233,6 +399,8 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel = "Hapus",
+  secondaryLabel,
+  onSecondary,
 }: {
   open: boolean;
   onClose: () => void;
@@ -240,14 +408,29 @@ export function ConfirmDialog({
   title: string;
   message: string;
   confirmLabel?: string;
+  // Aksi alternatif yang lebih aman (mis. "Arsipkan"); tampil di antara Batal
+  // dan tombol konfirmasi, lalu dialog ditutup seperti tombol konfirmasi.
+  secondaryLabel?: string;
+  onSecondary?: () => void;
 }) {
   return (
     <Modal open={open} onClose={onClose} title={title} width="max-w-md">
-      <p className="text-sm text-slate-600">{message}</p>
+      <p className="text-sm text-[var(--text-secondary)]">{message}</p>
       <div className="mt-5 flex justify-end gap-2">
         <button className="btn btn-ghost" onClick={onClose}>
           Batal
         </button>
+        {secondaryLabel && onSecondary && (
+          <button
+            className="btn btn-primary"
+            onClick={() => {
+              onSecondary();
+              onClose();
+            }}
+          >
+            {secondaryLabel}
+          </button>
+        )}
         <button
           className="btn btn-danger"
           onClick={() => {
@@ -277,7 +460,7 @@ export function EmptyState({
 }) {
   return (
     <div className={kartu ? "card p-10 text-center" : "p-10 text-center"}>
-      <div className="mx-auto mb-3 h-12 w-12 rounded-full bg-slate-100 grid place-items-center text-[var(--muted)]">
+      <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-[var(--fill)] text-[var(--muted)]">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
@@ -307,7 +490,7 @@ export function InputIkon({
     <div className="relative">
       <span
         aria-hidden
-        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d={ikon} />
@@ -329,7 +512,7 @@ export function InputSandi({
     <div className="relative">
       <span
         aria-hidden
-        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d={ikon} />
@@ -344,7 +527,7 @@ export function InputSandi({
         type="button"
         onClick={() => setLihat((v) => !v)}
         aria-label={lihat ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition-colors hover:text-slate-600"
+        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d={lihat ? IKON_MATA_TUTUP : IKON_MATA} />
@@ -376,7 +559,7 @@ export function Avatar({
   }
   return (
     <span
-      className={`grid shrink-0 place-items-center grad-brand font-bold text-white ${className}`}
+      className={`grid shrink-0 place-items-center grad-brand font-bold text-white shadow-[var(--sh-1)] ${className}`}
       aria-hidden
     >
       {inisial}
@@ -439,7 +622,7 @@ export function SampulBuku({
 
   if (sumber && !gagal) {
     return (
-      <div className={`relative overflow-hidden ${rounded} bg-slate-100 ${className}`}>
+      <div className={`relative overflow-hidden ${rounded} bg-[var(--fill)] ${className}`}>
         <Image
           src={sumber}
           alt={`Sampul ${buku.judul}`}

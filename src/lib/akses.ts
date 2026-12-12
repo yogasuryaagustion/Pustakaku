@@ -155,31 +155,22 @@ export function useKebijakan(): Kebijakan {
 
 // Urutan penting: rute paling spesifik diperiksa terlebih dahulu.
 const RUTE_IZIN: { path: string; izin: string }[] = [
-  { path: "/panel/pinjaman", izin: "panel.pinjaman" },
+  { path: "/panel/panduan", izin: "panel.bantuan" },
   { path: "/panel/profil", izin: "panel.profil" },
-  { path: "/panel/bantuan", izin: "panel.bantuan" },
-  { path: "/panel", izin: "panel.lihat" },
   { path: "/dashboard", izin: "dashboard.lihat" },
   { path: "/sirkulasi", izin: "sirkulasi.lihat" },
-  // Kartu pribadi anggota berada di bawah /anggota, tetapi izinnya berbeda —
-  // entri ini harus lebih awal agar tidak tertangkap aturan /anggota.
-  { path: "/anggota/kartu", izin: "kartu.lihat" },
   { path: "/anggota", izin: "anggota.lihat" },
   { path: "/laporan", izin: "laporan.lihat" },
   { path: "/statistik-kunjungan", izin: "laporan.lihat" },
   { path: "/inventaris", izin: "katalog.kelola" },
   { path: "/admin/akun", izin: "akun.kelola" },
+  { path: "/admin/integrasi", izin: "integrasi.kelola" },
   { path: "/admin/pengaturan", izin: "pengaturan.kelola" },
   { path: "/katalog", izin: "katalog.lihat" },
 ];
 
 // Rute yang dapat dibuka tanpa autentikasi.
-export const RUTE_TERBUKA = [
-  "/",
-  "/login",
-  "/register",
-  "/kunjungan",
-];
+export const RUTE_TERBUKA = ["/login", "/kunjungan"];
 
 // Rute khusus peran.
 export const RUTE_PERAN: {
@@ -248,20 +239,12 @@ export function tujuanRumah(
   peran: PeranAkses
 ): string {
   const kandidat: [string, string][] =
-    peran === "admin"
+    peran === "admin" || peran === "superadmin"
       ? [
           ["/dashboard", "dashboard.lihat"],
-          ["/panel", "panel.lihat"],
           ["/katalog", "katalog.lihat"],
         ]
-      : peran === "user"
-        ? [
-            ["/panel", "panel.lihat"],
-            ["/katalog", "katalog.lihat"],
-          ]
-        : [
-            ["/katalog", "katalog.lihat"],
-          ];
+      : [["/katalog", "katalog.lihat"]];
 
   for (const [path, izin] of kandidat) {
     if (cekIzin(kb, peran, izin)) {
@@ -269,5 +252,5 @@ export function tujuanRumah(
     }
   }
 
-  return "/";
+  return "/login";
 }

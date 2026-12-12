@@ -9,6 +9,7 @@ import {
   konteksPublik,
   konteksRoute,
 } from "@/lib/supabase/konteks";
+import { muatPeminjaman } from "@/lib/supabase/muat";
 import { kePeminjaman, type BarisPeminjaman } from "@/lib/supabase/peta";
 import { tanggal } from "@/lib/supabase/validasi";
 
@@ -18,16 +19,7 @@ export async function GET() {
     // miliknya sendiri (panel.pinjaman), tamu tidak melihat apa pun.
     // GET ini tidak membaca k.pengguna → konteksPublik tanpa validasi sesi.
     const k = await konteksPublik();
-    const { data, error } = await k.supabase
-      .from("peminjaman")
-      // Sertakan nomor inventaris salinan fisik yang dipinjam (bila ada).
-      .select(
-        "*,eksemplar_buku(nomor_inventaris),pembayaran_denda(id,nominal,catatan,dibuat_pada)",
-      )
-      .order("created_at", { ascending: false })
-      .order("kode_pinjam", { ascending: true });
-    if (error) throw dariSupabase(error);
-    return json({ peminjaman: ((data ?? []) as BarisPeminjaman[]).map(kePeminjaman) });
+    return json({ peminjaman: await muatPeminjaman(k.supabase) });
   });
 }
 
@@ -52,12 +44,20 @@ export async function POST(request: Request) {
       lamaHari = angka;
     }
 
+    // Salinan spesifik hasil pindai barcode (opsional). Bila diisi, database
+    // meminjam salinan itu; bila kosong, dipilih salinan tersedia pertama.
+    const eksemplarId =
+      typeof body?.eksemplarId === "string" && body.eksemplarId
+        ? body.eksemplarId
+        : null;
+
     // Validasi izin, stok, batas pinjaman, dan penomoran → atomik di database.
     const { data, error } = await k.supabase.rpc("pinjam_buku", {
       p_buku_id: bukuId,
       p_anggota_id: anggotaId,
       p_tanggal_pinjam: tgl ?? null,
       p_lama_hari: lamaHari,
+      p_eksemplar_id: eksemplarId,
     });
     if (error) throw dariSupabase(error);
 

@@ -115,8 +115,13 @@ export async function konteksPublik(): Promise<Konteks> {
  * Bangun konteks request: klien Supabase bersistes, profil/kebijakan terbaca,
  * lalu terapkan gerbang yang diminta. Melempar GalatApi bila ditolak.
  */
-export async function konteksRoute(opsi: OpsiKonteks = {}): Promise<Konteks> {
-  const supabase = await createSupabaseServer();
+export async function konteksRoute(
+  opsi: OpsiKonteks = {},
+  /** Klien yang sudah dibuat pemanggil — dipakai bootstrap agar query data
+   *  bisa berjalan paralel dengan validasi sesi di bawah. */
+  supabaseSiap?: SupabaseClient,
+): Promise<Konteks> {
+  const supabase = supabaseSiap ?? (await createSupabaseServer());
 
   // Validasi sesi (GoTrue) dan pembacaan matriks izin berjalan PARALEL —
   // dahulu berurutan, sehingga menambah satu jeda roundtrip penuh tiap request.
@@ -199,6 +204,15 @@ export async function jalankan(fn: () => Promise<Response>): Promise<Response> {
 }
 
 /** Ubah galat PostgREST/GoTrue menjadi GalatApi berbahasa Indonesia. */
+/**
+ * True bila galat Supabase berarti kolom yang ditulis belum ada di database —
+ * terjadi saat kode lebih baru daripada migrasi yang dijalankan. Pemanggil
+ * memakai ini untuk menyimpan sisa data agar halaman tetap berfungsi.
+ */
+export function kolomBelumAda(err: { code?: string } | null | undefined): boolean {
+  return err?.code === "42703" || err?.code === "PGRST204";
+}
+
 export function dariSupabase(err: { code?: string; message?: string; details?: string }): GalatApi {
   const kode = err.code ?? "";
   const pesan = err.message ?? "";

@@ -30,11 +30,22 @@ Belum ada tombol "lupa sandi". Kalau lupa, Super Admin meresetnya dari
    jumlah salinan (buku fisik) yang dimiliki.
 3. **Inventaris Buku → Salinan Buku** → pastikan setiap salinan punya nomor
    inventaris. Nomor dibuat otomatis mengikuti format yang diatur di
-   Pengaturan.
-4. **Inventaris Buku → Cetak Label QR Buku** → cetak dan tempel label pada
-   setiap buku fisik. Label inilah yang dipindai saat melayani peminjaman.
-5. **Data Anggota** → masukkan anggota, atau biarkan mereka mendaftar sendiri
-   di halaman **Daftar**. Setiap anggota mendapat nomor seperti `AGT-0001`.
+   Pengaturan. Saat menambah salinan, isi **Jumlah salinan** bila bukunya
+   datang lebih dari satu: semua salinan disimpan sekaligus dan nomornya
+   berurutan (mis. `INV-2026-0055`, `INV-2026-0056`, …). Nomor manual hanya
+   dipakai untuk satu salinan.
+4. **Inventaris Buku → Cetak Label Buku** → pilih bentuk kode **QR** atau
+   **Barcode 1D (Code 128)** sesuai alat pemindai Anda, cetak, lalu tempel
+   label pada setiap buku fisik. Label inilah yang dipindai saat melayani
+   peminjaman (langkah **Buku** di modal **Transaksi Peminjaman**; lihat
+   bagian 3).
+
+   Bentuk yang paling sering dipakai bisa dijadikan bawaan di **Pengaturan →
+   Bentuk Label Eksemplar Bawaan**. Setelah itu halaman cetak label langsung
+   memakai bentuk tersebut, dan tombol di halaman cetak hanya perlu dipakai
+   bila sekali cetak ingin bentuk lain (pengaturan tidak ikut berubah).
+5. **Data Anggota** → masukkan anggota satu per satu. Setiap anggota mendapat
+   nomor seperti `AGT-0001`.
 
 > Nama perpustakaan pada header/tanggal masih perlu diatur oleh admin teknis
 > (lihat `SUPABASE.md` bagian 6).
@@ -42,19 +53,75 @@ Belum ada tombol "lupa sandi". Kalau lupa, Super Admin meresetnya dari
 ## 3. Rutinitas harian
 
 ### Mencatat kunjungan
-Buka **Kunjungan & Presensi**, lalu halaman **Check-in**. Pindai kartu anggota
-atau ketik nomor anggotanya (`AGT-0001`), tekan Enter. Nama anggota muncul
-sebagai konfirmasi. Gunakan tombol yang sama untuk mencatat kunjungan berikutnya.
+Buka **Kunjungan & Presensi**, lalu halaman **Check-in**. Tempelkan kartu RFID
+ke reader USB, pindai barcode kartu, atau ketik nomor anggotanya (`AGT-0001`),
+lalu tekan Enter. Nama anggota muncul sebagai konfirmasi. Gunakan tombol yang
+sama untuk mencatat kunjungan berikutnya.
 
-### Melayani peminjaman
+Reader RFID USB bekerja seperti keyboard: ia mengetik UID kartu (mis.
+`0008289331`) lalu Enter. UID tersebut harus dipetakan lebih dulu ke anggota di
+**Data Anggota → Ubah data → UID Kartu RFID**; setelah itu kartu yang sama bisa
+dipakai untuk check-in maupun peminjaman.
+
+### Melayani peminjaman dengan barcode / kartu RFID
+
+Modal **Transaksi Peminjaman** berjalan berurutan: **Anggota → Buku →
+Ringkasan → Bukti**. Satu transaksi boleh berisi beberapa buku sekaligus.
+
+**Persiapan:** scanner barcode atau reader RFID USB (keduanya bekerja seperti
+keyboard: mengetik kode lalu Enter), atau tombol **Gunakan Kamera** di tiap
+langkah bila tidak ada scanner
+(butuh browser Chrome/Edge terbaru dan izin kamera). Kode juga bisa diketik
+manual, mis. `AGT-0009` atau `INV-2026-0055`.
+
+**Langkah 1 — Anggota (pindai kartu anggota)**
 1. Buka **Peminjaman & Pengembalian** → tombol **Pinjam Buku**.
-2. Pilih buku (hanya yang salinannya tersedia) dan pilih anggota (hanya yang
-   aktif).
-3. Periksa **Lama pinjam (hari)**. Nilainya dimulai dari standar Pengaturan,
-   tetapi bisa diubah untuk peminjaman ini saja (tombol cepat 7/14/30 atau
-   ketik 1–90). Tanggal **Jatuh tempo** di bawahnya ikut menyesuaikan.
-4. Simpan. Sistem membuat kode pinjam dan menghitung tanggal jatuh tempo dari
-   lama pinjam yang dipilih. Pengaturan tidak berubah karena transaksi ini.
+2. Tempelkan kartu RFID ke reader atau pindai barcode kartu anggota. Kolom
+   **Scan kartu anggota** langsung menampilkan “Terpilih: nama · AGT-0009” bila
+   kartu dikenali — baik lewat nomor anggota maupun UID kartu RFID.
+3. Kartu ditolak bila tidak terdaftar, anggotanya **nonaktif**, atau masih punya
+   **denda tertunggak** — pesannya tampil merah dan langkah tidak bisa lanjut.
+   Pilihan **Atau pilih anggota manual** tersedia bila kartu hilang.
+4. Kartu yang benar langsung membawa Anda ke langkah **Buku**; nama, nomor
+   anggota, dan jumlah buku yang sedang dipinjam tampil sebagai konfirmasi.
+   Tombol **Lanjut ke Buku** tetap tersedia bila Anda memilih anggota secara
+   manual dari daftar.
+
+**Langkah 2 — Buku (pindai label buku)**
+1. Pindai label nomor inventaris pada buku fisik. Buku masuk ke **Daftar
+   peminjaman sementara**, panel “Buku berhasil dipindai” menampilkan judul dan
+   nomor inventarisnya, lalu modal otomatis pindah ke langkah **Ringkasan**.
+2. Untuk menambah buku berikutnya, tekan **Kembali** dari Ringkasan lalu pindai
+   lagi. Tidak perlu menutup modal: salinan yang sama ditolak bila terpindai dua
+   kali, dan salinan berstatus tidak tersedia atau hilang ditolak dengan
+   alasannya.
+3. Bila salah pindai, tekan **Hapus** pada baris daftar. Tombol **Ringkasan**
+   aktif setelah ada minimal satu buku.
+
+**Langkah 3 — Ringkasan**
+1. Periksa nama anggota, jumlah buku aktif, dan batas pinjaman.
+2. Periksa **Lama pinjam (hari)**. Nilainya dimulai dari standar Pengaturan,
+   tetapi bisa diubah untuk transaksi ini saja (tombol cepat 7/14/30 atau ketik
+   1–90). Tanggal **Jatuh tempo** dan denda per hari ikut ditampilkan.
+3. Bila jumlah buku melebihi batas pinjaman, muncul peringatan merah dan tombol
+   **Konfirmasi Peminjaman** dinonaktifkan. Kurangi buku dulu lewat **Kembali**.
+4. Tekan **Konfirmasi Peminjaman**.
+
+**Langkah 4 — Bukti**
+1. Setiap buku yang berhasil mendapat kode pinjam sendiri (mis. `PIN-0042`),
+   judul, nomor inventaris, dan tanggal kembali. Simpan/tunjukkan bukti ini.
+2. Bila sebagian gagal (mis. salinan keburu dipinjam petugas lain), buku lain
+   tetap tercatat dan daftar galat ditampilkan di kotak merah “Sebagian
+   transaksi gagal”. Ulangi hanya buku yang gagal.
+3. Tekan **Selesai**.
+
+Barcode kartu anggota juga dipakai di **Kunjungan & Presensi → Check-in** untuk
+mencatat kedatangan; kartu yang sama tidak perlu diketik ulang.
+
+Tanpa memindai label, peminjaman masih bisa dicatat dengan memilih judul saja;
+sistem lalu mengambil salinan **tersedia** pertama. Cara itu berisiko: buku fisik
+yang diserahkan bisa berbeda dari salinan yang tercatat, jadi utamakan scan
+label.
 
 Anggota juga bisa memilih lama pinjam sendiri saat meminjam dari **Pinjaman
 Saya** di panel anggota (form **Pinjam Buku**): input 1–90 hari plus tombol
@@ -68,8 +135,13 @@ Batas jumlah judul per anggota dan sisa stok diperiksa otomatis. Kalau stok
 habis, buku tidak muncul di daftar pilihan — bukan aplikasi yang rusak.
 
 ### Menerima pengembalian
-1. Cari peminjaman lewat kotak pencarian (judul, nama anggota, atau kode).
-2. Tekan **Proses Kembali**, lalu pilih kondisi buku:
+1. Pindai label nomor inventaris pada buku di kolom **Scan buku yang
+dikembalikan** — pinjaman aktifnya langsung terbuka di modal kondisi. Bila
+label tidak terbaca atau pinjaman lama belum tertaut ke salinan, cari manual
+lewat kotak pencarian (judul, nama anggota, atau kode).
+2. Tekan **Proses Kembali** (atau lanjutkan modal yang terbuka dari hasil
+   pindai), lalu pilih kondisi buku. Tidak ada kondisi yang terpilih lebih
+dulu — tombol **Ya, Kembalikan** baru aktif setelah salah satu dipilih:
    - **Layak** → status `tersedia`, kembali ke rak dan bisa dipinjam lagi.
    - **Rusak ringan** → status `rusak`, tidak ditawarkan untuk dipinjam.
    - **Rusak berbeda** → status `rusak`; buku yang kembali tidak sesuai catatan
@@ -147,21 +219,29 @@ sudah tercetak di label tidak akan cocok lagi dengan sistem.
   yang sudah lulus/keluar.
 - Anggota nonaktif tidak bisa meminjam. Aplikasi menampilkan pesan penjelasan,
   bukan pesan kesalahan teknis.
-- Tombol **Kartu** membuka kartu anggota digital (dengan QR) yang bisa
-  ditunjukkan dari ponsel atau dicetak.
+- Tombol **Kartu** membuka kartu anggota digital yang bisa ditunjukkan dari
+  ponsel atau dicetak. Kartu memuat nomor anggota dalam dua bentuk: QR (pemindai
+  2D/kamera) dan barcode Code 128 (barcode gun).
 
 ## 6. Hitung fisik (stock opname)
 
 Lakukan berkala, misalnya setiap akhir semester:
 
-1. **Inventaris Buku → Hitung Fisik** → mulai hitung, lalu masukkan jumlah
-   salinan yang benar-benar ada di rak untuk setiap judul.
-2. Sistem menandai judul yang jumlahnya berbeda dengan catatan.
-3. **Perbaiki Selisih** → selisih muncul bila stok katalog lebih besar daripada
+1. **Inventaris Buku → Hitung Fisik** → pilih judul, atau langsung pindai
+   nomor inventaris di kolom **Scan nomor inventaris** — judul pemilik salinan
+   itu dibuka otomatis.
+2. Pindai label setiap buku yang ada di rak. Baris yang cocok langsung
+   tercentang dan hitungan **Ditemukan x/y** di atas bertambah.
+3. Checkbox **Ditemukan** tetap bisa dipakai manual bila label tidak terbaca.
+   Salinan yang tidak ditandai tetap tersimpan sebagai tidak ditemukan.
+4. Simpan hasil per judul sebelum berpindah judul; sistem menolak membuka judul
+   lain selama masih ada centang yang belum disimpan.
+5. Sistem menandai judul yang jumlahnya berbeda dengan catatan.
+6. **Perbaiki Selisih** → selisih muncul bila stok katalog lebih besar daripada
    salinan yang benar-benar ada, biasanya karena salinan dinyatakan hilang saat
    hitung fisik. Tombol **Perbaiki Stok** menulis habis salinan hilang itu agar
    stok katalog sesuai rak. Lakukan hanya setelah rak benar-benar dihitung ulang.
-4. **Riwayat Hitung** menyimpan catatan siapa mengoreksi apa dan kapan.
+7. **Riwayat Hitung** menyimpan catatan siapa mengoreksi apa dan kapan.
 
 **Hilang dan rusak diperlakukan berbeda saat Perbaiki Selisih:**
 
@@ -188,9 +268,10 @@ terpisah atau tandai secara manual.
 ## 8. Hak akses dan pengaturan
 
 - **Hak Akses Pengguna** (Super Admin): menentukan apa yang boleh dilakukan
-  Admin dan Anggota, termasuk membuka/menutup pendaftaran mandiri.
+  Admin dan Super Admin. Akun petugas tidak dibuat sendiri: Super Admin
+  menambahkannya di **Kelola Akun**.
 - **Pengaturan** (Super Admin): durasi pinjam, batas judul, denda, format nomor
-  inventaris.
+  inventaris, dan bentuk label bawaan (QR atau Barcode 1D Code 128).
 - **Kelola Akun** (Super Admin): membuat akun petugas, mengganti peran,
   mereset sandi, menghapus akun.
 

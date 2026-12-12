@@ -3,6 +3,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { apiFetch } from "./api";
+import { muatBootstrap } from "./bootstrap";
 import {
   KEBIJAKAN_BAWAAN,
   normalisasiKebijakan,
@@ -53,18 +54,24 @@ export function ambilKebijakan(): Kebijakan {
 export function muatKebijakan(): Promise<Kebijakan> {
   if (permintaanMuat) return permintaanMuat;
 
-  permintaanMuat = apiFetch<ResponsKebijakan>("/api/kebijakan")
-    .then((hasil) => {
-      if (
-        !hasil ||
-        typeof hasil !== "object" ||
-        !hasil.kebijakan ||
-        typeof hasil.kebijakan !== "object"
-      ) {
+  // Kebijakan ikut dikirim /api/bootstrap (dibaca dari cache server), jadi
+  // membuka halaman tidak menambah request terpisah.
+  const ambil = async (): Promise<unknown> => {
+    try {
+      return (await muatBootstrap()).kebijakan;
+    } catch {
+      const hasil = await apiFetch<ResponsKebijakan>("/api/kebijakan");
+      return hasil?.kebijakan;
+    }
+  };
+
+  permintaanMuat = ambil()
+    .then((mentah) => {
+      if (!mentah || typeof mentah !== "object") {
         throw new Error("Respons kebijakan dari server tidak valid.");
       }
 
-      const nilai = normalisasiKebijakan(hasil.kebijakan);
+      const nilai = normalisasiKebijakan(mentah);
       perbaruiSnapshot(nilai);
 
       return salinKebijakan(nilai);
@@ -100,10 +107,7 @@ export function useKebijakan(): Kebijakan {
  * Menyimpan kebijakan melalui PUT /api/kebijakan.
  * Identitas pelaku ditentukan server berdasarkan sesi login.
  */
-export async function simpanKebijakan(
-  kebijakan: Kebijakan,
-  _aktor?: string
-): Promise<Kebijakan> {
+export async function simpanKebijakan(kebijakan: Kebijakan): Promise<Kebijakan> {
   const hasil = await apiFetch<ResponsKebijakan>("/api/kebijakan", {
     method: "PUT",
     body: { kebijakan },
